@@ -16,11 +16,16 @@ Item {
     property bool muted: false
     property bool enabledControl: true
     property bool hasDetails: false
+    property bool hasAction: false
+    property string actionIconName: ""
+    property bool actionActive: false
+    property string actionTooltip: ""
     property string label: ""         // accessible name, shown when hovering the icon
 
     signal moved(real value)
     signal iconClicked()
     signal detailsRequested()
+    signal actionClicked()
 
     implicitHeight: 36
     opacity: enabledControl ? 1 : 0.45
@@ -162,28 +167,44 @@ Item {
             }
         }
 
-        // Details chevron (output devices…)
+        // Action button (e.g. Night Light) or Details chevron (output devices…)
         Rectangle {
-            visible: root.hasDetails
+            visible: root.hasDetails || root.hasAction
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 30
-            implicitHeight: 30
-            radius: 15
-            color: detMa.containsMouse ? Theme.qsTileBackgroundHover : "transparent"
+            implicitWidth: root.hasAction ? 36 : 30
+            implicitHeight: root.hasAction ? 36 : 30
+            radius: width / 2
+            color: root.hasAction
+                   ? (root.actionActive ? Theme.qsTileActive
+                      : (actionMa.containsMouse ? Theme.qsTileBackgroundHover : Theme.qsTileBackground))
+                   : (actionMa.containsMouse ? Theme.qsTileBackgroundHover : "transparent")
+            border.color: root.hasAction
+                          ? (root.actionActive ? "transparent" : Theme.qsTileBorder)
+                          : "transparent"
+            border.width: root.hasAction ? 1 : 0
+            scale: actionMa.pressed ? 0.94 : 1.0
+            Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: 13
-                source: I18n.isRTL ? "go-previous-symbolic" : "go-next-symbolic"
-                iconColor: Theme.notchTextSecondary
+                iconSize: root.hasAction ? 16 : 13
+                source: root.hasAction ? root.actionIconName : (I18n.isRTL ? "go-previous-symbolic" : "go-next-symbolic")
+                iconColor: root.hasAction
+                           ? (root.actionActive ? Theme.qsTileIconActive : Theme.notchText)
+                           : Theme.notchTextSecondary
             }
             MouseArea {
-                id: detMa
+                id: actionMa
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.detailsRequested()
+                onClicked: {
+                    if (root.hasAction)
+                        root.actionClicked();
+                    else
+                        root.detailsRequested();
+                }
             }
         }
     }

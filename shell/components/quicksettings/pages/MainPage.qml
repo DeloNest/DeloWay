@@ -124,16 +124,6 @@ ColumnLayout {
         }
 
         QSTile {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            title: root.t("الإضاءة الليلية", "Night Light")
-            iconName: "night-light-symbolic"
-            active: root.qs.nightLightEnabled
-            subtitle: root.qs.nightLightEnabled ? "4500K" : root.t("متوقفة", "Off")
-            onToggled: root.qs.toggleNightLight()
-        }
-
-        QSTile {
             visible: ControlCenterService.showAirplaneToggle
             Layout.fillWidth: true
             Layout.preferredWidth: 1
@@ -143,16 +133,6 @@ ColumnLayout {
             available: ControlCenterService.airplaneAvailable
             subtitle: ControlCenterService.airplaneMode ? root.t("مفعّل", "On") : root.t("متوقف", "Off")
             onToggled: ControlCenterService.setAirplaneMode(!ControlCenterService.airplaneMode)
-        }
-
-        QSTile {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            title: root.t("الوضع الداكن", "Dark Mode")
-            iconName: Theme.isDark ? "weather-clear-night-symbolic" : "weather-clear-symbolic"
-            active: Theme.isDark
-            subtitle: Theme.isDark ? root.t("داكن", "Dark") : root.t("فاتح", "Light")
-            onToggled: ConfigManager.setThemeMode(Theme.isDark ? "light" : "dark")
         }
 
         QSTile {
@@ -169,6 +149,16 @@ ColumnLayout {
             visible: ControlCenterService.powerProfilesAvailable
             Layout.fillWidth: true
             Layout.preferredWidth: 1
+            Layout.columnSpan: {
+                let count = 0;
+                if (NetworkService.wifiAvailable) count++;
+                if (BluetoothService.available) count++;
+                if (NetworkService.hotspotSupported) count++;
+                count++; // Do Not Disturb
+                if (ControlCenterService.showAirplaneToggle) count++;
+                count++; // Keep Awake
+                return (count % 2 === 0) ? 2 : 1;
+            }
             title: root.t("وضع الطاقة", "Power Mode")
             iconName: "power-profile-" + (ControlCenterService.powerProfile || "balanced") + "-symbolic"
             active: ControlCenterService.powerProfile === "performance"
@@ -213,7 +203,12 @@ ColumnLayout {
                 visible: root.qs.brightnessBackend !== "none"
                 iconName: "display-brightness-symbolic"
                 value: root.qs.screenBrightness
+                hasAction: true
+                actionIconName: "night-light-symbolic"
+                actionActive: root.qs.nightLightEnabled
+                actionTooltip: root.t("الإضاءة الليلية", "Night Light")
                 onMoved: (v) => root.qs.setBrightness(v)
+                onActionClicked: root.qs.toggleNightLight()
             }
         }
     }
