@@ -288,7 +288,7 @@ Item {
                 RowLayout {
                     spacing: Theme.space12
 
-                    // Input Level Meter Bar
+                    // Input Level Meter Bar (Strict LTR in both Arabic and English)
                     Rectangle {
                         implicitWidth: 120
                         implicitHeight: 14
@@ -296,21 +296,22 @@ Item {
                         color: Theme.notchSurfaceActive
                         border.color: Theme.notchBorderSubtle
                         border.width: 1
+                        LayoutMirroring.enabled: false
+                        LayoutMirroring.childrenInherit: true
 
                         Rectangle {
                             id: meterFill
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            anchors.left: I18n.isRTL ? undefined : parent.left
-                            anchors.right: I18n.isRTL ? parent.right : undefined
+                            anchors.left: parent.left
                             anchors.margins: 2
                             radius: 5
                             color: Theme.inverseSurface
-                            width: parent.micTesting ? Math.max(6, (parent.width - 4) * testAnimVal) : 0
+                            width: (parent.micTesting && root.visible) ? Math.max(6, (parent.width - 4) * testAnimVal) : 0
 
                             property real testAnimVal: 0.1
                             SequentialAnimation on testAnimVal {
-                                running: micTesting
+                                running: micTesting && root.visible
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 0.75; duration: 450; easing.type: Easing.InOutQuad }
                                 NumberAnimation { to: 0.25; duration: 300; easing.type: Easing.InOutQuad }

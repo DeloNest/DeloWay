@@ -77,7 +77,18 @@ Item {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             clip: true
 
-            // Fill: anchored to the reading-start edge
+            // Force strict LTR geometry inside the track so fill and thumb agreement is universal
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
+
+            Timer {
+                id: throttleTimer
+                interval: 50
+                repeat: false
+                onTriggered: root.moved(root.dragValue)
+            }
+
+            // Fill: anchored strictly to the left (LTR)
             Rectangle {
                 anchors.left: parent.left
                 anchors.top: parent.top
@@ -103,7 +114,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                text: Math.round(root.shown * 100) + "%"
+                text: I18n.digits(Math.round(root.shown * 100)) + "%"
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(10)
                 font.weight: Font.DemiBold
@@ -122,21 +133,28 @@ Item {
                 preventStealing: true
 
                 function valueAt(mx) {
-                    const f = Math.max(0, Math.min(1, mx / track.width));
-                    return I18n.isRTL ? 1 - f : f;
+                    return Math.max(0, Math.min(1, mx / track.width));
                 }
                 onPressed: (m) => {
                     root.dragging = true;
                     root.dragValue = valueAt(m.x);
-                    root.moved(root.dragValue);
+                    if (!throttleTimer.running) throttleTimer.start();
                 }
                 onPositionChanged: (m) => {
                     if (!pressed) return;
                     root.dragValue = valueAt(m.x);
-                    root.moved(root.dragValue);
+                    if (!throttleTimer.running) throttleTimer.start();
                 }
-                onReleased: root.dragging = false
-                onCanceled: root.dragging = false
+                onReleased: {
+                    if (throttleTimer.running) throttleTimer.stop();
+                    root.moved(root.dragValue);
+                    root.dragging = false;
+                }
+                onCanceled: {
+                    if (throttleTimer.running) throttleTimer.stop();
+                    root.moved(root.dragValue);
+                    root.dragging = false;
+                }
                 onWheel: (w) => {
                     const step = w.angleDelta.y > 0 ? 0.05 : -0.05;
                     root.moved(Math.max(0, Math.min(1, root.value + step)));
