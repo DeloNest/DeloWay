@@ -41,6 +41,10 @@ PanelWindow {
                 ScreenshotManager.captureWindow();
             } else if (mode === "fullscreen") {
                 ScreenshotManager.captureFullScreen();
+            } else if (mode === "record-mp4") {
+                ScreenshotManager.startRecording("area", "mp4");
+            } else if (mode === "record-gif") {
+                ScreenshotManager.startRecording("area", "gif");
             }
         }
     }
@@ -224,6 +228,98 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.triggerCapture("fullscreen")
+                    }
+                }
+
+                // Mode 4: Record Video (MP4)
+                Rectangle {
+                    implicitWidth: recRow.implicitWidth + 18
+                    implicitHeight: Math.max(38, recRow.implicitHeight + 10)
+                    radius: height / 2
+                    color: recMouse.pressed ? Theme.notchSurfaceActive : (recMouse.containsMouse ? Theme.notchSurfaceHover : "transparent")
+                    border.color: recMouse.containsMouse ? Theme.notchBorderHighlight : "transparent"
+                    border.width: 1
+
+                    scale: recMouse.pressed ? 0.95 : (recMouse.containsMouse ? 1.04 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+
+                    RowLayout {
+                        id: recRow
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Text {
+                            text: "󰕧"
+                            font.pixelSize: Theme.fontSize(17)
+                            font.family: Theme.typography.fontFamily
+                            color: Theme.colors.text
+                            renderType: Theme.renderType
+                        }
+
+                        Text {
+                            text: I18n.isRTL ? "تسجيل MP4" : "Record MP4"
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: Font.DemiBold
+                            color: Theme.colors.text
+                            renderType: Theme.renderType
+                        }
+                    }
+
+                    MouseArea {
+                        id: recMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.triggerCapture("record-mp4")
+                    }
+                }
+
+                // Mode 5: Record GIF
+                Rectangle {
+                    implicitWidth: gifRow.implicitWidth + 18
+                    implicitHeight: Math.max(38, gifRow.implicitHeight + 10)
+                    radius: height / 2
+                    color: gifMouse.pressed ? Theme.notchSurfaceActive : (gifMouse.containsMouse ? Theme.notchSurfaceHover : "transparent")
+                    border.color: gifMouse.containsMouse ? Theme.notchBorderHighlight : "transparent"
+                    border.width: 1
+
+                    scale: gifMouse.pressed ? 0.95 : (gifMouse.containsMouse ? 1.04 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+
+                    RowLayout {
+                        id: gifRow
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Text {
+                            text: "󰵸"
+                            font.pixelSize: Theme.fontSize(17)
+                            font.family: Theme.typography.fontFamily
+                            color: Theme.colors.text
+                            renderType: Theme.renderType
+                        }
+
+                        Text {
+                            text: I18n.isRTL ? "تسجيل GIF" : "Record GIF"
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: Font.DemiBold
+                            color: Theme.colors.text
+                            renderType: Theme.renderType
+                        }
+                    }
+
+                    MouseArea {
+                        id: gifMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.triggerCapture("record-gif")
                     }
                 }
 

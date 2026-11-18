@@ -95,6 +95,16 @@ PanelWindow {
             DeloButton {
                 Layout.fillWidth: true
                 minHeight: 30
+                variant: "primary"
+                text: I18n.isRTL ? "تعديل" : "Annotate"
+                onClicked: {
+                    ShellState.openAnnotator(root.currentNotif.imagePath);
+                    root.hide();
+                }
+            }
+            DeloButton {
+                Layout.fillWidth: true
+                minHeight: 30
                 variant: "secondary"
                 text: I18n.tr("open_image")
                 onClicked: {

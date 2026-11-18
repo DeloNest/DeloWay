@@ -815,6 +815,16 @@ ShellRoot {
                 }
             }
 
+            // Screenshot Annotator & Markup overlay
+            LazyWindowLoader {
+                shouldOpen: ShellState.annotatorOpen
+                sourceComponent: Component {
+                    ScreenshotAnnotator {
+                        targetScreen: screenScope.modelData
+                    }
+                }
+            }
+
             // NOTE: previously missing. GlobalShortcut "sessionMenuToggle" and
             // IpcHandler.toggleSessionMenu() both called ShellState.toggleSessionMenu(),
             // but no visual surface ever rendered it — Ctrl+Alt+Delete did nothing.

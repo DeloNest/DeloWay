@@ -31,6 +31,9 @@ QtObject {
     // ── Quick Look (macOS-style file preview) ───────────────────────────
     property bool quickLookOpen: false
     property string quickLookPath: ""
+    // ── Screenshot Markup & Annotator ───────────────────────────────────
+    property bool annotatorOpen: false
+    property string annotatorImagePath: ""
     // ── Settings navigation registry (single source of truth) ───────────
     // Sidebar groups, page order, icons and source files all come from here, so the
     // sidebar and the page loader can never disagree.
@@ -330,6 +333,18 @@ QtObject {
         } else if (filePath) {
             openQuickLook(filePath);
         }
+    }
+
+    // ── Screenshot Markup ────────────────────────────────────────────────
+    function openAnnotator(imagePath) {
+        if (!imagePath) return;
+        annotatorImagePath = imagePath;
+        annotatorOpen = true;
+    }
+
+    function closeAnnotator() {
+        annotatorOpen = false;
+        annotatorImagePath = "";
     }
 
     // ── App Drawer ───────────────────────────────────────────────────────
