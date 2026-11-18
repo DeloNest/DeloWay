@@ -96,17 +96,17 @@ Item {
         root.moved(next);
         root.committed(next);
     }
-    Keys.onHomePressed: (event) => {
+    Keys.onPressed: (event) => {
         if (!root.enabledControl) return;
-        event.accepted = true;
-        root.moved(root.from);
-        root.committed(root.from);
-    }
-    Keys.onEndPressed: (event) => {
-        if (!root.enabledControl) return;
-        event.accepted = true;
-        root.moved(root.to);
-        root.committed(root.to);
+        if (event.key === Qt.Key_Home) {
+            event.accepted = true;
+            root.moved(root.from);
+            root.committed(root.from);
+        } else if (event.key === Qt.Key_End) {
+            event.accepted = true;
+            root.moved(root.to);
+            root.committed(root.to);
+        }
     }
 
     RowLayout {

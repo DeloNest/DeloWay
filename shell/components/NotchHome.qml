@@ -883,17 +883,18 @@ Item {
                                 commitSeek();
                                 event.accepted = true;
                             }
-                            Keys.onHomePressed: (event) => {
-                                if (!timelineItem.isSeekable) return;
-                                root.scrubValue = 0;
-                                commitSeek();
-                                event.accepted = true;
-                            }
-                            Keys.onEndPressed: (event) => {
-                                if (!timelineItem.isSeekable) return;
-                                root.scrubValue = Math.max(0, (root.trackLength - 1) / root.trackLength);
-                                commitSeek();
-                                event.accepted = true;
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Home) {
+                                    if (!timelineItem.isSeekable) return;
+                                    root.scrubValue = 0;
+                                    commitSeek();
+                                    event.accepted = true;
+                                } else if (event.key === Qt.Key_End) {
+                                    if (!timelineItem.isSeekable) return;
+                                    root.scrubValue = Math.max(0, (root.trackLength - 1) / root.trackLength);
+                                    commitSeek();
+                                    event.accepted = true;
+                                }
                             }
 
                             // 24px hit area container for easy clicking/dragging while keeping 2px/4px visual track

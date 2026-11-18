@@ -17,7 +17,10 @@ PanelWindow {
     screen: targetScreen
 
     anchors {
-        fill: true
+        top: true
+        bottom: true
+        left: true
+        right: true
     }
 
     color: "transparent"
