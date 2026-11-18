@@ -28,11 +28,15 @@ Item {
     readonly property real compactWidth: {
         if (!notchHomeItem) return 200;
         if (notchHomeItem.notificationActive) return Math.round(440 * Math.max(1.0, Theme.fontScale));
+        let extra = 0;
+        if (ScreenshotManager.isRecording) extra += 115;
+        if (LocalSendService.isSending || LocalSendService.isReceiving) extra += 105;
+        if (AudioMixerService.hasRecordingStream) extra += 16;
         if (notchHomeItem.hasPlayer) {
-            const maxCompact = Math.round(520 * Math.max(1.0, Theme.fontScale));
-            return Math.min(maxCompact, Math.max(320, (notchHomeItem.workspaceContentWidth || 0) + (notchHomeItem.playerContentWidth || 0) + 48));
+            const maxCompact = Math.round((540 + extra) * Math.max(1.0, Theme.fontScale));
+            return Math.min(maxCompact, Math.max(320 + extra, (notchHomeItem.workspaceContentWidth || 0) + (notchHomeItem.playerContentWidth || 0) + 48 + extra));
         }
-        return Math.max(110, (notchHomeItem.workspaceContentWidth || 0) + 24);
+        return Math.max(110 + extra, (notchHomeItem.workspaceContentWidth || 0) + 24 + extra);
     }
     readonly property real compactHeight: 44
     readonly property real requiredExpandedWidth: Math.max(

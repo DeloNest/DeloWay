@@ -12,6 +12,8 @@ Item {
 
     property var appStreams: []
     readonly property bool hasStreams: appStreams.length > 0
+    property int activeRecordingCount: 0
+    readonly property bool hasRecordingStream: activeRecordingCount > 0
 
     // Coalesced refresh timer
     Timer {
@@ -27,10 +29,10 @@ Item {
         }
     }
 
-    // Process to parse active sink inputs
+    // Process to parse active sink inputs and source outputs (recording streams)
     Process {
         id: refreshProcess
-        command: ["pactl", "list", "sink-inputs"]
+        command: ["sh", "-c", "pactl list sink-inputs; echo '---DELOWAY_SEPARATOR---'; pactl list source-outputs"]
         property string rawOutput: ""
 
         stdout: SplitParser {
@@ -42,10 +44,21 @@ Item {
 
         onExited: function(exitCode) {
             if (exitCode === 0) {
-                root._parseSinkInputs(refreshProcess.rawOutput);
+                const parts = refreshProcess.rawOutput.split("---DELOWAY_SEPARATOR---");
+                root._parseSinkInputs(parts[0] || "");
+                root._parseSourceOutputs(parts[1] || "");
             }
             refreshProcess.rawOutput = "";
         }
+    }
+
+    function _parseSourceOutputs(text) {
+        if (!text) {
+            root.activeRecordingCount = 0;
+            return;
+        }
+        const matches = text.match(/^Source Output #\d+/gm);
+        root.activeRecordingCount = matches ? matches.length : 0;
     }
 
     function _parseSinkInputs(text) {
@@ -168,7 +181,8 @@ Item {
 
         stdout: SplitParser {
             onRead: function(line) {
-                if (line.indexOf("sink-input") >= 0 || line.indexOf("sink") >= 0) {
+                if (line.indexOf("sink-input") >= 0 || line.indexOf("sink") >= 0 ||
+                    line.indexOf("source-output") >= 0 || line.indexOf("source") >= 0) {
                     root.refresh();
                 }
             }

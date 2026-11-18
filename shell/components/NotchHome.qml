@@ -366,9 +366,9 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            // ── SECTION B: Subtle Divider (Visible when music player is present) ─
+            // ── SECTION B: Subtle Divider (Visible when player or live activity is present) ─
             Rectangle {
-                visible: root.hasPlayer && wsIndicator.visible
+                visible: (root.hasPlayer || ScreenshotManager.isRecording || LocalSendService.isSending || LocalSendService.isReceiving) && wsIndicator.visible
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: 20
                 Layout.alignment: Qt.AlignVCenter
@@ -422,7 +422,43 @@ Item {
                     color: Theme.notchText
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-                    Layout.maximumWidth: Math.round(190 * Math.max(1.0, Theme.fontScale))
+                    Layout.maximumWidth: Math.round(170 * Math.max(1.0, Theme.fontScale))
+                }
+
+                // Mini Waveform Visualizer (Apple Dynamic Island style)
+                Row {
+                    id: miniWaveform
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 2
+                    height: 14
+
+                    Repeater {
+                        model: [
+                            { dur1: 420, dur2: 360, minH: 3, maxH: 14 },
+                            { dur1: 300, dur2: 480, minH: 4, maxH: 10 },
+                            { dur1: 520, dur2: 280, minH: 3, maxH: 14 },
+                            { dur1: 360, dur2: 440, minH: 4, maxH: 8 }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            width: 2
+                            radius: 1
+                            color: Theme.notchText
+                            anchors.bottom: parent.bottom
+                            height: root.isMusicPlaying ? barAnim.val : modelData.minH
+
+                            QtObject {
+                                id: barAnim
+                                property real val: modelData.minH
+                                SequentialAnimation on val {
+                                    running: root.isMusicPlaying && !root.expanded
+                                    loops: Animation.Infinite
+                                    NumberAnimation { to: modelData.maxH; duration: modelData.dur1; easing.type: Easing.InOutQuad }
+                                    NumberAnimation { to: modelData.minH; duration: modelData.dur2; easing.type: Easing.InOutQuad }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Mini Controls: Previous, Play/Pause, Next
@@ -527,6 +563,146 @@ Item {
                         }
                     }
                 }
+            }
+
+            // ── SECTION D: Screen Recording Live Activity Pill ────────────
+            Rectangle {
+                id: recordingPill
+                visible: ScreenshotManager.isRecording
+                Layout.alignment: Qt.AlignVCenter
+                implicitHeight: 24
+                implicitWidth: recRow.implicitWidth + 14
+                radius: 12
+                color: Theme.notchSurfaceElevated
+                border.width: 1
+                border.color: Theme.notchBorder
+
+                RowLayout {
+                    id: recRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    // Pulsating Red Dot (<= 7px, strictly semantic compliant)
+                    Rectangle {
+                        implicitWidth: 7
+                        implicitHeight: 7
+                        radius: 3.5
+                        color: Theme.colors.urgent
+                        Layout.alignment: Qt.AlignVCenter
+
+                        SequentialAnimation on opacity {
+                            running: ScreenshotManager.isRecording && !root.expanded
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.3; duration: 600; easing.type: Easing.InOutQuad }
+                            NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutQuad }
+                        }
+                    }
+
+                    // Timer Counter
+                    Text {
+                        text: {
+                            const sec = ScreenshotManager.recordElapsed;
+                            const m = Math.floor(sec / 60);
+                            const s = sec % 60;
+                            return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+                        }
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(11)
+                        font.weight: Font.DemiBold
+                        renderType: Theme.renderType
+                        color: Theme.notchText
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    // Stop Button (■)
+                    Rectangle {
+                        implicitWidth: 16
+                        implicitHeight: 16
+                        radius: 3
+                        color: recStopHover.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                        Layout.alignment: Qt.AlignVCenter
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "■"
+                            font.pixelSize: 10
+                            color: Theme.notchText
+                        }
+
+                        MouseArea {
+                            id: recStopHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ScreenshotManager.stopRecording()
+                        }
+                    }
+                }
+            }
+
+            // ── SECTION E: LocalSend Transfer Pill ────────────────────────
+            Rectangle {
+                id: transferPill
+                visible: LocalSendService.isSending || LocalSendService.isReceiving
+                Layout.alignment: Qt.AlignVCenter
+                implicitHeight: 24
+                implicitWidth: transRow.implicitWidth + 14
+                radius: 12
+                color: Theme.notchSurfaceElevated
+                border.width: 1
+                border.color: Theme.notchBorder
+
+                RowLayout {
+                    id: transRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    SymbolicIcon {
+                        iconSize: 12
+                        source: LocalSendService.isSending ? "document-send-symbolic" : "document-receive-symbolic"
+                        iconColor: Theme.notchText
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    // Mini Progress Bar
+                    Rectangle {
+                        implicitWidth: 32
+                        implicitHeight: 4
+                        radius: 2
+                        color: Theme.notchBorder
+                        Layout.alignment: Qt.AlignVCenter
+                        clip: true
+
+                        Rectangle {
+                            height: parent.height
+                            width: Math.max(2, Math.round(parent.width * Math.max(0.0, Math.min(1.0, LocalSendService.transferProgress || 0.0))))
+                            radius: 2
+                            color: Theme.notchText
+                        }
+                    }
+
+                    // Percentage Text
+                    Text {
+                        text: Math.round((LocalSendService.transferProgress || 0.0) * 100) + "%"
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(11)
+                        font.weight: Font.DemiBold
+                        renderType: Theme.renderType
+                        color: Theme.notchText
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                }
+            }
+
+            // ── SECTION F: Privacy Indicator Dot (Active Microphone) ──────
+            Rectangle {
+                visible: AudioMixerService.hasRecordingStream
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 6
+                implicitHeight: 6
+                radius: 3
+                color: Theme.notchText
+                opacity: 0.9
             }
         }
     }
