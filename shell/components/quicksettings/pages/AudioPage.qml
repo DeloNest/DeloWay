@@ -118,6 +118,91 @@ ColumnLayout {
                     onClicked: Pipewire.preferredDefaultAudioSource = modelData
                 }
             }
+
+            // ── App Volume Mixer Section ─────────────────────────────────────
+            SectionLabel {
+                text: root.t("تطبيقات الصوت", "App Volume")
+                visible: AudioMixerService.hasStreams
+            }
+            Repeater {
+                model: AudioMixerService.appStreams
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 44
+                    radius: 12
+                    color: Theme.notchSurfaceElevated
+                    border.color: Theme.notchBorderSubtle
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        // App Icon
+                        SymbolicIcon {
+                            iconSize: 18
+                            source: modelData.icon || "applications-multimedia"
+                            iconColor: modelData.muted ? Theme.notchTextTertiary : Theme.notchText
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+
+                        // App Name
+                        Text {
+                            text: modelData.name || "App"
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(11)
+                            font.weight: Font.DemiBold
+                            color: modelData.muted ? Theme.notchTextTertiary : Theme.notchText
+                            renderType: Theme.renderType
+                            elide: Text.ElideRight
+                            Layout.preferredWidth: 64
+                            horizontalAlignment: Text.AlignLeft
+                        }
+
+                        // App Volume Slider
+                        DeloSlider {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            value: modelData.volume
+                            from: 0.0
+                            to: 1.0
+                            stepSize: 0.01
+                            enabledControl: !modelData.muted
+                            showValueLabel: true
+                            onMoved: (v) => AudioMixerService.setAppVolume(modelData.id, v)
+                        }
+
+                        // Mute button
+                        Rectangle {
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            radius: 13
+                            color: modelData.muted ? Theme.qsTileActive : (appMuteMa.containsMouse ? Theme.notchSurfaceHover : "transparent")
+                            border.color: modelData.muted ? "transparent" : Theme.notchBorderSubtle
+                            border.width: 1
+                            Layout.alignment: Qt.AlignVCenter
+
+                            SymbolicIcon {
+                                anchors.centerIn: parent
+                                iconSize: 13
+                                source: modelData.muted ? "audio-volume-muted-symbolic" : "audio-speakers-symbolic"
+                                iconColor: modelData.muted ? Theme.qsTileIconActive : Theme.notchTextSecondary
+                            }
+
+                            MouseArea {
+                                id: appMuteMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: AudioMixerService.toggleAppMute(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

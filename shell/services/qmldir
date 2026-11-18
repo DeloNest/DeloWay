@@ -22,3 +22,4 @@ singleton DefaultApps 1.0 DefaultApps.qml
 singleton UpdateService 1.0 UpdateService.qml
 singleton DisplayService 1.0 DisplayService.qml
 singleton BrightnessService 1.0 BrightnessService.qml
+singleton AudioMixerService 1.0 AudioMixerService.qml
