@@ -669,30 +669,78 @@ Item {
 
                         // ── Interactive Timeline / Scrubber ──
                         Item {
+                            id: timelineItem
                             Layout.fillWidth: true
                             Layout.topMargin: 4
                             implicitHeight: scrubTrackWrap.height + 2 + scrubTimesRow.implicitHeight
-                            visible: root.trackLength > 0
+                            visible: root.hasPlayer
+                            opacity: (!root.activePlayer || !timelineItem.isSeekable) ? 0.45 : 1.0
+                            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
-                            // Fixed 8px track container so hover bar thickness doesn't shift labels below
+                            LayoutMirroring.enabled: false
+                            LayoutMirroring.childrenInherit: true
+
+                            readonly property bool isSeekable: Boolean(root.activePlayer && root.activePlayer.canSeek && root.trackLength > 0)
+
+                            focus: timelineItem.isSeekable
+                            activeFocusOnTab: timelineItem.isSeekable
+
+                            function commitSeek() {
+                                if (timelineItem.isSeekable) {
+                                    const targetSec = root.scrubValue * root.trackLength;
+                                    root.activePlayer.position = targetSec;
+                                    root.trackPosition = targetSec;
+                                }
+                            }
+
+                            Keys.onLeftPressed: (event) => {
+                                if (!timelineItem.isSeekable) return;
+                                const step = Math.max(1, root.trackLength * 0.05);
+                                root.scrubValue = Math.max(0, (root.trackPosition - step) / root.trackLength);
+                                commitSeek();
+                                event.accepted = true;
+                            }
+                            Keys.onRightPressed: (event) => {
+                                if (!timelineItem.isSeekable) return;
+                                const step = Math.max(1, root.trackLength * 0.05);
+                                root.scrubValue = Math.min(1, (root.trackPosition + step) / root.trackLength);
+                                commitSeek();
+                                event.accepted = true;
+                            }
+                            Keys.onHomePressed: (event) => {
+                                if (!timelineItem.isSeekable) return;
+                                root.scrubValue = 0;
+                                commitSeek();
+                                event.accepted = true;
+                            }
+                            Keys.onEndPressed: (event) => {
+                                if (!timelineItem.isSeekable) return;
+                                root.scrubValue = Math.max(0, (root.trackLength - 1) / root.trackLength);
+                                commitSeek();
+                                event.accepted = true;
+                            }
+
+                            // 24px hit area container for easy clicking/dragging while keeping 2px/4px visual track
                             Item {
                                 id: scrubTrackWrap
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                height: 8
+                                height: 24
 
                                 Rectangle {
                                     id: scrubBar
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
-                                    height: scrubMa.containsMouse || root.isScrubbing ? 4 : 2
+                                    height: (scrubMa.containsMouse || root.isScrubbing) ? 4 : 2
                                     radius: 2
-                                    color: Theme.notchSurfaceElevated
-                                    border.color: Theme.notchBorderSubtle
+                                    color: (scrubMa.containsMouse || root.isScrubbing) ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated
+                                    border.color: (scrubMa.pressed || timelineItem.activeFocus) ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
                                     border.width: 1
                                     Behavior on height { NumberAnimation { duration: Theme.motionFast } }
+                                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
                                     Rectangle {
                                         anchors.left: parent.left
@@ -709,26 +757,59 @@ Item {
                                     readonly property real fillW: Math.max(0, Math.min(scrubBar.width, scrubBar.width * (root.isScrubbing ? root.scrubValue : (root.trackLength > 0 ? (root.trackPosition / root.trackLength) : 0))))
                                     x: Math.max(0, Math.min(scrubBar.width - width, fillW - width / 2))
                                     anchors.verticalCenter: scrubBar.verticalCenter
-                                    width: 8
-                                    height: 8
-                                    radius: 4
+                                    width: 10
+                                    height: 10
+                                    radius: 5
                                     color: Theme.notchText
                                     border.color: Theme.notchBackground
                                     border.width: 1
-                                    opacity: scrubMa.containsMouse || root.isScrubbing ? 1.0 : 0.0
+                                    opacity: (scrubMa.containsMouse || root.isScrubbing || timelineItem.activeFocus) && timelineItem.isSeekable ? 1.0 : 0.0
                                     Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                                }
+
+                                MouseArea {
+                                    id: scrubMa
+                                    anchors.fill: parent
+                                    hoverEnabled: timelineItem.isSeekable
+                                    enabled: timelineItem.isSeekable
+                                    cursorShape: timelineItem.isSeekable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    preventStealing: true
+
+                                    function updatePreview(mouseX) {
+                                        const ratio = Math.max(0, Math.min(1, mouseX / scrubTrackWrap.width));
+                                        root.scrubValue = ratio;
+                                    }
+
+                                    onPressed: (mouse) => {
+                                        timelineItem.forceActiveFocus();
+                                        root.isScrubbing = true;
+                                        updatePreview(mouse.x);
+                                    }
+                                    onPositionChanged: (mouse) => {
+                                        if (root.isScrubbing) {
+                                            updatePreview(mouse.x);
+                                        }
+                                    }
+                                    onReleased: {
+                                        if (root.isScrubbing) {
+                                            timelineItem.commitSeek();
+                                            root.isScrubbing = false;
+                                        }
+                                    }
+                                    onCanceled: {
+                                        root.isScrubbing = false;
+                                    }
                                 }
                             }
 
-                            // Time Labels
+                            // Time Labels: Elapsed on left, Total on right
                             RowLayout {
                                 id: scrubTimesRow
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: scrubTrackWrap.bottom
-                                anchors.topMargin: 2
-                                LayoutMirroring.enabled: false
-                                LayoutMirroring.childrenInherit: false
+                                anchors.topMargin: -2
+                                visible: root.trackLength > 0
 
                                 Text {
                                     text: root.formatTime(root.isScrubbing ? (root.scrubValue * root.trackLength) : root.trackPosition)
@@ -744,36 +825,6 @@ Item {
                                     font.pixelSize: Theme.fontSize(9)
                                     color: Theme.notchTextTertiary
                                     renderType: Theme.renderType
-                                }
-                            }
-
-                            MouseArea {
-                                id: scrubMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                preventStealing: true
-
-                                function applySeek(mouseX) {
-                                    const ratio = Math.max(0, Math.min(1, mouseX / width));
-                                    root.scrubValue = ratio;
-                                    if (root.activePlayer && root.activePlayer.canSeek && root.trackLength > 0) {
-                                        root.activePlayer.position = ratio * root.trackLength;
-                                        root.trackPosition = ratio * root.trackLength;
-                                    }
-                                }
-
-                                onPressed: (mouse) => {
-                                    root.isScrubbing = true;
-                                    applySeek(mouse.x);
-                                }
-                                onPositionChanged: (mouse) => {
-                                    if (root.isScrubbing) {
-                                        applySeek(mouse.x);
-                                    }
-                                }
-                                onReleased: {
-                                    root.isScrubbing = false;
                                 }
                             }
                         }
