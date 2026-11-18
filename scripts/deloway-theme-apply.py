@@ -1938,12 +1938,13 @@ TERMINAL_ARABIC_FALLBACK = "DejaVu Sans Mono"
 def write_fontconfig(font_family: str = "Cairo", dry_run: bool = False):
     """Managed fontconfig.
 
-    - The UI typeface (Cairo by default) is the preferred font of the generic UI families
-      (sans-serif, system-ui, serif) in every language, so GTK, Qt, browsers, Electron
-      apps and the compositor all render it.
+    - The desktop UI typeface (Cairo, SF Pro, etc.) is used for system-ui and desktop apps,
+      while generic web families (sans-serif, serif) preserve standard, proportional web
+      typography (Inter, Noto Sans, Noto Sans Arabic UI) with correct line heights so web
+      browsers and third-party apps never suffer from oversized or broken line metrics.
     - Terminals are exempt: monospace requests never resolve to it. A terminal font
       without Arabic glyphs falls back to a monospace face that has them, instead of
-      fontconfig's default sans-serif fallback (which would be the UI typeface).
+      fontconfig's default sans-serif fallback.
     """
     ui = font_family.replace("&", "&amp;").replace("<", "&lt;")
     extra_prefer = ""
@@ -1966,19 +1967,48 @@ def write_fontconfig(font_family: str = "Cairo", dry_run: bool = False):
     <edit name="embeddedbitmap" mode="assign"><bool>false</bool></edit>
   </match>
 
-  <!-- The UI typeface for every generic UI family, in every language -->
-  <alias binding="strong"><family>sans-serif</family><prefer><family>{ui}</family>{extra_prefer}</prefer></alias>
-  <alias binding="strong"><family>system-ui</family><prefer><family>{ui}</family>{extra_prefer}</prefer></alias>
-  <alias binding="strong"><family>serif</family><prefer><family>{ui}</family>{extra_prefer}</prefer></alias>
+  <!-- System-UI: matches chosen desktop UI typeface for OS interface elements -->
+  <alias>
+    <family>system-ui</family>
+    <prefer>
+      <family>{ui}</family>
+      {extra_prefer}
+      <family>Inter</family>
+      <family>Noto Sans Arabic UI</family>
+      <family>DejaVu Sans</family>
+    </prefer>
+  </alias>
+
+  <!-- Generic sans-serif: Modern clean web typography (Inter + Noto Sans Arabic UI) -->
+  <alias>
+    <family>sans-serif</family>
+    <prefer>
+      <family>Inter</family>
+      <family>Noto Sans</family>
+      <family>Noto Sans Arabic UI</family>
+      <family>Noto Sans Arabic</family>
+      <family>DejaVu Sans</family>
+    </prefer>
+  </alias>
+
+  <!-- Generic serif: True Serif fonts with Arabic Naskh fallback -->
+  <alias>
+    <family>serif</family>
+    <prefer>
+      <family>DejaVu Serif</family>
+      <family>Noto Serif</family>
+      <family>Noto Naskh Arabic</family>
+    </prefer>
+  </alias>
 
   <!-- Pair Apple's SF Pro and SF Arabic bidirectionally for seamless multilingual typography -->
   <match target="pattern">
     <test name="family"><string>SF Pro</string></test>
-    <edit name="family" mode="append" binding="strong"><string>SF Arabic</string></edit>
+    <edit name="family" mode="append"><string>SF Arabic</string></edit>
   </match>
   <match target="pattern">
     <test name="family"><string>SF Arabic</string></test>
-    <edit name="family" mode="append" binding="strong"><string>SF Pro</string></edit>
+    <edit name="family" mode="append"><string>SF Pro</string></edit>
   </match>
 
   <!-- Terminals keep their monospace font. Characters it lacks (Arabic) come from a
@@ -1997,6 +2027,7 @@ def write_fontconfig(font_family: str = "Cairo", dry_run: bool = False):
     if not dry_run:
         target.parent.mkdir(parents=True, exist_ok=True)
     return atomic_write_if_changed(target, conf, dry_run=dry_run)
+
 
 
 QT_ENV = {"QT_QPA_PLATFORMTHEME": "gtk3"}
