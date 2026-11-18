@@ -232,7 +232,7 @@
    "ar": "إعادة تشغيل الواجهة",
    "en": "Restart the shell",
    "dispatcher": "exec",
-   "arg": "killall quickshell; sleep 1.5; quickshell -p $delowayDir/shell",
+   "arg": "$delowayDir/scripts/restart-shell.sh",
    "binds": [
     {
      "mods": "CTRL SUPER",
