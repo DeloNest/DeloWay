@@ -49,7 +49,7 @@ Item {
     // ── Dashboard geometry ────────────────────────────────────────────────
     // Width adapts to the room left of the Notch (400..500px); height is the exact sum of
     // the visible sections so the frame animation lands on the final size with no jump.
-    readonly property real expandedWidth: Math.round(Math.max(400, Math.min(500,
+    readonly property real expandedWidth: Math.round(Math.max(440, Math.min(520,
         root.width / 2 - ShellState.smartNotchCurrentWidth / 2 - root.capsuleGap
         - Theme.capsuleEdgeMargin - root.earRadius * 2)))
 
@@ -67,7 +67,15 @@ Item {
     // single animated number (pageHeight) so switching tabs morphs the frame height in
     // lock-step with the cross-slide — no Loader churn, no relayout jumps.
     readonly property int tab: ShellState.timeCapsuleTab
-    readonly property real activePageHeight: root.tab === 0 ? utilPage.implicitHeight : sysPage.implicitHeight
+    readonly property real activePageHeight: {
+        switch (root.tab) {
+            case 0: return alarmPage.implicitHeight;
+            case 1: return calPage.implicitHeight;
+            case 2: return notesPage.implicitHeight;
+            case 3: return sysPage.implicitHeight;
+            default: return alarmPage.implicitHeight;
+        }
+    }
     property real pageHeight: activePageHeight
     Behavior on pageHeight {
         enabled: root.isExpanded
@@ -84,7 +92,12 @@ Item {
     Shortcut {
         sequence: "Ctrl+Tab"
         enabled: root.isExpanded
-        onActivated: ShellState.setTimeCapsuleTab(root.tab === 0 ? 1 : 0)
+        onActivated: ShellState.setTimeCapsuleTab((root.tab + 1) % 4)
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+Tab"
+        enabled: root.isExpanded
+        onActivated: ShellState.setTimeCapsuleTab((root.tab + 3) % 4)
     }
 
     // Single unified motion driver (200ms open, 160ms close)
@@ -440,16 +453,6 @@ Item {
                     }
                 }
 
-                TabSwitcher {
-                    Layout.alignment: Qt.AlignVCenter
-                    currentIndex: root.tab
-                    tabs: [
-                        { label: I18n.tr("tk_tab_time", "Time"),     icon: "x-office-calendar-symbolic" },
-                        { label: I18n.tr("tk_tab_system", "System"), icon: "utilities-system-monitor-symbolic" }
-                    ]
-                    onActivated: (i) => ShellState.setTimeCapsuleTab(i)
-                }
-
                 // Collapse
                 Rectangle {
                     Layout.alignment: Qt.AlignVCenter
@@ -480,6 +483,23 @@ Item {
                 }
             }
 
+            // ── TAB SWITCHER (Centered Segmented Capsule) ────────────────
+            RowLayout {
+                Layout.fillWidth: true
+
+                TabSwitcher {
+                    Layout.alignment: Qt.AlignHCenter
+                    currentIndex: root.tab
+                    tabs: [
+                        { label: I18n.tr("tc_tab_alarm", "Alarm"),       icon: "alarm-symbolic" },
+                        { label: I18n.tr("tc_tab_calendar", "Calendar"), icon: "x-office-calendar-symbolic" },
+                        { label: I18n.tr("tc_tab_notes", "Notes"),       icon: "format-list-unordered-symbolic" },
+                        { label: I18n.tr("tc_tab_system", "System"),     icon: "utilities-system-monitor-symbolic" }
+                    ]
+                    onActivated: (i) => ShellState.setTimeCapsuleTab(i)
+                }
+            }
+
             // ── DAY PROGRESS ─────────────────────────────────────────────
             Item {
                 Layout.fillWidth: true
@@ -503,14 +523,39 @@ Item {
                 Layout.preferredHeight: root.pageHeight
                 clip: true
 
-                UtilitiesPage {
-                    id: utilPage
+                AlarmPage {
+                    id: alarmPage
                     readonly property bool current: root.tab === 0
+                    width: pageViewport.width
+                    dashGap: root.dashGap
+                    enabled: current
+                    x: current ? 0 : (root.tab > 0 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
+                    opacity: current ? 1 : 0
+                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                }
+
+                CalendarPage {
+                    id: calPage
+                    readonly property bool current: root.tab === 1
                     width: pageViewport.width
                     dashGap: root.dashGap
                     today: root.todayDate
                     enabled: current
-                    x: current ? 0 : -root.slideSign * root.slideDistance
+                    x: current ? 0 : (root.tab > 1 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
+                    opacity: current ? 1 : 0
+                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                }
+
+                NotesPage {
+                    id: notesPage
+                    readonly property bool current: root.tab === 2
+                    width: pageViewport.width
+                    dashGap: root.dashGap
+                    today: root.todayDate
+                    enabled: current
+                    x: current ? 0 : (root.tab > 2 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
                     opacity: current ? 1 : 0
                     Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
                     Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
@@ -518,7 +563,7 @@ Item {
 
                 SystemPage {
                     id: sysPage
-                    readonly property bool current: root.tab === 1
+                    readonly property bool current: root.tab === 3
                     width: pageViewport.width
                     dashGap: root.dashGap
                     live: root.isExpanded && current

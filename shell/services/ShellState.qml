@@ -216,7 +216,7 @@ QtObject {
     }
 
     function setTimeCapsuleTab(tab) {
-        timeCapsuleTab = Math.max(0, Math.min(1, parseInt(tab) || 0));
+        timeCapsuleTab = Math.max(0, Math.min(3, parseInt(tab) || 0));
     }
 
     function openTimeCapsule() {

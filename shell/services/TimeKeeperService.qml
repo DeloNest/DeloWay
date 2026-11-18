@@ -98,6 +98,17 @@ Item {
         root.persist();
         root.reschedule();
     }
+    function toggleEvent(id) {
+        root.events = root.events.map(e => {
+            if (e.id === id) {
+                const nowDone = !e.notified;
+                return Object.assign({}, e, { notified: nowDone, completed: nowDone });
+            }
+            return e;
+        });
+        root.persist();
+        root.reschedule();
+    }
 
     // ── Alarm ────────────────────────────────────────────────────────────
     function computeNextAlarm(afterMs) {
