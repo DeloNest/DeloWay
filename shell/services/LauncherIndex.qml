@@ -224,6 +224,154 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────
+    // Instant Unit & Currency Conversion Evaluator
+    // ─────────────────────────────────────────────────────────────────────
+    function evaluateConversions(query) {
+        if (!query) return null;
+        const q = query.trim().toLowerCase();
+
+        // Rates relative to USD = 1.0
+        const rates = {
+            "usd": 1.0, "dollar": 1.0, "$": 1.0, "دولار": 1.0,
+            "sar": 3.75, "riyal": 3.75, "ريال": 3.75, "رس": 3.75,
+            "eur": 0.92, "euro": 0.92, "€": 0.92, "يورو": 0.92,
+            "gbp": 0.79, "pound": 0.79, "£": 0.79, "باوند": 0.79, "جنيه": 0.79,
+            "aed": 3.6725, "dirham": 3.6725, "درهم": 3.6725,
+            "kwd": 0.308, "dinar": 0.308, "دينار": 0.308,
+            "jpy": 155.0, "yen": 155.0, "¥": 155.0, "ين": 155.0,
+            "cny": 7.23, "yuan": 7.23, "يوان": 7.23,
+            "try": 34.5, "lira": 34.5, "ليرة": 34.5
+        };
+        const currLabels = {
+            "usd": "USD", "dollar": "USD", "$": "USD", "دولار": "USD",
+            "sar": "SAR", "riyal": "SAR", "ريال": "SAR", "رس": "SAR",
+            "eur": "EUR", "euro": "EUR", "€": "EUR", "يورو": "EUR",
+            "gbp": "GBP", "pound": "GBP", "£": "GBP", "باوند": "GBP", "جنيه": "GBP",
+            "aed": "AED", "dirham": "AED", "درهم": "AED",
+            "kwd": "KWD", "dinar": "KWD", "دينار": "KWD",
+            "jpy": "JPY", "yen": "JPY", "¥": "JPY", "ين": "JPY",
+            "cny": "CNY", "yuan": "CNY", "يوان": "CNY",
+            "try": "TRY", "lira": "TRY", "ليرة": "TRY"
+        };
+
+        const lengthUnits = {
+            "km": 1000, "kilometer": 1000, "kilometers": 1000, "كيلو": 1000, "كم": 1000,
+            "m": 1, "meter": 1, "meters": 1, "متر": 1, "م": 1,
+            "cm": 0.01, "centimeter": 0.01, "centimeters": 0.01, "سم": 0.01, "سنتيمتر": 0.01,
+            "mm": 0.001, "millimeter": 0.001, "ملم": 0.001,
+            "mi": 1609.344, "mile": 1609.344, "miles": 1609.344, "ميل": 1609.344,
+            "yd": 0.9144, "yard": 0.9144, "yards": 0.9144, "ياردة": 0.9144,
+            "ft": 0.3048, "foot": 0.3048, "feet": 0.3048, "قدم": 0.3048,
+            "in": 0.0254, "inch": 0.0254, "inches": 0.0254, "بوصة": 0.0254, "انش": 0.0254
+        };
+
+        const weightUnits = {
+            "kg": 1000, "kilogram": 1000, "kilograms": 1000, "كيلو": 1000, "كجم": 1000,
+            "g": 1, "gram": 1, "grams": 1, "جرام": 1, "جم": 1,
+            "mg": 0.001, "milligram": 0.001, "ملجم": 0.001,
+            "lb": 453.592, "lbs": 453.592, "pound": 453.592, "pounds": 453.592, "رطل": 453.592, "باوند": 453.592,
+            "oz": 28.3495, "ounce": 28.3495, "ounces": 28.3495, "اونصة": 28.3495, "أونصة": 28.3495
+        };
+
+        const dataUnits = {
+            "b": 1, "byte": 1, "bytes": 1, "بايت": 1,
+            "kb": 1024, "kilobyte": 1024, "كيلوبايت": 1024,
+            "mb": 1048576, "megabyte": 1048576, "ميجابايت": 1048576,
+            "gb": 1073741824, "gigabyte": 1073741824, "جيجابايت": 1073741824,
+            "tb": 1099511627776, "terabyte": 1099511627776, "تيرابايت": 1099511627776
+        };
+
+        const m = q.match(/^([0-9\.]+)\s*([a-zA-Z\u0600-\u06FF€$£¥]+)\s*(?:to|in|into|إلى|الى|في|\s)\s*([a-zA-Z\u0600-\u06FF€$£¥]+)$/);
+        if (!m) return null;
+
+        const val = parseFloat(m[1]);
+        if (isNaN(val)) return null;
+        const u1 = m[2].toLowerCase();
+        const u2 = m[3].toLowerCase();
+
+        // 1. Currency
+        if (rates[u1] !== undefined && rates[u2] !== undefined) {
+            const inUsd = val / rates[u1];
+            const outVal = inUsd * rates[u2];
+            const code1 = currLabels[u1] || u1.toUpperCase();
+            const code2 = currLabels[u2] || u2.toUpperCase();
+            const formatted = Math.abs(outVal - Math.round(outVal)) < 0.005 ? Math.round(outVal).toString() : outVal.toFixed(2);
+            return {
+                result: formatted + " " + code2,
+                desc: val + " " + code1 + " = " + formatted + " " + code2,
+                value: formatted
+            };
+        }
+
+        // 2. Temperature
+        const isC = (u1 === "c" || u1 === "celsius" || u1 === "مئوي");
+        const isF = (u1 === "f" || u1 === "fahrenheit" || u1 === "فهرنهايت");
+        const isK = (u1 === "k" || u1 === "kelvin" || u1 === "كلفن");
+        const toC = (u2 === "c" || u2 === "celsius" || u2 === "مئوي");
+        const toF = (u2 === "f" || u2 === "fahrenheit" || u2 === "فهرنهايت");
+        const toK = (u2 === "k" || u2 === "kelvin" || u2 === "كلفن");
+
+        if ((isC || isF || isK) && (toC || toF || toK)) {
+            let kelvin = 0;
+            if (isC) kelvin = val + 273.15;
+            else if (isF) kelvin = (val - 32) * (5/9) + 273.15;
+            else kelvin = val;
+
+            let outVal = 0;
+            let targetUnit = "";
+            if (toC) { outVal = kelvin - 273.15; targetUnit = "°C"; }
+            else if (toF) { outVal = (kelvin - 273.15) * (9/5) + 32; targetUnit = "°F"; }
+            else { outVal = kelvin; targetUnit = "K"; }
+
+            const formatted = Number(outVal.toFixed(2)).toString();
+            return {
+                result: formatted + " " + targetUnit,
+                desc: val + " → " + formatted + " " + targetUnit,
+                value: formatted
+            };
+        }
+
+        // 3. Length
+        if (lengthUnits[u1] !== undefined && lengthUnits[u2] !== undefined) {
+            const inMeters = val * lengthUnits[u1];
+            const outVal = inMeters / lengthUnits[u2];
+            const formatted = Number(outVal.toFixed(4)).toString();
+            return {
+                result: formatted + " " + u2,
+                desc: val + " " + u1 + " = " + formatted + " " + u2,
+                value: formatted
+            };
+        }
+
+        // 4. Weight
+        if (weightUnits[u1] !== undefined && weightUnits[u2] !== undefined) {
+            const inGrams = val * weightUnits[u1];
+            const outVal = inGrams / weightUnits[u2];
+            const formatted = Number(outVal.toFixed(4)).toString();
+            return {
+                result: formatted + " " + u2,
+                desc: val + " " + u1 + " = " + formatted + " " + u2,
+                value: formatted
+            };
+        }
+
+        // 5. Data
+        if (dataUnits[u1] !== undefined && dataUnits[u2] !== undefined) {
+            const inBytes = val * dataUnits[u1];
+            const outVal = inBytes / dataUnits[u2];
+            const formatted = Number(outVal.toFixed(4)).toString();
+            return {
+                result: formatted + " " + u2.toUpperCase(),
+                desc: val + " " + u1.toUpperCase() + " = " + formatted + " " + u2.toUpperCase(),
+                value: formatted
+            };
+        }
+
+        return null;
+    }
+
+
+    // ─────────────────────────────────────────────────────────────────────
     // Normalization & Helpers
     // ─────────────────────────────────────────────────────────────────────
     function normalizeText(text) {
@@ -630,6 +778,54 @@ Item {
             "desc": I18n.isRTL ? "إطفاء الحاسوب بالكامل" : "Power off the computer",
             "icon": "system-shutdown-symbolic",
             "keywords": ["shutdown", "power off", "turn off", "halt", "ايقاف", "اطفاء", "اغلاق"]
+        },
+        {
+            "id": "sleep",
+            "type": "action",
+            "name": I18n.isRTL ? "سكون النظام" : "Sleep / Suspend",
+            "desc": I18n.isRTL ? "تعليق النظام وحفظ الطاقة" : "Suspend system to RAM",
+            "icon": "weather-clear-night-symbolic",
+            "keywords": ["sleep", "suspend", "hibernate", "سكون", "تعليق", "نوم"]
+        },
+        {
+            "id": "theme-light",
+            "type": "action",
+            "name": I18n.isRTL ? "تفعيل النمط الفاتح" : "Light Theme",
+            "desc": I18n.isRTL ? "تحويل مظهر الواجهة إلى النمط الفاتح" : "Switch desktop theme to Light",
+            "icon": "weather-clear-symbolic",
+            "keywords": ["theme", "light", "فاتح", "مضيء", "ثيم"]
+        },
+        {
+            "id": "theme-dark",
+            "type": "action",
+            "name": I18n.isRTL ? "تفعيل النمط الداكن" : "Dark Theme",
+            "desc": I18n.isRTL ? "تحويل مظهر الواجهة إلى النمط الداكن OLED" : "Switch desktop theme to Dark OLED",
+            "icon": "weather-clear-night-symbolic",
+            "keywords": ["theme", "dark", "oled", "داكن", "اسود", "مظلم", "ثيم"]
+        },
+        {
+            "id": "theme-glass",
+            "type": "action",
+            "name": I18n.isRTL ? "تفعيل النمط الزجاجي" : "Glass Theme",
+            "desc": I18n.isRTL ? "تحويل مظهر الواجهة إلى النمط الزجاجي الشفاف" : "Switch desktop theme to Translucent Glass",
+            "icon": "view-reveal-symbolic",
+            "keywords": ["theme", "glass", "acrylic", "زجاجي", "شفاف", "ثيم"]
+        },
+        {
+            "id": "screenshot",
+            "type": "action",
+            "name": I18n.isRTL ? "أداة لقطة الشاشة" : "Screenshot Tool",
+            "desc": I18n.isRTL ? "التقاط صورة لنافذة أو منطقة أو الشاشة كاملة" : "Capture area, active window, or full screen",
+            "icon": "camera-photo-symbolic",
+            "keywords": ["screenshot", "capture", "snip", "لقطة", "شاشة", "تصوير"]
+        },
+        {
+            "id": "record",
+            "type": "action",
+            "name": I18n.isRTL ? "تسجيل الشاشة فيديو" : "Screen Recorder",
+            "desc": I18n.isRTL ? "تسجيل فيديو أو صورة GIF للشاشة" : "Record video (MP4) or GIF of your screen",
+            "icon": "media-record-symbolic",
+            "keywords": ["record", "recorder", "video", "gif", "تسجيل", "فيديو", "شاشة"]
         }
     ]
 
@@ -642,9 +838,24 @@ Item {
         const normQ = normalizeText(q);
         const results = [];
 
-        // 1. Safe Calculator evaluation
+        // 1. Instant Conversions evaluation
+        const convRes = evaluateConversions(q);
+        if (convRes !== null) {
+            results.push({
+                "id": "conv-result",
+                "type": "calc",
+                "name": "= " + convRes.result,
+                "desc": convRes.desc + " • " + (I18n.isRTL ? "اضغط Enter للنسخ إلى الحافظة" : "Press Enter to copy to clipboard"),
+                "icon": "preferences-system-time-symbolic",
+                "isAppIcon": false,
+                "score": 10000,
+                "data": { "value": convRes.value }
+            });
+        }
+
+        // 2. Safe Calculator evaluation
         const mathRes = evaluateMath(q);
-        if (mathRes !== null) {
+        if (mathRes !== null && (!convRes || convRes.result !== mathRes)) {
             results.push({
                 "id": "calc-result",
                 "type": "calc",
@@ -657,7 +868,7 @@ Item {
             });
         }
 
-        // 2. Applications (scored)
+        // 3. Applications (scored)
         for (let i = 0; i < allApps.length; i++) {
             const app = allApps[i];
             const s = scoreApp(app, normQ);
@@ -684,7 +895,7 @@ Item {
             }
         }
 
-        // 3. Settings
+        // 4. Settings
         for (let i = 0; i < settingsIndex.length; i++) {
             const s = settingsIndex[i];
             // A page hidden for missing hardware (Bluetooth without an adapter) is not offered
@@ -712,7 +923,7 @@ Item {
             }
         }
 
-        // 4. System actions
+        // 5. System actions
         for (let i = 0; i < systemActions.length; i++) {
             const a = systemActions[i];
             const normName = normalizeText(a.name);
@@ -734,6 +945,32 @@ Item {
                     "score": score,
                     "data": a
                 });
+            }
+        }
+
+        // 6. User Files & Desktop Items (Space to preview with Quick Look)
+        if (typeof DesktopManager !== "undefined" && DesktopManager.allItems) {
+            const items = DesktopManager.allItems;
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                if (!item || !item.name) continue;
+                const normName = normalizeText(item.name);
+                if (normName.includes(normQ)) {
+                    let score = 220;
+                    if (normName === normQ) score = 880;
+                    else if (normName.startsWith(normQ)) score = 680;
+
+                    results.push({
+                        "id": "file-" + (item.path || item.id),
+                        "type": "file",
+                        "name": item.name,
+                        "desc": (item.path || "") + " • " + (I18n.isRTL ? "اضغط Space للمعاينة" : "Press Space to preview"),
+                        "icon": item.icon || "document-open-symbolic",
+                        "isAppIcon": false,
+                        "score": score,
+                        "data": { "path": item.path, "name": item.name }
+                    });
+                }
             }
         }
 

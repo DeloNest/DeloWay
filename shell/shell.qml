@@ -805,6 +805,16 @@ ShellRoot {
                 targetScreen: screenScope.modelData
             }
 
+            // Quick Look file preview modal (Space)
+            LazyWindowLoader {
+                shouldOpen: ShellState.quickLookOpen
+                sourceComponent: Component {
+                    QuickLookModal {
+                        targetScreen: screenScope.modelData
+                    }
+                }
+            }
+
             // NOTE: previously missing. GlobalShortcut "sessionMenuToggle" and
             // IpcHandler.toggleSessionMenu() both called ShellState.toggleSessionMenu(),
             // but no visual surface ever rendered it — Ctrl+Alt+Delete did nothing.

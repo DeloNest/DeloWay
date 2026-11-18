@@ -16,6 +16,18 @@ Item {
     readonly property var placement: DesktopManager.layout(root.width, root.height, root.primaryScreen)
     anchors.fill: parent
 
+    focus: true
+    Keys.onSpacePressed: (event) => {
+        if (DesktopManager.selectedItemIds && DesktopManager.selectedItemIds.length > 0) {
+            const firstId = DesktopManager.selectedItemIds[0];
+            const item = DesktopManager.allItems.find(it => it.id === firstId);
+            if (item && item.path && !item.path.startsWith("trash://")) {
+                event.accepted = true;
+                ShellState.toggleQuickLook(item.path);
+            }
+        }
+    }
+
     // ----------------------------------------------------
     // RUBBER-BAND MULTI-SELECT RECTANGLE
     // ----------------------------------------------------

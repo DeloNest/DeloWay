@@ -127,6 +127,10 @@ PanelWindow {
             } else {
                 ShellState.openSettingsTab(item.id);
             }
+        } else if (item.type === "file") {
+            if (item.data && item.data.path) {
+                Hyprland.dispatch("exec xdg-open '" + item.data.path.replace(/'/g, "'\\''") + "'");
+            }
         } else if (item.type === "web") {
             Hyprland.dispatch("exec xdg-open 'https://duckduckgo.com/?q=" + encodeURIComponent(item.data.query) + "'");
         } else if (item.type === "action") {
@@ -138,6 +142,16 @@ PanelWindow {
                 Hyprland.dispatch("exec systemctl reboot");
             } else if (item.id === "shutdown") {
                 Hyprland.dispatch("exec systemctl poweroff");
+            } else if (item.id === "sleep") {
+                Hyprland.dispatch("exec systemctl suspend");
+            } else if (item.id === "theme-light") {
+                ConfigManager.theme = "light";
+            } else if (item.id === "theme-dark") {
+                ConfigManager.theme = "dark";
+            } else if (item.id === "theme-glass") {
+                ConfigManager.theme = "glass";
+            } else if (item.id === "screenshot" || item.id === "record") {
+                ShellState.openScreenshotTool();
             }
         }
     }
@@ -277,6 +291,17 @@ PanelWindow {
 
                             Keys.onReturnPressed: root.executeSelected()
                             Keys.onEnterPressed: root.executeSelected()
+
+                            Keys.onSpacePressed: (event) => {
+                                if (root.results && root.results.length > 0) {
+                                    const item = root.results[root.selectedIndex];
+                                    if (item && item.type === "file" && item.data && item.data.path) {
+                                        event.accepted = true;
+                                        ShellState.openQuickLook(item.data.path);
+                                        return;
+                                    }
+                                }
+                            }
                         }
 
                         // Placeholder Text

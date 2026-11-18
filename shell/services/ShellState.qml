@@ -28,6 +28,9 @@ QtObject {
     property string clipboardQuery: ""
     // ── Overview (Mission Control) ──────────────────────────────────────
     property bool overviewOpen: false
+    // ── Quick Look (macOS-style file preview) ───────────────────────────
+    property bool quickLookOpen: false
+    property string quickLookPath: ""
     // ── Settings navigation registry (single source of truth) ───────────
     // Sidebar groups, page order, icons and source files all come from here, so the
     // sidebar and the page loader can never disagree.
@@ -307,6 +310,26 @@ QtObject {
             openLauncher();
         else
             closeLauncher();
+    }
+
+    // ── Quick Look ───────────────────────────────────────────────────────
+    function openQuickLook(filePath) {
+        if (!filePath) return;
+        quickLookPath = filePath;
+        quickLookOpen = true;
+    }
+
+    function closeQuickLook() {
+        quickLookOpen = false;
+        quickLookPath = "";
+    }
+
+    function toggleQuickLook(filePath) {
+        if (quickLookOpen && (!filePath || quickLookPath === filePath)) {
+            closeQuickLook();
+        } else if (filePath) {
+            openQuickLook(filePath);
+        }
     }
 
     // ── App Drawer ───────────────────────────────────────────────────────
