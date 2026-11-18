@@ -458,6 +458,10 @@ QtObject {
         screenshotToolOpen = true;
     }
 
+    function openScreenshotTool() {
+        screenshotToolOpen = true;
+    }
+
     function closeScreenshot() {
         screenshotToolOpen = false;
     }

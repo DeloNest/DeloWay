@@ -985,7 +985,7 @@
    "ar": "تسجيل منطقة (بدون صوت)",
    "en": "Record a region (no sound)",
    "dispatcher": "exec",
-   "arg": "wf-recorder -g \"$(slurp)\" -f ~/Videos/recording_$(date +%s).mp4",
+   "arg": "$delowayDir/scripts/record.sh toggle area mp4",
    "binds": [
     {
      "mods": "SUPER ALT",
@@ -999,7 +999,7 @@
    "ar": "تسجيل منطقة (مع الصوت)",
    "en": "Record a region (with sound)",
    "dispatcher": "exec",
-   "arg": "wf-recorder --audio -g \"$(slurp)\" -f ~/Videos/recording_$(date +%s).mp4",
+   "arg": "$delowayDir/scripts/record.sh toggle area mp4 audio",
    "binds": [
     {
      "mods": "SUPER SHIFT ALT",

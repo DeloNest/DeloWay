@@ -8,6 +8,7 @@
 ACTION="${1:-status}"
 MODE="${2:-area}"     # area | full
 FORMAT="${3:-mp4}"    # mp4 | gif
+AUDIO="${4:-false}"   # audio | false
 
 SAVE_DIR="$HOME/Videos/Recordings"
 mkdir -p "$SAVE_DIR"
@@ -37,6 +38,14 @@ notify_record() {
 }
 
 case "$ACTION" in
+    toggle)
+        if is_recording; then
+            "$0" stop
+        else
+            "$0" start "$MODE" "$FORMAT" "$AUDIO"
+        fi
+        ;;
+
     start|start-area|start-full)
         if is_recording; then
             echo "ALREADY_RECORDING"
@@ -67,6 +76,9 @@ case "$ACTION" in
 
         CMD=(wf-recorder -f "$RECORD_TARGET")
         [ -n "$GEOM" ] && CMD+=(-g "$GEOM")
+        if [ "$AUDIO" = "audio" ] || [ "$AUDIO" = "true" ]; then
+            CMD+=(--audio)
+        fi
         CMD+=(--pixel-format yuv420p)
 
         "${CMD[@]}" >/dev/null 2>&1 &
@@ -117,6 +129,7 @@ EOF
 
         rm -f "$STATE_FILE"
         echo "RECORDING_SAVED $FINAL_PATH"
+        notify_record "DeloWay Screen Recording" "Saved to $(basename "$FINAL_PATH")"
         ;;
 
     status)
@@ -131,7 +144,7 @@ EOF
         ;;
 
     *)
-        echo "Usage: $0 {start|start-area|start-full|stop|status} [area|full] [mp4|gif]"
+        echo "Usage: $0 {start|start-area|start-full|toggle|stop|status} [area|full] [mp4|gif] [audio]"
         exit 1
         ;;
 esac
