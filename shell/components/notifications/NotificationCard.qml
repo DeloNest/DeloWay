@@ -34,6 +34,69 @@ Item {
     property real iconSize: variant === "banner" ? 24 : 36
     property real progress: -1              // 0..1 → hairline countdown; <0 hides it
     property bool showTime: true
+    property bool isReplyOpen: false
+
+    readonly property bool isMessagingNotification: {
+        if (!root.notif) return false;
+        const app = (root.appName || "").toLowerCase();
+        if (app.indexOf("telegram") >= 0 || app.indexOf("whatsapp") >= 0 ||
+            app.indexOf("signal") >= 0 || app.indexOf("discord") >= 0 ||
+            app.indexOf("slack") >= 0 || app.indexOf("element") >= 0 ||
+            app.indexOf("message") >= 0) return true;
+        if (root.notif.actions) {
+            for (let i = 0; i < root.notif.actions.length; i++) {
+                const act = root.notif.actions[i];
+                const key = ((act.id || "") + " " + (act.text || "")).toLowerCase();
+                if (key.indexOf("reply") >= 0 || key.indexOf("رد") >= 0) return true;
+            }
+        }
+        return false;
+    }
+
+    readonly property bool hasExplicitReplyAction: {
+        if (!root.notif || !root.notif.actions) return false;
+        for (let i = 0; i < root.notif.actions.length; i++) {
+            const act = root.notif.actions[i];
+            const key = ((act.id || "") + " " + (act.text || "")).toLowerCase();
+            if (key.indexOf("reply") >= 0 || key.indexOf("رد") >= 0) return true;
+        }
+        return false;
+    }
+
+    readonly property bool hasActions: {
+        if (root.variant === "banner" || !root.notif) return false;
+        if (root.notif.imagePath) return true;
+        if (root.notif.actions && root.notif.actions.length > 0) return true;
+        if (root.isMessagingNotification) return true;
+        return false;
+    }
+
+    function sendReply() {
+        if (!replyInput) return;
+        const text = replyInput.text.trim();
+        if (!text) return;
+
+        let invoked = false;
+        if (root.notif && root.notif.actions) {
+            for (let i = 0; i < root.notif.actions.length; i++) {
+                const act = root.notif.actions[i];
+                const key = ((act.id || "") + " " + (act.text || "")).toLowerCase();
+                if (key.indexOf("reply") >= 0 || key.indexOf("رد") >= 0) {
+                    try {
+                        if (typeof act.invoke === "function") {
+                            act.invoke(text);
+                            invoked = true;
+                            break;
+                        }
+                    } catch (e) {
+                        console.warn("[Deloway] Failed to invoke reply action: " + e);
+                    }
+                }
+            }
+        }
+        replyInput.text = "";
+        root.isReplyOpen = false;
+    }
 
     readonly property bool hovered: hover.hovered
     signal closeRequested()
@@ -257,15 +320,87 @@ Item {
             }
         }
 
-        // Action buttons (e.g. Reply, Open, Confirm)
+        // Action buttons row (Screenshot actions, Notification actions, Reply button)
         RowLayout {
-            visible: root.variant !== "banner" && root.notif && root.notif.actions && root.notif.actions.length > 0
+            visible: root.hasActions
             Layout.fillWidth: true
             Layout.topMargin: 4
             spacing: 8
             LayoutMirroring.enabled: I18n.isRTL
             LayoutMirroring.childrenInherit: true
 
+            // Screenshot Annotate Button
+            Rectangle {
+                visible: Boolean(root.notif && root.notif.imagePath)
+                implicitHeight: Math.max(26, annotTxt.implicitHeight + 8)
+                implicitWidth: annotTxt.implicitWidth + 18
+                radius: implicitHeight / 2
+                color: annotMa.pressed ? Theme.notchSurfaceActive : (annotMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+                border.color: annotMa.containsMouse ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                Text {
+                    id: annotTxt
+                    anchors.centerIn: parent
+                    text: I18n.isRTL ? "تعديل" : "Annotate"
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(11)
+                    font.weight: Font.DemiBold
+                    color: annotMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                    renderType: Theme.renderType
+                }
+
+                MouseArea {
+                    id: annotMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.notif && root.notif.imagePath) {
+                            ShellState.openAnnotator(root.notif.imagePath);
+                        }
+                    }
+                }
+            }
+
+            // Screenshot Open Button
+            Rectangle {
+                visible: Boolean(root.notif && root.notif.imagePath)
+                implicitHeight: Math.max(26, openImgTxt.implicitHeight + 8)
+                implicitWidth: openImgTxt.implicitWidth + 18
+                radius: implicitHeight / 2
+                color: openImgMa.pressed ? Theme.notchSurfaceActive : (openImgMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+                border.color: openImgMa.containsMouse ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                Text {
+                    id: openImgTxt
+                    anchors.centerIn: parent
+                    text: I18n.tr("open_image")
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(11)
+                    font.weight: Font.DemiBold
+                    color: openImgMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                    renderType: Theme.renderType
+                }
+
+                MouseArea {
+                    id: openImgMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.notif && root.notif.imagePath) {
+                            const proc = Qt.createQmlObject('import Quickshell.Io; Process {}', root, "openImgProc");
+                            proc.exec(["xdg-open", root.notif.imagePath]);
+                        }
+                    }
+                }
+            }
+
+            // Standard actions from notification
             Repeater {
                 model: (root.notif && root.notif.actions) ? root.notif.actions : []
                 delegate: Rectangle {
@@ -296,6 +431,12 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            const key = ((modelData.id || "") + " " + (modelData.text || "")).toLowerCase();
+                            if (key.indexOf("reply") >= 0 || key.indexOf("رد") >= 0) {
+                                root.isReplyOpen = !root.isReplyOpen;
+                                if (root.isReplyOpen) replyInput.forceActiveFocus();
+                                return;
+                            }
                             try {
                                 if (typeof modelData.invoke === "function") {
                                     modelData.invoke();
@@ -305,6 +446,114 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            // Inline Reply toggle button for messaging notifications without explicit reply action
+            Rectangle {
+                visible: root.isMessagingNotification && !root.hasExplicitReplyAction
+                implicitHeight: Math.max(26, replyBtnText.implicitHeight + 8)
+                implicitWidth: replyBtnText.implicitWidth + 18
+                radius: implicitHeight / 2
+                color: root.isReplyOpen ? Theme.notchSurfaceActive : (replyBtnMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+                border.color: root.isReplyOpen ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                Text {
+                    id: replyBtnText
+                    anchors.centerIn: parent
+                    text: I18n.isRTL ? "رد" : "Reply"
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(11)
+                    font.weight: Font.DemiBold
+                    color: root.isReplyOpen || replyBtnMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                    renderType: Theme.renderType
+                }
+
+                MouseArea {
+                    id: replyBtnMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.isReplyOpen = !root.isReplyOpen;
+                        if (root.isReplyOpen) replyInput.forceActiveFocus();
+                    }
+                }
+            }
+        }
+
+        // Inline Reply Text Input Area
+        RowLayout {
+            id: replyRow
+            visible: root.isReplyOpen && root.variant !== "banner"
+            Layout.fillWidth: true
+            Layout.topMargin: 4
+            spacing: 6
+            LayoutMirroring.enabled: I18n.isRTL
+            LayoutMirroring.childrenInherit: true
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 30
+                radius: 15
+                color: Theme.notchSurface
+                border.color: replyInput.activeFocus ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
+                border.width: 1
+
+                TextInput {
+                    id: replyInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: TextInput.AlignVCenter
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(12)
+                    color: Theme.notchText
+                    renderType: Theme.renderType
+                    selectByMouse: true
+                    clip: true
+
+                    Text {
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                        text: I18n.isRTL ? "اكتب رداً..." : "Type a reply..."
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(12)
+                        color: Theme.notchTextTertiary
+                        renderType: Theme.renderType
+                        visible: !replyInput.text && !replyInput.activeFocus
+                    }
+
+                    onAccepted: root.sendReply()
+                }
+            }
+
+            Rectangle {
+                id: sendBtn
+                implicitWidth: 30
+                implicitHeight: 30
+                radius: 15
+                color: sendMa.pressed ? Theme.notchSurfaceActive : (sendMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+                border.color: sendMa.containsMouse ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
+                border.width: 1
+                enabled: replyInput.text.trim().length > 0
+                opacity: enabled ? 1.0 : 0.5
+
+                SymbolicIcon {
+                    anchors.centerIn: parent
+                    iconSize: 13
+                    source: "document-send-symbolic"
+                    iconColor: Theme.notchText
+                }
+
+                MouseArea {
+                    id: sendMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.sendReply()
                 }
             }
         }

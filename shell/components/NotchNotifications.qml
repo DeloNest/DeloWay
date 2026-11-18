@@ -27,6 +27,45 @@ Item {
         }
         return all;
     }
+    property var expandedGroups: ({})
+
+    function isGroupExpanded(appName) {
+        return !!root.expandedGroups[appName];
+    }
+
+    function toggleGroup(appName) {
+        const next = Object.assign({}, root.expandedGroups);
+        next[appName] = !next[appName];
+        root.expandedGroups = next;
+    }
+
+    readonly property var groupedNotifications: {
+        const all = root.filteredNotifications;
+        if (!all || all.length === 0) return [];
+
+        const map = new Map();
+        for (let i = 0; i < all.length; i++) {
+            const item = all[i];
+            const key = item.appName || "DeloOS";
+            if (!map.has(key)) {
+                map.set(key, []);
+            }
+            map.get(key).push(item);
+        }
+
+        const groups = [];
+        for (const [key, items] of map.entries()) {
+            groups.push({
+                appName: key,
+                iconSource: items[0].iconSource || "",
+                count: items.length,
+                latestItem: items[0],
+                items: items
+            });
+        }
+        return groups;
+    }
+
     readonly property int criticalCount: {
         const all = NotificationManager.notifications || [];
         return all.filter(n => n.urgency === 2).length;
@@ -199,7 +238,7 @@ Item {
             clip: true
             spacing: 6
             boundsBehavior: Flickable.StopAtBounds
-            model: root.filteredNotifications
+            model: root.groupedNotifications
 
             ScrollBar.vertical: ScrollBar {
                 id: vbar
@@ -226,28 +265,224 @@ Item {
                 NumberAnimation { property: "scale"; to: 1; duration: Theme.motionFast }
             }
 
-            // Full-width delegate; the scrollbar gutter is an anchor margin, which the
-            // inherited mirroring moves to the scrollbar's side (left in Arabic).
+            // Grouped / stacked delegate
             delegate: Item {
                 id: row
                 required property var modelData
                 width: list.width
-                implicitHeight: card.implicitHeight + 24
+                implicitHeight: colWrapper.implicitHeight
 
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.rightMargin: vbar.visible ? 8 : 0
-                    radius: Theme.notchRadiusCard
-                    color: card.hovered ? Theme.notchSurfaceElevated : Theme.notchSurface
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                readonly property bool isGroup: modelData.count > 1
+                readonly property bool expanded: isGroup && root.isGroupExpanded(modelData.appName)
 
-                    NotificationCard {
-                        id: card
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        variant: "card"
-                        notif: row.modelData
-                        onCloseRequested: NotificationManager.dismiss(row.modelData.id)
+                ColumnLayout {
+                    id: colWrapper
+                    width: parent.width
+                    spacing: 4
+
+                    // ── Case A: Single Notification ──
+                    Rectangle {
+                        visible: !row.isGroup
+                        Layout.fillWidth: true
+                        Layout.rightMargin: vbar.visible ? 8 : 0
+                        implicitHeight: singleCard.implicitHeight + 24
+                        radius: Theme.notchRadiusCard
+                        color: singleCard.hovered ? Theme.notchSurfaceElevated : Theme.notchSurface
+                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                        NotificationCard {
+                            id: singleCard
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            variant: "card"
+                            notif: row.modelData.latestItem
+                            onCloseRequested: NotificationManager.dismiss(row.modelData.latestItem.id)
+                        }
+                    }
+
+                    // ── Case B: Grouped / Stacked Notifications ──
+                    Rectangle {
+                        visible: row.isGroup
+                        Layout.fillWidth: true
+                        Layout.rightMargin: vbar.visible ? 8 : 0
+                        implicitHeight: groupCol.implicitHeight + 16
+                        radius: Theme.notchRadiusCard
+                        color: Theme.notchSurface
+                        border.color: Theme.notchBorderSubtle
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: groupCol
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 8
+
+                            // Group Header Bar
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 28
+                                radius: 14
+                                color: groupHdrMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 8
+                                    anchors.rightMargin: 8
+                                    spacing: 6
+                                    LayoutMirroring.enabled: I18n.isRTL
+                                    LayoutMirroring.childrenInherit: true
+
+                                    NotificationIcon {
+                                        size: 16
+                                        source: row.modelData.iconSource
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    Text {
+                                        text: I18n.isolate(row.modelData.appName)
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(12)
+                                        font.weight: Font.DemiBold
+                                        color: Theme.notchText
+                                        renderType: Theme.renderType
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    // Count Pill
+                                    Rectangle {
+                                        implicitHeight: 18
+                                        implicitWidth: countText.implicitWidth + 12
+                                        radius: 9
+                                        color: Theme.notchSurfaceActive
+                                        border.color: Theme.notchBorderHighlight
+                                        border.width: 1
+                                        Layout.alignment: Qt.AlignVCenter
+
+                                        Text {
+                                            id: countText
+                                            anchors.centerIn: parent
+                                            text: row.modelData.count
+                                            font.family: Theme.typography.fontFamily
+                                            font.pixelSize: Theme.fontSize(10)
+                                            font.weight: Font.Bold
+                                            color: Theme.notchText
+                                            renderType: Theme.renderType
+                                        }
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    // Expand / Collapse Chevron
+                                    SymbolicIcon {
+                                        iconSize: 12
+                                        source: row.expanded ? "pan-up-symbolic" : "pan-down-symbolic"
+                                        iconColor: Theme.notchTextSecondary
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    // Clear Group Button
+                                    Rectangle {
+                                        implicitWidth: 20
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: clearGrpMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                                        Layout.alignment: Qt.AlignVCenter
+                                        z: 2
+
+                                        SymbolicIcon {
+                                            anchors.centerIn: parent
+                                            iconSize: 10
+                                            source: "window-close-symbolic"
+                                            iconColor: Theme.notchTextTertiary
+                                        }
+
+                                        MouseArea {
+                                            id: clearGrpMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                const items = row.modelData.items || [];
+                                                for (let i = 0; i < items.length; i++) {
+                                                    NotificationManager.dismiss(items[i].id);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: groupHdrMa
+                                    anchors.fill: parent
+                                    z: 1
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.toggleGroup(row.modelData.appName)
+                                }
+                            }
+
+                            // When collapsed: show latest item + stacked peek bars
+                            ColumnLayout {
+                                visible: !row.expanded
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                NotificationCard {
+                                    Layout.fillWidth: true
+                                    variant: "card"
+                                    notif: row.modelData.latestItem
+                                    onCloseRequested: NotificationManager.dismiss(row.modelData.latestItem.id)
+                                }
+
+                                // Stacked card depth layers (OLED monochrome card stack visual cue)
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: parent.width - 20
+                                    Layout.preferredHeight: 3
+                                    radius: 1.5
+                                    color: Theme.notchBorderHighlight
+                                    opacity: 0.5
+                                }
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: parent.width - 36
+                                    Layout.preferredHeight: 2
+                                    radius: 1
+                                    color: Theme.notchBorder
+                                    opacity: 0.3
+                                }
+                            }
+
+                            // When expanded: show all items in this group
+                            ColumnLayout {
+                                visible: row.expanded
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                Repeater {
+                                    model: row.modelData.items
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        implicitHeight: subCard.implicitHeight + 16
+                                        radius: Theme.notchRadiusCard - 2
+                                        color: subCard.hovered ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated
+                                        border.color: Theme.notchBorderSubtle
+                                        border.width: 1
+
+                                        NotificationCard {
+                                            id: subCard
+                                            anchors.fill: parent
+                                            anchors.margins: 8
+                                            variant: "card"
+                                            notif: modelData
+                                            onCloseRequested: NotificationManager.dismiss(modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
