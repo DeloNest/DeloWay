@@ -72,20 +72,19 @@ Item {
                 }
             }
 
-            // Style Selector: icons | numbers | dots
+            // Style Selector: icons | numbers_icons
             SettingsRow {
                 title: I18n.isRTL ? "نمط مؤشر مساحات العمل" : "Workspace Indicator Style"
                 subtitle: I18n.isRTL
-                    ? "اختر أسلوب عرض مساحات العمل في النوتش (أيقونات التطبيقات، أرقام ثابتة، أو نقاط)"
-                    : "Choose how workspaces appear in the smart notch (app icons, fixed numbers, or dots)"
+                    ? "اختر أسلوب عرض مساحات العمل في النوتش (أيقونات التطبيقات فقط، أو أرقام مع الأيقونات)"
+                    : "Choose how workspaces appear in the smart notch (app icons only, or numbers with icons)"
                 icon: "view-app-grid-symbolic"
                 showDivider: true
 
                 SettingsChoice {
                     options: [
-                        { "value": "icons",   "label": I18n.isRTL ? "أيقونات (افتراضي)" : "Icons (Default)" },
-                        { "value": "numbers", "label": I18n.isRTL ? "أرقام فقط" : "Numbers Only" },
-                        { "value": "dots",    "label": I18n.isRTL ? "نقاط فقط" : "Dots Only" }
+                        { "value": "icons",         "label": I18n.isRTL ? "أيقونات (افتراضي)" : "Icons (default)" },
+                        { "value": "numbers_icons", "label": I18n.isRTL ? "أرقام + أيقونات" : "Numbers + icons" }
                     ]
                     current: ConfigManager.workspaceIndicatorStyle || "icons"
                     onChosen: (v) => ConfigManager.setWorkspaceIndicatorStyle(v)

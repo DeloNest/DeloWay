@@ -14,7 +14,7 @@ Item {
 
     property var    hyprMonitor:    null
     property int    staticCount:    ConfigManager.workspacesCount   // default 5
-    property string indicatorStyle: "icons"          // "icons" | "numbers" | "dots"
+    property string indicatorStyle: "icons"          // "icons" | "numbers_icons"
     property bool   reduceMotion:   false
 
     implicitWidth:  wsRow.implicitWidth
@@ -47,6 +47,11 @@ Item {
             } else if (hl.lastIpcObject) {
                 appId = hl.lastIpcObject.class || hl.lastIpcObject.initialClass || "";
             }
+
+            // Ignore DeloWay's own surfaces / windows
+            const lowerApp = appId.toLowerCase();
+            if (lowerApp === "quickshell" || lowerApp === "org.quickshell" || lowerApp.indexOf("deloway") !== -1)
+                continue;
 
             const item = {
                 appId:     appId,
@@ -108,17 +113,20 @@ Item {
         return tops[0];
     }
 
-    // Returns the secondary toplevel (different app if possible, else second window)
+    // Returns the secondary toplevel (different app if possible, else null: strictly one icon per app)
     function secondaryToplevel(tops) {
         if (!tops || tops.length < 2) return null;
         const primary = primaryToplevel(tops);
-        // First try to find a window from a different app
+        if (!primary) return null;
+        const pAppId = (primary.appId || "").toLowerCase();
+        const pIcon = iconForToplevel(primary);
         for (const t of tops) {
-            if (t && t !== primary && t.appId !== primary.appId) return t;
-        }
-        // Otherwise return any second window
-        for (const t of tops) {
-            if (t && t !== primary) return t;
+            if (!t || t === primary) continue;
+            const tAppId = (t.appId || "").toLowerCase();
+            if (tAppId && pAppId && tAppId === pAppId) continue;
+            const sIcon = iconForToplevel(t);
+            if (sIcon && sIcon === pIcon) continue;
+            return t;
         }
         return null;
     }

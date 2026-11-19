@@ -77,7 +77,7 @@ Item {
     property bool topBarShowWorkspaces: true
     property string clockFormat: "12h"
     property int workspacesCount: 5
-    property string workspaceIndicatorStyle: "icons" // "icons" | "numbers" | "dots"
+    property string workspaceIndicatorStyle: "icons" // "icons" | "numbers_icons"
     // Sides of the top bar capsules around the Notch. Physical and the same in every
     // language: "clockLeft" (default: clock left, Quick Settings right) | "clockRight".
     property string capsuleOrder: "clockLeft"
@@ -471,7 +471,13 @@ Item {
                 if (cfg.topBar.showWorkspaces !== undefined) root.topBarShowWorkspaces = cfg.topBar.showWorkspaces;
                 if (cfg.topBar.clockFormat) root.clockFormat = cfg.topBar.clockFormat;
                 if (cfg.topBar.workspacesCount) root.workspacesCount = cfg.topBar.workspacesCount;
-                if (cfg.topBar.workspaceIndicatorStyle) root.workspaceIndicatorStyle = cfg.topBar.workspaceIndicatorStyle;
+                if (cfg.topBar.workspaceIndicatorStyle !== undefined) {
+                    const raw = String(cfg.topBar.workspaceIndicatorStyle).trim();
+                    if (raw === "numbers" || raw === "numbers_icons")
+                        root.workspaceIndicatorStyle = "numbers_icons";
+                    else
+                        root.workspaceIndicatorStyle = "icons"; // "icons", "dots", missing/unknown -> "icons"
+                }
                 if (cfg.topBar.capsuleOrder === "clockLeft" || cfg.topBar.capsuleOrder === "clockRight")
                     root.capsuleOrder = cfg.topBar.capsuleOrder;
                 if (cfg.topBar.capsuleWheel !== undefined) root.capsuleWheel = !!cfg.topBar.capsuleWheel;
@@ -947,8 +953,16 @@ Item {
     }
 
     function setWorkspaceIndicatorStyle(style) {
-        if (style !== "icons" && style !== "numbers" && style !== "dots") return;
-        root.workspaceIndicatorStyle = style;
+        let normalized = "icons";
+        if (style === "numbers_icons" || style === "numbers")
+            normalized = "numbers_icons";
+        else if (style === "icons")
+            normalized = "icons";
+        else
+            return;
+
+        if (root.workspaceIndicatorStyle === normalized) return;
+        root.workspaceIndicatorStyle = normalized;
         saveConfig();
     }
 
