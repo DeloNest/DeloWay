@@ -52,6 +52,8 @@ Item {
     property bool hotspotEnabled: false
     property string hotspotSsid: ""
     property string hotspotPassword: ""
+    property string hotspotIp: ""
+    property string hotspotDevice: ""
     property string hotspotError: ""
     // Why a hotspot cannot start here (no adapter, no AP mode, no dnsmasq), translated;
     // "" when nothing is known to be missing.
@@ -101,6 +103,8 @@ Item {
                         root.hotspotEnabled = !!parsed.hotspot.enabled;
                         if (parsed.hotspot.ssid) root.hotspotSsid = parsed.hotspot.ssid;
                         if (parsed.hotspot.password) root.hotspotPassword = parsed.hotspot.password;
+                        if (parsed.hotspot.ip !== undefined) root.hotspotIp = parsed.hotspot.ip;
+                        if (parsed.hotspot.device !== undefined) root.hotspotDevice = parsed.hotspot.device || "";
                         if (parsed.hotspot.clients !== undefined) root.hotspotClients = parsed.hotspot.clients;
                         root.hotspotProblem = parsed.hotspot.error_code ? root.hotspotMessage(parsed.hotspot) : "";
                         root.hotspotErrorCode = parsed.hotspot.error_code || "";

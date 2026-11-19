@@ -81,6 +81,8 @@ Item {
     readonly property bool hotspotEnabled: NetworkService.hotspotEnabled
     readonly property string hotspotSsid: NetworkService.hotspotSsid
     readonly property string hotspotPassword: NetworkService.hotspotPassword
+    readonly property string hotspotIp: NetworkService.hotspotIp
+    readonly property string hotspotDevice: NetworkService.hotspotDevice
     readonly property string hotspotError: NetworkService.hotspotError
     readonly property string hotspotSaveSuccess: NetworkService.hotspotSaveSuccess
     readonly property var hotspotClients: NetworkService.hotspotClients
@@ -984,6 +986,8 @@ Item {
                             hotspotEnabled: root.hotspotEnabled
                             hotspotSsid: root.hotspotSsid
                             hotspotPassword: root.hotspotPassword
+                            hotspotIp: root.hotspotIp
+                            hotspotDevice: root.hotspotDevice
                             hotspotError: root.hotspotError
                             hotspotSaveSuccess: root.hotspotSaveSuccess
                             hotspotClients: root.hotspotClients

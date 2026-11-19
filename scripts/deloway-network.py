@@ -217,6 +217,18 @@ def get_hotspot_status():
     except Exception:
         pass
 
+    ip_addr = ""
+    if active and dev:
+        try:
+            ip_res = subprocess.run(["ip", "-4", "-o", "addr", "show", dev], capture_output=True, text=True, timeout=2).stdout
+            for line in ip_res.strip().splitlines():
+                parts = line.split()
+                if len(parts) >= 4 and "/" in parts[3]:
+                    ip_addr = parts[3].split("/")[0]
+                    break
+        except Exception:
+            pass
+
     problem = None if active else hotspot_preflight(dev)
     return {
         "available": dev is not None,
@@ -225,6 +237,7 @@ def get_hotspot_status():
         "profile_exists": exists,
         "ssid": ssid,
         "password": password,
+        "ip": ip_addr,
         "wifi_connected": wifi_connected,
         "clients": get_hotspot_clients() if active else [],
         "error_code": problem[0] if problem else "",
@@ -250,8 +263,7 @@ def create_hotspot_profile(ssid, password, dev):
         "ipv4.method", "shared",
         "ipv6.method", "ignore"
     ]
-    if dev:
-        cmd.extend(["ifname", dev])
+    # Do not hardcode ifname in profile so USB port shifts don't invalidate it
     return subprocess.run(cmd, capture_output=True, text=True, timeout=10)
 
 def hotspot_start():
@@ -262,14 +274,20 @@ def hotspot_start():
 
     try:
         if hotspot_profile_exists():
-            # Profiles made before the PMF setting existed get it too.
-            subprocess.run(["nmcli", "con", "modify", "Deloway-Hotspot", *HOTSPOT_COMPAT],
+            # Clear interface-name to prevent mismatch errors if USB port changed, and enforce PMF compat
+            subprocess.run(["nmcli", "con", "modify", "Deloway-Hotspot",
+                            "connection.interface-name", "",
+                            *HOTSPOT_COMPAT],
                            capture_output=True, text=True, timeout=10)
         else:
             created = create_hotspot_profile(socket.gethostname(), generate_hotspot_password(), dev)
             if created.returncode != 0:
                 return failure("nm_error", created.stderr.strip() or created.stdout.strip())
-        res = subprocess.run(["nmcli", "con", "up", "Deloway-Hotspot"], capture_output=True, text=True, timeout=20)
+
+        up_cmd = ["nmcli", "con", "up", "Deloway-Hotspot"]
+        if dev:
+            up_cmd.extend(["ifname", dev])
+        res = subprocess.run(up_cmd, capture_output=True, text=True, timeout=20)
     except (subprocess.TimeoutExpired, OSError) as e:
         return failure("nm_error", str(e))
 
@@ -310,6 +328,7 @@ def _hotspot_configure(ssid, password):
             "nmcli", "con", "modify", "Deloway-Hotspot",
             "802-11-wireless.ssid", ssid,
             "802-11-wireless-security.psk", password,
+            "connection.interface-name", "",
             *HOTSPOT_COMPAT
         ], capture_output=True, text=True, timeout=10)
     else:
@@ -320,7 +339,10 @@ def _hotspot_configure(ssid, password):
 
     if active:
         subprocess.run(["nmcli", "con", "down", "Deloway-Hotspot"], capture_output=True, text=True, timeout=10)
-        up_res = subprocess.run(["nmcli", "con", "up", "Deloway-Hotspot"], capture_output=True, text=True, timeout=10)
+        up_cmd = ["nmcli", "con", "up", "Deloway-Hotspot"]
+        if dev:
+            up_cmd.extend(["ifname", dev])
+        up_res = subprocess.run(up_cmd, capture_output=True, text=True, timeout=10)
         if up_res.returncode != 0:
             return failure("nm_error", up_res.stderr.strip() or up_res.stdout.strip())
 

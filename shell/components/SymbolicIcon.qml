@@ -245,7 +245,12 @@ Item {
         "emblem-system-symbolic": "status/settings-symbolic.svg",
 
         "notch-nook": "status/notch-nook.svg",
-        "notch-tray": "status/notch-tray.svg"
+        "notch-tray": "status/notch-tray.svg",
+
+        "edit-copy": "status/edit-copy-symbolic.svg",
+        "edit-copy-symbolic": "status/edit-copy-symbolic.svg",
+        "copy": "status/edit-copy-symbolic.svg",
+        "copy-symbolic": "status/edit-copy-symbolic.svg"
     })
 
     readonly property string resolvedSource: {
