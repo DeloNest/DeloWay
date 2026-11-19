@@ -496,9 +496,24 @@ Item {
     readonly property color wsOccupiedBg:  isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.09)
     readonly property color wsEmptyBg:     isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.22)
 
-    // Exclusion & Strut Geometry Tokens (Reserved Space)
+    // Top-bar capsule size & discrete scale token (small | medium | standard | large)
+    readonly property string topBarCapsuleSize: (typeof ConfigManager !== "undefined" && ConfigManager.topBarCapsuleSize)
+                                                ? ConfigManager.topBarCapsuleSize : "standard"
+    readonly property real capsuleScale: {
+        switch (topBarCapsuleSize) {
+            case "small":    return 0.82;
+            case "medium":   return 0.91;
+            case "large":    return 1.14;
+            case "standard":
+            default:         return 1.0;
+        }
+    }
+
     readonly property int topBarMarginTop: 8
-    readonly property int topBarCapsuleHeight: 44
+    readonly property int topBarCapsuleHeight: {
+        const raw = Math.round(44 * capsuleScale);
+        return Math.min(52, Math.max(34, raw));
+    }
     // Fixed distance between a window's frame and the top capsules or the dock, whatever the
     // window gaps are. Hyprland places windows at exclusiveZone + gaps_out, so both zones
     // subtract gaps_out: "None" no longer lets windows touch the shell, "Wide" no longer

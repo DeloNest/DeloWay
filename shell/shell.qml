@@ -618,6 +618,10 @@ ShellRoot {
             ConfigManager.setDockPosition(pos);
         }
 
+        function setTopBarCapsuleSize(sz: string) {
+            ConfigManager.setTopBarCapsuleSize(sz);
+        }
+
         function setDockIconSize(sz: int) {
             ConfigManager.setDockIconSize(sz);
         }

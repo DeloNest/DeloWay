@@ -43,7 +43,7 @@ Item {
     // A detail page whose hardware is gone (Wi-Fi dongle or Bluetooth stick unplugged
     // while it is open) returns to the main page instead of staying on dead controls.
     readonly property bool currentViewGone: (currentView === "wifi" && !NetworkService.wifiAvailable) || (currentView === "hotspot" && !NetworkService.hotspotSupported) || (currentView === "bluetooth" && !BluetoothService.available)
-    readonly property real compactHeight: 44
+    readonly property real compactHeight: Theme.topBarCapsuleHeight
     readonly property real compactWidth: Math.max(root.compactHeight, Math.round(compactRow.implicitWidth + 36))
     readonly property real expandedWidth: Math.round(456 * Math.max(1.0, (Theme.fontScale - 1.0) * 0.5 + 1.0))
     readonly property int contentTopMargin: 16
@@ -579,10 +579,11 @@ Item {
             border.width: root.expandProgress < 0.5 ? 1 : 0
             clip: true
             z: 2
-            topLeftRadius: Math.round(22 * (1 - root.expandProgress))
-            topRightRadius: Math.round(22 * (1 - root.expandProgress))
-            bottomLeftRadius: Math.round(22 + (root.bottomRadius - 22) * root.expandProgress)
-            bottomRightRadius: Math.round(22 + (root.bottomRadius - 22) * root.expandProgress)
+            readonly property real compactRadius: Math.round(root.compactHeight / 2)
+            topLeftRadius: Math.round(compactRadius * (1 - root.expandProgress))
+            topRightRadius: Math.round(compactRadius * (1 - root.expandProgress))
+            bottomLeftRadius: Math.round(compactRadius + (root.bottomRadius - compactRadius) * root.expandProgress)
+            bottomRightRadius: Math.round(compactRadius + (root.bottomRadius - compactRadius) * root.expandProgress)
 
             // ── Stage 1: Compact View (Fades out quickly on expansion) ──
             Item {

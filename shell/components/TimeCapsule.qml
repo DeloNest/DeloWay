@@ -43,7 +43,7 @@ Item {
 
     // ── Dimensions & State ────────────────────────────────────────────────
     readonly property bool isExpanded: ShellState.timeCapsuleExpanded
-    readonly property real compactHeight: 44
+    readonly property real compactHeight: Theme.topBarCapsuleHeight
     readonly property real compactWidth: Math.max(132, compactContentRow.implicitWidth + 36)
 
     // ── Dashboard geometry ────────────────────────────────────────────────
