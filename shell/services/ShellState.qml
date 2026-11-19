@@ -348,24 +348,37 @@ QtObject {
     }
 
     // ── App Drawer ───────────────────────────────────────────────────────
-    function openAppDrawer(initialQuery) {
+    property var appDrawerScreen: null
+
+    function openAppDrawer(initialQuery, screen) {
         launcherOpen = false;
         quickSettingsCapsuleExpanded = false;
         searchQuery = (typeof initialQuery === "string") ? initialQuery : "";
+        appDrawerScreen = screen || null;
         appDrawerOpen = true;
     }
 
-    function toggleAppDrawer() {
+    function toggleAppDrawer(screen) {
         if (!appDrawerOpen) {
             launcherOpen = false;
             quickSettingsCapsuleExpanded = false;
             searchQuery = "";
+            appDrawerScreen = screen || null;
+            appDrawerOpen = true;
+        } else {
+            if (screen && appDrawerScreen && appDrawerScreen !== screen) {
+                appDrawerScreen = screen;
+            } else {
+                appDrawerOpen = false;
+                appDrawerScreen = null;
+                searchQuery = "";
+            }
         }
-        appDrawerOpen = !appDrawerOpen;
     }
 
     function closeAppDrawer() {
         appDrawerOpen = false;
+        appDrawerScreen = null;
         searchQuery = "";
     }
 

@@ -239,7 +239,7 @@ Item {
                 return I18n.digits(formatted) + root.valueSuffix;
             }
             font.family: Theme.typography.fontFamily
-            font.pixelSize: Theme.fontSize(11)
+            font.pixelSize: Theme.fontSize(12)
             font.weight: Font.DemiBold
             color: Theme.notchText
             renderType: Theme.renderType

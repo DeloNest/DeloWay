@@ -190,10 +190,10 @@ PanelWindow {
                         Text {
                             text: (root.fileInfoText ? root.fileInfoText + " • " : "") + root.filePath
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             font.weight: Font.Medium
                             color: Theme.notchTextTertiary
-                            renderType: Theme.renderType
+                            renderType: Text.NativeRendering
                             elide: Text.ElideMiddle
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignLeft
@@ -223,10 +223,10 @@ PanelWindow {
                                 id: openBtnText
                                 text: I18n.isRTL ? "فتح بالتطبيق" : "Open in App"
                                 font.family: Theme.typography.fontFamily
-                                font.pixelSize: Theme.fontSize(11)
+                                font.pixelSize: Theme.fontSize(12)
                                 font.weight: Font.DemiBold
                                 color: Theme.notchText
-                                renderType: Theme.renderType
+                                renderType: Text.NativeRendering
                             }
                         }
 
@@ -308,10 +308,10 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: I18n.digits(imgPreview.sourceSize.width) + " × " + I18n.digits(imgPreview.sourceSize.height) + " px"
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(10)
+                            font.pixelSize: Theme.fontSize(12)
                             font.weight: Font.DemiBold
                             color: Theme.notchTextSecondary
-                            renderType: Theme.renderType
+                            renderType: Text.NativeRendering
                         }
                     }
                 }

@@ -311,18 +311,20 @@ PanelWindow {
                                     Text {
                                         anchors.centerIn: parent
                                         text: I18n.number(wsCard.wsId)
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSize(11)
-                                        font.bold: true
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(12)
+                                        font.weight: Font.DemiBold
+                                        renderType: Text.NativeRendering
                                         color: wsCard.isSelected ? (Theme.isLight ? "#ffffff" : "#000000") : Theme.notchText
                                     }
                                 }
 
                                 Text {
                                     text: I18n.tr("overview_workspace")
-                                    font.family: Theme.fontFamily
+                                    font.family: Theme.typography.fontFamily
                                     font.pixelSize: Theme.fontSize(12)
-                                    font.bold: wsCard.isSelected
+                                    font.weight: wsCard.isSelected ? Font.DemiBold : Font.Normal
+                                    renderType: Text.NativeRendering
                                     color: wsCard.isSelected ? Theme.notchText : Theme.notchTextSecondary
                                     elide: Text.ElideRight
                                 }
@@ -544,9 +546,10 @@ PanelWindow {
                                     Text {
                                         Layout.fillWidth: true
                                         text: windowCard.winTitle || windowCard.winAppId || "Window"
-                                        font.family: Theme.fontFamily
-                                        font.pixelSize: Theme.fontSize(13)
-                                        font.bold: true
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(13.5)
+                                        font.weight: Font.DemiBold
+                                        renderType: Text.NativeRendering
                                         color: Theme.notchText
                                         elide: Text.ElideRight
                                     }
@@ -566,9 +569,10 @@ PanelWindow {
                                         Text {
                                             anchors.centerIn: parent
                                             text: "✕"
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSize(11)
-                                            font.bold: true
+                                            font.family: Theme.typography.fontFamily
+                                            font.pixelSize: Theme.fontSize(12)
+                                            font.weight: Font.DemiBold
+                                            renderType: Text.NativeRendering
                                             color: closeMouse.containsMouse ? "#ffffff" : Theme.notchText
                                         }
 
@@ -763,9 +767,10 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: "ESC"
-                            font.family: Theme.fontFamily
-                            font.pixelSize: Theme.fontSize(10)
-                            font.bold: true
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: Font.DemiBold
+                            renderType: Text.NativeRendering
                             color: Theme.notchText
                         }
                     }

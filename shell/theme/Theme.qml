@@ -28,7 +28,7 @@ Item {
                                          ? ConfigManager.fontFamily : "Cairo"
 
     function fontSize(baseSize) {
-        return Math.round(baseSize * root.fontScale);
+        return Math.max(12, Math.round(baseSize * root.fontScale));
     }
 
 
@@ -397,8 +397,8 @@ Item {
         ? Qt.rgba(1, 1, 1, 0.08)
         : notchBorderSubtle
     readonly property color notchText: isDark ? "#ffffff" : "#0f172a"
-    readonly property color notchTextSecondary: isDark ? Qt.rgba(1, 1, 1, 0.70) : Qt.rgba(0, 0, 0, 0.65)
-    readonly property color notchTextTertiary: isDark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)
+    readonly property color notchTextSecondary: colors.textSecondary
+    readonly property color notchTextTertiary: colors.textTertiary
     // Reading-text tokens for dense surfaces (notifications). OPAQUE neutral greys instead of
     // alpha: alpha text over black/blur renders thin and washed-out with native hinting,
     // especially for Arabic strokes. Body ≈ 88% luminance, meta ≈ 70% (dark mode).
@@ -496,9 +496,24 @@ Item {
     readonly property color wsOccupiedBg:  isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.09)
     readonly property color wsEmptyBg:     isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.22)
 
-    // Exclusion & Strut Geometry Tokens (Reserved Space)
+    // Top-bar capsule size & discrete scale token (small | medium | standard | large)
+    readonly property string topBarCapsuleSize: (typeof ConfigManager !== "undefined" && ConfigManager.topBarCapsuleSize)
+                                                ? ConfigManager.topBarCapsuleSize : "standard"
+    readonly property real capsuleScale: {
+        switch (topBarCapsuleSize) {
+            case "small":    return 0.82;
+            case "medium":   return 0.91;
+            case "large":    return 1.14;
+            case "standard":
+            default:         return 1.0;
+        }
+    }
+
     readonly property int topBarMarginTop: 8
-    readonly property int topBarCapsuleHeight: 44
+    readonly property int topBarCapsuleHeight: {
+        const raw = Math.round(44 * capsuleScale);
+        return Math.min(52, Math.max(34, raw));
+    }
     // Fixed distance between a window's frame and the top capsules or the dock, whatever the
     // window gaps are. Hyprland places windows at exclusiveZone + gaps_out, so both zones
     // subtract gaps_out: "None" no longer lets windows touch the shell, "Wide" no longer
@@ -580,20 +595,19 @@ Item {
         "fontFamilies": ["Cairo", "SF Pro", "SF Arabic", "Readex Pro", "Rubik", "Noto Kufi Arabic", "Inter", "sans-serif"],
         "terminalFont": "JetBrainsMono Nerd Font",
 
-        // 4-Level Semantic Type Scale
-        // Level 1: Display — section/panel headers (e.g. "Quick Settings", "Notifications")
-        "scaleDisplay":  { "size": 16, "weight": 600 },   // Font.DemiBold
-        // Level 2: Title — card titles, section labels
-        "scaleTitle":    { "size": 13, "weight": 600 },   // Font.DemiBold
-        // Level 3: Body — primary content text
-        "scaleBody":     { "size": 13, "weight": 400 },   // Font.Normal
-        // Level 4: Caption — secondary, dates, descriptions, badges
-        "scaleCaption":  { "size": 11, "weight": 400 },   // Font.Normal
-        "scaleMenuTitle": { "size": 12, "weight": 600 },   // Font.DemiBold
+        // Semantic Type Scale (Minimum 12px, high legibility for Cairo)
+        "scaleDisplay":       { "size": 18, "weight": 600 },   // Font.DemiBold (panel / view headers)
+        "scaleTitle":         { "size": 15, "weight": 600 },   // Font.DemiBold (card titles, section headers)
+        "scaleSubhead":       { "size": 14, "weight": 500 },   // Font.Medium (subtitles, prominent labels)
+        "scaleBody":          { "size": 13, "weight": 400 },   // Font.Normal (regular body text)
+        "scaleBodyMedium":    { "size": 13.5, "weight": 500 }, // Font.Medium (app names, buttons, list items)
+        "scaleCaption":       { "size": 12, "weight": 400 },   // Font.Normal (secondary metadata, min 12px)
+        "scaleCaptionMedium": { "size": 12, "weight": 500 },   // Font.Medium (badges, timestamps)
+        "scaleMenuTitle":     { "size": 13, "weight": 600 },   // Font.DemiBold (context menu items)
 
-        // Legacy compat keys (updated values for better readability)
-        "fontSizeSmall":   11,
-        "fontSizeRegular": 13,
+        // Legacy compat keys (enforced >= 12px)
+        "fontSizeSmall":   12,
+        "fontSizeRegular": 13.5,
         "fontSizeMedium":  15,
         "fontSizeLarge":   18,
         "fontSizeTitle":   22
@@ -604,18 +618,28 @@ Item {
         "fontFamilies": baseTypography.fontFamilies || ["Cairo", "SF Pro", "SF Arabic", "Readex Pro", "Rubik", "Noto Kufi Arabic", "Inter", "sans-serif"],
         "terminalFont": baseTypography.terminalFont || "JetBrainsMono Nerd Font",
 
-        // 4-Level Semantic Type Scale (Scaled dynamically)
-        "scaleDisplay":  { "size": Math.round(((baseTypography.scaleDisplay && baseTypography.scaleDisplay.size) ? baseTypography.scaleDisplay.size : 16) * root.fontScale), "weight": 600 },
-        "scaleTitle":    { "size": Math.round(((baseTypography.scaleTitle && baseTypography.scaleTitle.size) ? baseTypography.scaleTitle.size : 13) * root.fontScale), "weight": 600 },
-        "scaleBody":     { "size": Math.round(((baseTypography.scaleBody && baseTypography.scaleBody.size) ? baseTypography.scaleBody.size : 13) * root.fontScale), "weight": 400 },
-        "scaleCaption":  { "size": Math.round(((baseTypography.scaleCaption && baseTypography.scaleCaption.size) ? baseTypography.scaleCaption.size : 11) * root.fontScale), "weight": 400 },
-        "scaleMenuTitle": { "size": Math.round(((baseTypography.scaleMenuTitle && baseTypography.scaleMenuTitle.size) ? baseTypography.scaleMenuTitle.size : 12) * root.fontScale), "weight": 600 },
+        // Scaled Semantic Type Scale (Minimum 12px strictly enforced)
+        "scaleDisplay":       { "size": Math.max(14, Math.round((baseTypography.scaleDisplay.size || 18) * root.fontScale)), "weight": 600 },
+        "scaleTitle":         { "size": Math.max(13, Math.round((baseTypography.scaleTitle.size || 15) * root.fontScale)), "weight": 600 },
+        "scaleSubhead":       { "size": Math.max(12, Math.round((baseTypography.scaleSubhead.size || 14) * root.fontScale)), "weight": 500 },
+        "scaleBody":          { "size": Math.max(12, Math.round((baseTypography.scaleBody.size || 13) * root.fontScale)), "weight": 400 },
+        "scaleBodyMedium":    { "size": Math.max(12, Math.round((baseTypography.scaleBodyMedium.size || 13.5) * root.fontScale)), "weight": 500 },
+        "scaleCaption":       { "size": Math.max(12, Math.round((baseTypography.scaleCaption.size || 12) * root.fontScale)), "weight": 400 },
+        "scaleCaptionMedium": { "size": Math.max(12, Math.round((baseTypography.scaleCaptionMedium.size || 12) * root.fontScale)), "weight": 500 },
+        "scaleMenuTitle":     { "size": Math.max(12, Math.round((baseTypography.scaleMenuTitle.size || 13) * root.fontScale)), "weight": 600 },
 
-        // Legacy compat keys (Scaled dynamically)
-        "fontSizeSmall":   Math.round((baseTypography.fontSizeSmall || 11) * root.fontScale),
-        "fontSizeRegular": Math.round((baseTypography.fontSizeRegular || 13) * root.fontScale),
-        "fontSizeMedium":  Math.round((baseTypography.fontSizeMedium || 15) * root.fontScale),
-        "fontSizeLarge":   Math.round((baseTypography.fontSizeLarge || 18) * root.fontScale),
-        "fontSizeTitle":   Math.round((baseTypography.fontSizeTitle || 22) * root.fontScale)
+        // Legacy compat keys (Scaled dynamically, min 12px)
+        "fontSizeSmall":   Math.max(12, Math.round((baseTypography.fontSizeSmall || 12) * root.fontScale)),
+        "fontSizeRegular": Math.max(12, Math.round((baseTypography.fontSizeRegular || 13.5) * root.fontScale)),
+        "fontSizeMedium":  Math.max(12, Math.round((baseTypography.fontSizeMedium || 15) * root.fontScale)),
+        "fontSizeLarge":   Math.max(12, Math.round((baseTypography.fontSizeLarge || 18) * root.fontScale)),
+        "fontSizeTitle":   Math.max(12, Math.round((baseTypography.fontSizeTitle || 22) * root.fontScale))
     })
+
+    // Unified Typography Helpers
+    readonly property int fontDisplaySize: typography.scaleDisplay.size
+    readonly property int fontTitleSize: typography.scaleTitle.size
+    readonly property int fontSubheadSize: typography.scaleSubhead.size
+    readonly property int fontBodySize: typography.scaleBody.size
+    readonly property int fontCaptionSize: typography.scaleCaption.size
 }

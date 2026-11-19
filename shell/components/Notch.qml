@@ -38,7 +38,7 @@ Item {
         }
         return Math.max(110 + extra, (notchHomeItem.workspaceContentWidth || 0) + 24 + extra);
     }
-    readonly property real compactHeight: 44
+    readonly property real compactHeight: Theme.topBarCapsuleHeight
     readonly property real requiredExpandedWidth: Math.max(
         Theme.notchExpandedWidth,
         (notchTabsRow ? notchTabsRow.implicitWidth + 128 : 0),

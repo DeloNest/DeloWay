@@ -62,8 +62,9 @@ Flow {
                     text: chip.installing ? I18n.digits(Math.round(DefaultApps.installProgress(chip.modelData) * 100) + "%")
                                           : I18n.tr("install_short")
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(10)
+                    font.pixelSize: Theme.fontSize(12)
                     color: chip.selected ? Theme.inverseText : Theme.notchTextSecondary
+                    renderType: Theme.renderType
                 }
             }
 

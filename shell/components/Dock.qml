@@ -578,7 +578,7 @@ PanelWindow {
                 }
                 if (slot.isLauncher) {
                     dockContextMenu.hide();
-                    if (mouse.button === Qt.LeftButton) ShellState.toggleAppDrawer();
+                    if (mouse.button === Qt.LeftButton) ShellState.toggleAppDrawer(root.targetScreen);
                     return;
                 }
                 if (!slot.entry) return;

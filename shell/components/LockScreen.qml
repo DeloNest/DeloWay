@@ -231,8 +231,9 @@ WlSessionLock {
                             id: errorMsg
                             text: ""
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             color: Theme.colors.textSecondary
+                            renderType: Theme.renderType
                         }
                     }
                 }

@@ -73,6 +73,7 @@ Item {
     property var pinnedApps: null
 
     // TopBar Settings
+    property string topBarCapsuleSize: "standard" // "small" | "medium" | "standard" | "large"
     property bool topBarShowBrand: true
     property bool topBarShowWorkspaces: true
     property string clockFormat: "12h"
@@ -467,6 +468,8 @@ Item {
                 root.drawerGroupBy = cfg.drawer.groupBy;
             }
             if (cfg.topBar) {
+                if (cfg.topBar.capsuleSize && ["small", "medium", "standard", "large"].indexOf(cfg.topBar.capsuleSize) !== -1)
+                    root.topBarCapsuleSize = cfg.topBar.capsuleSize;
                 if (cfg.topBar.showBrand !== undefined) root.topBarShowBrand = cfg.topBar.showBrand;
                 if (cfg.topBar.showWorkspaces !== undefined) root.topBarShowWorkspaces = cfg.topBar.showWorkspaces;
                 if (cfg.topBar.clockFormat) root.clockFormat = cfg.topBar.clockFormat;
@@ -700,6 +703,13 @@ Item {
 
     function setNotchNotifications(val) {
         root.notchNotifications = !!val;
+        saveConfig();
+    }
+
+    function setTopBarCapsuleSize(sz) {
+        if (!sz || (sz !== "small" && sz !== "medium" && sz !== "standard" && sz !== "large")) return;
+        if (root.topBarCapsuleSize === sz) return;
+        root.topBarCapsuleSize = sz;
         saveConfig();
     }
 
@@ -1297,6 +1307,7 @@ Item {
                 pinnedApps: root.pinnedApps
             },
             topBar: {
+                capsuleSize: root.topBarCapsuleSize,
                 showBrand: root.topBarShowBrand,
                 showWorkspaces: root.topBarShowWorkspaces,
                 clockFormat: root.clockFormat,

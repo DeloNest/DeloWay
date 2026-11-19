@@ -64,6 +64,8 @@ FORBIDDEN_PATTERNS = [
     (re.compile(r'setAccentColor\s*\('), "Explicit call or definition of setAccentColor()"),
     (re.compile(r'accentPaletteOptions'), "Accent color palette options UI"),
     (re.compile(r'Theme\.colors\.accent\b'), "Direct usage of Theme.colors.accent in UI (use Theme.notchText, Theme.colors.text, or Theme.notchBorderHighlight)"),
+    (re.compile(r'\bfont\.pixelSize:\s*(?:[0-9]|1[01])(?:\.[0-9]+)?\b'), "Literal font.pixelSize < 12px prohibited (use Theme.fontSize() or Theme.typography with minimum 12px)"),
+    (re.compile(r'\bfont\.bold:\s*true\b'), "font.bold: true prohibited (use font.weight: Font.DemiBold or Font.Medium)"),
 ]
 
 def is_neutral_hex(hex_str: str) -> bool:
@@ -91,11 +93,23 @@ def check_file(file_path: Path):
         return [(0, f"Cannot read file: {e}")]
 
     lines = content.splitlines()
+    in_text_block = False
+    text_brace_depth = 0
     for line_idx, line in enumerate(lines, start=1):
         stripped = line.strip()
         # Skip pure comments
         if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
             continue
+
+        if re.search(r'\bText\s*\{', line):
+            in_text_block = True
+            text_brace_depth = line.count('{') - line.count('}')
+        elif in_text_block:
+            text_brace_depth += line.count('{') - line.count('}')
+            if re.search(r'^\s*scale:\s*', line):
+                violations.append((line_idx, f"[Forbidden Text Transform] scale: transform on Text is prohibited (causes blurry rendering with FreeType). Line: {stripped}"))
+            if text_brace_depth <= 0:
+                in_text_block = False
 
         # Check forbidden patterns
         for pattern, reason in FORBIDDEN_PATTERNS:

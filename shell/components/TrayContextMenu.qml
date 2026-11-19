@@ -162,7 +162,8 @@ PopupWindow {
                         text: I18n.isRTL ? "›" : "‹"
                         font.family: Theme.typography.fontFamily
                         font.pixelSize: Theme.fontSize(14)
-                        font.weight: Font.Bold
+                        font.weight: Font.DemiBold
+                        renderType: Text.NativeRendering
                         color: Theme.notchTextSecondary
                     }
 
@@ -171,8 +172,9 @@ PopupWindow {
                         horizontalAlignment: Text.AlignLeft   // reading start, whatever the label's script
                         text: submenu.title.length > 0 ? submenu.title : (I18n.isRTL ? "رجوع" : "Back")
                         font.family: Theme.typography.fontFamily
-                        font.pixelSize: Theme.fontSize(11)
+                        font.pixelSize: Theme.fontSize(13)
                         font.weight: Font.DemiBold
+                        renderType: Text.NativeRendering
                         color: Theme.notchText
                         elide: Text.ElideRight
                     }
@@ -282,8 +284,9 @@ PopupWindow {
                                     anchors.centerIn: parent
                                     text: itemBg.isChecked ? (modelData.checkState === Qt.PartiallyChecked ? "–" : "✓") : ""
                                     font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(11)
-                                    font.weight: Font.Bold
+                                    font.pixelSize: Theme.fontSize(12)
+                                    font.weight: Font.DemiBold
+                                    renderType: Text.NativeRendering
                                     color: Theme.notchText
                                 }
                             }
@@ -302,13 +305,13 @@ PopupWindow {
                                 horizontalAlignment: Text.AlignLeft   // reading start, whatever the label's script
                                 text: modelData && modelData.text ? modelData.text.replace(/&(?=[^&])/g, "") : ""
                                 font.family: Theme.typography.fontFamily
-                                font.pixelSize: Theme.fontSize(11)
+                                font.pixelSize: Theme.fontSize(13)
                                 font.weight: itemBg.isChecked ? Font.DemiBold : Font.Normal
                                 color: !itemBg.isEnabled
                                        ? Theme.notchTextTertiary
                                        : (itemMouse.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
                                 elide: Text.ElideRight
-                                renderType: Theme.renderType
+                                renderType: Text.NativeRendering
                                 maximumLineCount: 1
                             }
 

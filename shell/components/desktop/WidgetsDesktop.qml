@@ -112,8 +112,9 @@ Item {
                 Text {
                     text: I18n.tr("widget_time_date")
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(10)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.DemiBold
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textSecondary
                 }
 
@@ -229,8 +230,9 @@ Item {
                 Text {
                     text: I18n.tr("widget_weather")
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(10)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.DemiBold
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textSecondary
                 }
 
@@ -278,19 +280,22 @@ Item {
                 Text {
                     font.family: Theme.typography.fontFamily
                     text: I18n.tr("widget_humidity") + " " + I18n.ltr(SystemMonitor.weatherHumidity)
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textTertiary
                 }
                 Text {
                     font.family: Theme.typography.fontFamily
                     text: I18n.tr("widget_wind") + " " + I18n.ltr(SystemMonitor.weatherWind)
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textTertiary
                 }
                 Text {
                     font.family: Theme.typography.fontFamily
                     text: I18n.tr("widget_uv") + " " + I18n.ltr(SystemMonitor.weatherUv)
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textTertiary
                 }
             }
@@ -359,8 +364,9 @@ Item {
                 Text {
                     text: I18n.tr("widget_system")
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(10)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.DemiBold
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textSecondary
                 }
 
@@ -381,9 +387,9 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { font.family: Theme.typography.fontFamily; text: I18n.tr("widget_cpu"); font.pixelSize: Theme.fontSize(11); color: Theme.colors.textSecondary }
+                    Text { font.family: Theme.typography.fontFamily; text: I18n.tr("widget_cpu"); font.pixelSize: Theme.fontSize(12); renderType: Text.NativeRendering; color: Theme.colors.textSecondary }
                     Item { Layout.fillWidth: true }
-                    Text { font.family: Theme.typography.fontFamily; text: SystemMonitor.cpuPercentText; font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize(11); color: Theme.colors.text }
+                    Text { font.family: Theme.typography.fontFamily; text: SystemMonitor.cpuPercentText; font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize(12); renderType: Text.NativeRendering; color: Theme.colors.text }
                 }
 
                 Rectangle {
@@ -409,9 +415,9 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { font.family: Theme.typography.fontFamily; text: I18n.tr("widget_memory"); font.pixelSize: Theme.fontSize(11); color: Theme.colors.textSecondary }
+                    Text { font.family: Theme.typography.fontFamily; text: I18n.tr("widget_memory"); font.pixelSize: Theme.fontSize(12); renderType: Text.NativeRendering; color: Theme.colors.textSecondary }
                     Item { Layout.fillWidth: true }
-                    Text { font.family: Theme.typography.fontFamily; text: SystemMonitor.ramText; font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize(11); color: Theme.colors.text }
+                    Text { font.family: Theme.typography.fontFamily; text: SystemMonitor.ramText; font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize(12); renderType: Text.NativeRendering; color: Theme.colors.text }
                 }
 
                 Rectangle {
@@ -445,7 +451,8 @@ Item {
                     font.family: Theme.typography.fontFamily
                     text: SystemMonitor.hasBattery ? ((I18n.isRTL ? "البطارية " : "Battery ") + I18n.digits(SystemMonitor.batteryPercent) + "%")
                                                 : (I18n.isRTL ? "متصل بالتيار" : "Power: AC Connected")
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textSecondary
                 }
             }
@@ -513,8 +520,9 @@ Item {
                 Text {
                     text: I18n.tr("widget_notes")
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(10)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.DemiBold
+                    renderType: Text.NativeRendering
                     color: Theme.colors.textSecondary
                 }
 

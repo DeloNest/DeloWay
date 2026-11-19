@@ -28,7 +28,25 @@ Item {
         LayoutMirroring.childrenInherit: true
 
         SettingsSection {
-            title: I18n.isRTL ? "ترتيب الكبسولات" : "Capsule Layout"
+            title: I18n.isRTL ? "مظهر وحجم الكبسولات" : "Capsule Appearance"
+
+            SettingsRow {
+                title: I18n.tr("capsule_size")
+                subtitle: I18n.tr("capsule_size_desc")
+                icon: "zoom-in-symbolic"
+                showDivider: true
+
+                SettingsChoice {
+                    options: [
+                        { "value": "small",    "label": I18n.tr("capsule_size_small") },
+                        { "value": "medium",   "label": I18n.tr("capsule_size_medium") },
+                        { "value": "standard", "label": I18n.tr("capsule_size_standard") },
+                        { "value": "large",    "label": I18n.tr("capsule_size_large") }
+                    ]
+                    current: ConfigManager.topBarCapsuleSize || "standard"
+                    onChosen: (v) => ConfigManager.setTopBarCapsuleSize(v)
+                }
+            }
 
             // Which side of the Notch the clock and Quick Settings sit on. Physical and
             // language-independent, so the two choices are drawn in screen order.

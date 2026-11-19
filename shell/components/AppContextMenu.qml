@@ -140,14 +140,16 @@ PopupWindow {
             })));
         }
 
-        // App: launch · pin · info
+        // App: launch · pin · info · move to folder
         const appGroup = [root.running
             ? { kind: "action", id: "new", label: I18n.tr("dock_new_window"), icon: "window-new-symbolic" }
             : { kind: "action", id: "open", label: I18n.tr("open_app"), icon: "media-playback-start-symbolic" }];
         appGroup.push({ kind: "action", id: "pin", icon: "view-pin-symbolic",
                         label: I18n.tr(a.pinned ? "unpin_from_dock" : "pin_to_dock") });
-        if (!a.internal)
+        if (!a.internal) {
             appGroup.push({ kind: "action", id: "info", icon: root.infoIcon, label: I18n.tr("app_info") });
+            appGroup.push({ kind: "action", id: "folder", icon: "folder-symbolic", label: I18n.tr("folder_move_to") });
+        }
         groups.push(appGroup);
 
         // Window (running only)
@@ -195,6 +197,7 @@ PopupWindow {
             return;
         }
         if (row.id === "uninstall") { root.view = "confirm"; root.hoverIndex = -1; return; }
+        if (row.id === "folder") { root.view = "folder"; root.hoverIndex = -1; return; }
         root.hide();
         switch (row.id) {
         case "open":
@@ -230,8 +233,8 @@ PopupWindow {
     // ── Card ─────────────────────────────────────────────────────────────
     Rectangle {
         id: menuCard
-        width: Math.round(228 * Math.max(1.0, Theme.fontScale))
-        height: (root.view === "main" ? mainCol.implicitHeight : confirmCol.implicitHeight) + 10
+        width: Math.round(236 * Math.max(1.0, Theme.fontScale))
+        height: (root.view === "main" ? mainCol.implicitHeight : (root.view === "confirm" ? confirmCol.implicitHeight : folderCol.implicitHeight)) + 10
         x: root.placement === "right" ? root.pad + root.gap : root.pad
         y: root.pad
         radius: Theme.radiusLarge
@@ -413,7 +416,7 @@ PopupWindow {
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
                 font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(11)
+                font.pixelSize: Theme.fontSize(12)
                 color: Theme.notchTextMeta
                 horizontalAlignment: Text.AlignLeft
                 renderType: Theme.renderType
@@ -438,6 +441,272 @@ PopupWindow {
                     label: I18n.tr("app_uninstall_action")
                     enabled: !!(root.info && root.info.ok && root.info.removable) && !root.uninstallBusy
                     onClicked: root.confirmUninstall()
+                }
+            }
+        }
+
+        // ── Folder selection view ────────────────────────────────────────
+        ColumnLayout {
+            id: folderCol
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 5
+            spacing: 0
+            visible: opacity > 0.01
+            opacity: root.view === "folder" ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+            // Header: Back button + Title
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                Layout.topMargin: 2
+                Layout.bottomMargin: 6
+                spacing: 8
+
+                Rectangle {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: 13
+                    color: folderBackMa.pressed ? Theme.notchSurfaceActive
+                         : folderBackMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                    border.color: Theme.notchBorderSubtle
+                    border.width: 1
+
+                    SymbolicIcon {
+                        anchors.centerIn: parent
+                        source: I18n.isRTL ? "go-next-symbolic" : "go-previous-symbolic"
+                        iconSize: 13
+                        iconColor: Theme.notchText
+                    }
+
+                    MouseArea {
+                        id: folderBackMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { root.view = "main"; root.hoverIndex = -1; }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.tr("folder_move_to")
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(13)
+                    font.weight: Font.DemiBold
+                    color: Theme.notchText
+                    elide: Text.ElideRight
+                    renderType: Theme.renderType
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: 8
+                Layout.rightMargin: 8
+                Layout.bottomMargin: 4
+                Layout.preferredHeight: 1
+                color: Theme.notchBorderSubtle
+            }
+
+            // Scrollable list of folders
+            Flickable {
+                id: folderScroll
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(260, folderListCol.implicitHeight)
+                contentWidth: width
+                contentHeight: folderListCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                ColumnLayout {
+                    id: folderListCol
+                    width: parent.width
+                    spacing: 0
+
+                    // "+ New folder" item
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusSmall
+                            color: newFldMa.pressed ? Theme.notchSurfaceActive
+                                 : newFldMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 10
+
+                                SymbolicIcon {
+                                    source: "list-add-symbolic"
+                                    iconSize: 16
+                                    iconColor: Theme.notchText
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: I18n.tr("folder_new") + "…"
+                                    font.family: Theme.typography.fontFamily
+                                    font.pixelSize: Theme.fontSize(13)
+                                    font.weight: Font.Medium
+                                    color: Theme.notchText
+                                    renderType: Theme.renderType
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: newFldMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                const newId = FolderManager.createFolder("");
+                                FolderManager.moveAppToFolder(root.app, newId);
+                                root.hide();
+                                root.actionTriggered("folder");
+                            }
+                        }
+                    }
+
+                    // Restore to default (if moved)
+                    Item {
+                        visible: root.app ? FolderManager.isAppMoved(root.app) : false
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 32
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.radiusSmall
+                            color: restoreFldMa.pressed ? Theme.notchSurfaceActive
+                                 : restoreFldMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 10
+
+                                SymbolicIcon {
+                                    source: "edit-undo-symbolic"
+                                    iconSize: 16
+                                    iconColor: Theme.notchTextSecondary
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: I18n.tr("folder_restore_default")
+                                    font.family: Theme.typography.fontFamily
+                                    font.pixelSize: Theme.fontSize(12)
+                                    color: Theme.notchTextSecondary
+                                    elide: Text.ElideRight
+                                    renderType: Theme.renderType
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: restoreFldMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                FolderManager.restoreAppToDefault(root.app);
+                                root.hide();
+                                root.actionTriggered("folder");
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+                        Layout.topMargin: 2
+                        Layout.bottomMargin: 2
+                        Layout.preferredHeight: 1
+                        color: Theme.notchBorderSubtle
+                    }
+
+                    // List of all folders
+                    Repeater {
+                        model: FolderManager.allFolderDefs
+                        delegate: Item {
+                            id: fldDelegate
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isCurrent: root.app
+                                ? (FolderManager.categoryOf(root.app) === modelData.id)
+                                : false
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Theme.radiusSmall
+                                color: fldMa.pressed ? Theme.notchSurfaceActive
+                                     : (fldMa.containsMouse || isCurrent) ? Theme.notchSurfaceHover : "transparent"
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    SymbolicIcon {
+                                        source: modelData.icon || "folder-symbolic"
+                                        iconSize: 16
+                                        iconColor: isCurrent ? Theme.notchText : Theme.notchTextSecondary
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: modelData.name || ""
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(13)
+                                        font.weight: isCurrent ? Font.DemiBold : Font.Normal
+                                        color: isCurrent ? Theme.notchText : Theme.notchTextSecondary
+                                        elide: Text.ElideRight
+                                        renderType: Theme.renderType
+                                    }
+
+                                    // Active indicator dot
+                                    Rectangle {
+                                        visible: isCurrent
+                                        Layout.preferredWidth: 6
+                                        Layout.preferredHeight: 6
+                                        radius: 3
+                                        color: Theme.dockIndicator
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: fldMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    FolderManager.moveAppToFolder(root.app, fldDelegate.modelData.id);
+                                    root.hide();
+                                    root.actionTriggered("folder");
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

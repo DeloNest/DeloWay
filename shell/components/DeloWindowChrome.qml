@@ -109,8 +109,9 @@ Rectangle {
                             font.family: Theme.typography.fontFamily
                             anchors.centerIn: parent
                             text: "─"
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             color: Theme.colors.textSecondary
+                            renderType: Theme.renderType
                         }
 
                         MouseArea {
@@ -137,6 +138,7 @@ Rectangle {
                             text: root.isMaximized ? "❐" : "□"
                             font.pixelSize: Theme.fontSize(12)
                             color: Theme.colors.textSecondary
+                            renderType: Theme.renderType
                         }
 
                         MouseArea {
@@ -161,8 +163,9 @@ Rectangle {
                             font.family: Theme.typography.fontFamily
                             anchors.centerIn: parent
                             text: "✕"
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             color: closeMouse.containsMouse ? Theme.colors.urgent : Theme.colors.textSecondary
+                            renderType: Theme.renderType
                         }
 
                         MouseArea {

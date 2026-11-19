@@ -273,7 +273,8 @@ Item {
                             Layout.fillWidth: true
                             text: deskItemWrapper.itemData.name
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
+                            renderType: Text.NativeRendering
                             color: Theme.notchText
                             horizontalAlignment: Text.AlignHCenter
                             background: Rectangle {
