@@ -53,7 +53,7 @@ RowLayout {
                     text: keyDel.modelData
                     font.family: Theme.typography.fontFamily
                     font.hintingPreference: Theme.hintingPreference
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.Medium
                     renderType: Theme.renderType
                     color: Theme.colors.text
@@ -64,9 +64,9 @@ RowLayout {
                 visible: keyDel.index < root.keys.length - 1
                 text: "+"
                 font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(11)
+                font.pixelSize: Theme.fontSize(12)
                 renderType: Theme.renderType
-                color: Theme.colors.textTertiary
+                color: Theme.colors.textSecondary
             }
         }
     }

@@ -418,10 +418,10 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "✕"
                                     font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(11)
+                                    font.pixelSize: Theme.fontSize(12)
                                     font.weight: Font.DemiBold
                                     color: Theme.notchTextSecondary
-                                    renderType: Theme.renderType
+                                    renderType: Text.NativeRendering
                                 }
                                 MouseArea {
                                     id: queryClearMa
@@ -438,7 +438,7 @@ PanelWindow {
                             // Clear history button
                             Rectangle {
                                 visible: (ClipboardService.items || []).length > 0
-                                Layout.preferredHeight: Math.max(26, Theme.fontSize(11) + 14)
+                                Layout.preferredHeight: Math.max(26, Theme.fontSize(12) + 14)
                                 Layout.preferredWidth: clearRow.implicitWidth + 18
                                 radius: Layout.preferredHeight / 2
                                 color: root.confirmingClear ? Theme.notchSurfaceActive
@@ -459,10 +459,10 @@ PanelWindow {
                                     Text {
                                         text: I18n.tr(root.confirmingClear ? "clip_clear_confirm_pinned_safe" : "clip_clear_all")
                                         font.family: Theme.typography.fontFamily
-                                        font.pixelSize: Theme.fontSize(11)
+                                        font.pixelSize: Theme.fontSize(12)
                                         font.weight: Font.Medium
                                         color: root.confirmingClear ? Theme.notchText : Theme.notchTextSecondary
-                                        renderType: Theme.renderType
+                                        renderType: Text.NativeRendering
                                     }
                                 }
                                 MouseArea {
@@ -495,10 +495,10 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "ESC"
                                     font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(10)
+                                    font.pixelSize: Theme.fontSize(12)
                                     font.weight: Font.DemiBold
                                     color: Theme.notchTextSecondary
-                                    renderType: Theme.renderType
+                                    renderType: Text.NativeRendering
                                 }
                             }
                         }
@@ -553,10 +553,10 @@ PanelWindow {
                                         Text {
                                             text: I18n.tr(tabBtn.modelData.label) + (tabBtn.pinnedCount > 0 ? " (" + tabBtn.pinnedCount + ")" : "")
                                             font.family: Theme.typography.fontFamily
-                                            font.pixelSize: Theme.fontSize(11.5)
+                                            font.pixelSize: Theme.fontSize(12.5)
                                             font.weight: tabBtn.isActive ? Font.DemiBold : Font.Medium
                                             color: tabBtn.isActive ? Theme.notchText : Theme.notchTextSecondary
-                                            renderType: Theme.renderType
+                                            renderType: Text.NativeRendering
                                         }
                                     }
 
@@ -660,10 +660,10 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             text: String(row.index + 1)
                                             font.family: Theme.typography.fontFamily
-                                            font.pixelSize: Theme.fontSize(9.5)
-                                            font.weight: Font.Bold
+                                            font.pixelSize: Theme.fontSize(12)
+                                            font.weight: Font.DemiBold
                                             color: row.isSelected ? Theme.notchText : Theme.notchTextTertiary
-                                            renderType: Theme.renderType
+                                            renderType: Text.NativeRendering
                                         }
                                     }
 

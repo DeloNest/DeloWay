@@ -164,7 +164,7 @@ PanelWindow {
                     text: ShortcutService.label(rowDel.modelData)
                     font.family: Theme.typography.fontFamily
                     font.hintingPreference: Theme.hintingPreference
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.Normal
                     renderType: Theme.renderType
                     color: Theme.colors.textSecondary

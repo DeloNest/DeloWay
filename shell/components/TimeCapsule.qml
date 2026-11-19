@@ -325,8 +325,8 @@ Item {
                                   ? I18n.tr("tk_ringing", "Ringing")
                                   : TimeKeeperService.formatClock(TimeKeeperService.timerRemainingSec)
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
-                            font.weight: Font.Bold
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
                             color: Theme.notchText
                             renderType: Theme.renderType
@@ -338,7 +338,7 @@ Item {
                 Text {
                     text: root.formattedShortDate
                     font.family: Theme.typography.fontFamily
-                    font.pixelSize: Theme.fontSize(11)
+                    font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.Normal
                     color: Theme.notchTextSecondary
                     renderType: Theme.renderType
@@ -447,7 +447,7 @@ Item {
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignLeft
                         font.family: Theme.typography.fontFamily
-                        font.pixelSize: Theme.fontSize(11)
+                        font.pixelSize: Theme.fontSize(12)
                         color: Theme.notchTextSecondary
                         renderType: Theme.renderType
                     }

@@ -687,7 +687,7 @@ Item {
                             Text {
                                 text: SystemMonitor.batteryPercent + "%"
                                 font.family: Theme.typography.fontFamily
-                                font.pixelSize: Theme.fontSize(11)
+                                font.pixelSize: Theme.fontSize(12)
                                 font.weight: Font.Medium
                                 color: Theme.notchTextSecondary
                                 renderType: Theme.renderType
@@ -813,7 +813,7 @@ Item {
                                 visible: SystemMonitor.isWifi && text.length > 0
                                 text: root.wifiSsid
                                 font.family: Theme.typography.fontFamily
-                                font.pixelSize: Theme.fontSize(11)
+                                font.pixelSize: Theme.fontSize(12)
                                 font.weight: Font.Medium
                                 color: Theme.notchText
                                 elide: Text.ElideRight
@@ -855,7 +855,7 @@ Item {
                             anchors.centerIn: parent
                             text: root.activeKeyboardCode
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             font.weight: Font.DemiBold
                             color: Theme.notchText
                             renderType: Theme.renderType

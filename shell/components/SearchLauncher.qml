@@ -180,7 +180,7 @@ PanelWindow {
 
         readonly property int headerHeight: Math.max(52, Math.round(52 * Math.max(1.0, Theme.fontScale)))
         readonly property int maxResultRows: 7
-        readonly property int resultRowHeight: Math.max(48, Math.round(Theme.fontSize(13.5) + Theme.fontSize(11.5) + 22))
+        readonly property int resultRowHeight: Math.max(48, Math.round(Theme.fontSize(13.5) + Theme.fontSize(12) + 22))
         readonly property bool hasQuery: root.filterQuery.trim().length > 0
         readonly property int resultCount: hasQuery ? (root.results ? root.results.length : 0) : 0
         readonly property int visibleRows: Math.min(maxResultRows, resultCount)
@@ -336,7 +336,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "✕"
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(11)
+                            font.pixelSize: Theme.fontSize(12)
                             font.weight: Font.DemiBold
                             color: Theme.notchTextSecondary
                             renderType: Theme.renderType
@@ -356,7 +356,7 @@ PanelWindow {
 
                     // ESC badge
                     Rectangle {
-                        Layout.preferredHeight: Math.max(24, Math.round(Theme.fontSize(10) + 10))
+                        Layout.preferredHeight: Math.max(24, Math.round(Theme.fontSize(12) + 8))
                         Layout.preferredWidth: Math.max(38, Layout.preferredHeight + 14)
                         radius: Theme.notchRadiusCard
                         color: Theme.notchSurface
@@ -368,7 +368,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             text: "ESC"
                             font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(10)
+                            font.pixelSize: Theme.fontSize(12)
                             font.weight: Font.DemiBold
                             color: Theme.notchTextSecondary
                             renderType: Theme.renderType

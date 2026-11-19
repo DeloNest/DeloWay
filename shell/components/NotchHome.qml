@@ -625,8 +625,9 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: "■"
-                            font.pixelSize: 10
+                            font.pixelSize: 12
                             color: Theme.notchText
+                            renderType: Theme.renderType
                         }
 
                         MouseArea {

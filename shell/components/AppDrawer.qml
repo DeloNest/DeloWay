@@ -1032,7 +1032,8 @@ PanelWindow {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(13)
+                font.pixelSize: Theme.fontSize(13.5)
+                font.weight: tile.selected ? Font.DemiBold : Font.Medium
                 color: Theme.notchText
                 renderType: Theme.renderType
             }

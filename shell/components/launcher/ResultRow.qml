@@ -12,7 +12,7 @@ Rectangle {
     property bool isHovered: false
     // Overridable type scale (App Drawer uses larger text than the Spotlight launcher).
     property real nameSize: 13.5
-    property real descSize: 11.5
+    property real descSize: 12.0
 
     signal clicked(var mouse)
     signal hovered()

@@ -9,8 +9,8 @@ Item {
     property string text: ""
     property int count: -1
     // Sizes are overridable per host (the App Drawer uses a larger scale).
-    property real labelSize: 11
-    property real countSize: 10
+    property real labelSize: 12
+    property real countSize: 12
 
     implicitWidth: labelRow.implicitWidth
     implicitHeight: Math.max(28, Theme.fontSize(root.labelSize) + 14)
@@ -29,7 +29,7 @@ Item {
             font.family: Theme.typography.fontFamily
             font.pixelSize: Theme.fontSize(root.labelSize)
             font.weight: Font.DemiBold
-            color: Theme.notchTextTertiary
+            color: Theme.notchTextSecondary
             renderType: Theme.renderType
         }
 
