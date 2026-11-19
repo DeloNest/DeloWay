@@ -58,6 +58,8 @@ Item {
     readonly property real itemHeight: 100
     readonly property real topMargin: 56
     readonly property real sideMargin: 24
+    readonly property real leftMargin: (ConfigManager.dockMode !== "disabled" && ConfigManager.dockPosition === "left") ? Theme.dockClearance + 8 : 24
+    readonly property real rightMargin: (ConfigManager.dockMode !== "disabled" && ConfigManager.dockPosition === "right") ? Theme.dockClearance + 8 : 24
 
     // Saved in deloway.json (desktop.snapToGrid); it used to reset on every restart.
     readonly property bool snapToGrid: ConfigManager.desktopSnapToGrid
@@ -246,14 +248,14 @@ Item {
     // used to put such an icon in the cell of its index in the list, whatever was there:
     // a new file sat on top of a saved one, and pixel positions from a wider screen were
     // off-screen.
-    readonly property real bottomMargin: 110   // the Dock
+    readonly property real bottomMargin: (ConfigManager.dockMode !== "disabled" && (ConfigManager.dockPosition === "bottom" || !ConfigManager.dockPosition)) ? Theme.dockClearance + 16 : 24
 
     function gridFor(parentW, parentH) {
         const W = (parentW && parentW > 0) ? parentW : 1920;
         const H = (parentH && parentH > 0) ? parentH : 1080;
         return {
             W: W, H: H,
-            cols: Math.max(1, Math.floor((W - 2 * root.sideMargin) / root.cellWidth)),
+            cols: Math.max(1, Math.floor((W - root.leftMargin - root.rightMargin) / root.cellWidth)),
             rows: Math.max(1, Math.floor((H - root.topMargin - root.bottomMargin) / root.cellHeight))
         };
     }
@@ -261,8 +263,8 @@ Item {
     function cellXY(g, c, r) {
         const xOff = Math.round((root.cellWidth - root.itemWidth) / 2);
         const yOff = Math.round((root.cellHeight - root.itemHeight) / 2);
-        const x = I18n.isRTL ? g.W - root.sideMargin - (c + 1) * root.cellWidth + xOff
-                             : root.sideMargin + c * root.cellWidth + xOff;
+        const x = I18n.isRTL ? g.W - root.rightMargin - (c + 1) * root.cellWidth + xOff
+                             : root.leftMargin + c * root.cellWidth + xOff;
         return { x: Math.round(x), y: Math.round(root.topMargin + r * root.cellHeight + yOff) };
     }
 
@@ -270,8 +272,8 @@ Item {
     function cellAt(g, x, y) {
         const cx = x + root.itemWidth / 2;
         const cy = y + root.itemHeight / 2;
-        const c = I18n.isRTL ? Math.floor((g.W - root.sideMargin - cx) / root.cellWidth)
-                             : Math.floor((cx - root.sideMargin) / root.cellWidth);
+        const c = I18n.isRTL ? Math.floor((g.W - root.rightMargin - cx) / root.cellWidth)
+                             : Math.floor((cx - root.leftMargin) / root.cellWidth);
         const r = Math.floor((cy - root.topMargin) / root.cellHeight);
         return { c: Math.max(0, Math.min(g.cols - 1, c)), r: Math.max(0, Math.min(g.rows - 1, r)) };
     }
@@ -328,7 +330,7 @@ Item {
             }
             if (!p) { pending.push(item); continue; }
             if (p.free && !root.snapToGrid) {
-                const x = Math.max(8, Math.min(g.W - root.itemWidth - 8, p.x));
+                const x = Math.max(root.leftMargin, Math.min(g.W - root.itemWidth - root.rightMargin, p.x));
                 const y = Math.max(root.topMargin, Math.min(g.H - root.itemHeight - root.bottomMargin, p.y));
                 const cell = root.cellAt(g, x, y);
                 const k = root._key(cell.c, cell.r);

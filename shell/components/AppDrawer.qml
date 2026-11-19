@@ -41,18 +41,65 @@ PanelWindow {
     // panel's own rise from the dock.
     WlrLayershell.namespace: "deloway:appdrawer"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: ShellState.appDrawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // Multi-monitor targeting: opens on the screen where the interaction happened,
+    // or on the focused monitor if opened via global shortcut/IPC.
+    readonly property bool isTargetScreen: {
+        if (ShellState.appDrawerScreen)
+            return ShellState.appDrawerScreen === root.targetScreen;
+        if (Hyprland.focusedMonitor && root.targetScreen)
+            return Hyprland.monitorFor(root.targetScreen) === Hyprland.focusedMonitor;
+        return true;
+    }
+    WlrLayershell.keyboardFocus: (ShellState.appDrawerOpen && isTargetScreen) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    readonly property bool isOpen: ShellState.appDrawerOpen
+    readonly property bool isOpen: ShellState.appDrawerOpen && isTargetScreen
     visible: isOpen || panel.opacity > 0.005
 
     // ── Geometry ─────────────────────────────────────────────────────────
-    // Sits above a bottom Dock the way a Start menu sits above the taskbar — also when the
-    // Dock hides itself: it stays out while the drawer is open.
-    readonly property bool dockAtBottom: ConfigManager.dockMode !== "disabled" && ConfigManager.dockPosition === "bottom"
-    readonly property int bottomGap: dockAtBottom ? Theme.dockClearance : Theme.space16
-    readonly property int panelWidth: Math.min(660, root.width - 32)
-    readonly property int panelHeight: Math.min(740, root.height - Theme.topBarReserved - bottomGap - 24)
+    readonly property int screenW: (root.targetScreen && root.targetScreen.width > 0) ? root.targetScreen.width : (root.width > 100 ? root.width : 1920)
+    readonly property int screenH: (root.targetScreen && root.targetScreen.height > 0) ? root.targetScreen.height : (root.height > 100 ? root.height : 1080)
+
+    // Sits adjacent to the Dock on each edge (bottom, left, right) or near bottom
+    // if the Dock is disabled. When the Dock auto-hides, it stays revealed while the drawer is open.
+    readonly property string dockEdge: (ConfigManager.dockMode !== "disabled")
+        ? (["left", "right"].indexOf(ConfigManager.dockPosition) >= 0 ? ConfigManager.dockPosition : "bottom")
+        : "none"
+    readonly property int dockClearance: Theme.dockClearance // dockEdgeMargin + dockHeight + shellWindowSpacing
+    readonly property int edgeGap: Theme.shellWindowSpacing  // 10px token
+
+    readonly property int usableMinX: dockEdge === "left" ? dockClearance : 16
+    readonly property int usableMaxX: dockEdge === "right" ? screenW - dockClearance : screenW - 16
+    readonly property int usableMinY: Theme.topBarReserved
+    readonly property int usableMaxY: dockEdge === "bottom" ? screenH - dockClearance : screenH - 16
+
+    readonly property int maxAvailableWidth: Math.max(300, usableMaxX - usableMinX)
+    readonly property int maxAvailableHeight: Math.max(300, usableMaxY - usableMinY)
+
+    readonly property int panelWidth: Math.min(660, maxAvailableWidth)
+    readonly property int panelHeight: Math.min(740, maxAvailableHeight)
+
+    readonly property int targetX: {
+        let px = 0;
+        if (dockEdge === "left") {
+            px = usableMinX;
+        } else if (dockEdge === "right") {
+            px = usableMaxX - panelWidth;
+        } else {
+            px = Math.round((screenW - panelWidth) / 2);
+        }
+        return Math.max(usableMinX, Math.min(usableMaxX - panelWidth, px));
+    }
+
+    readonly property int targetY: {
+        let py = 0;
+        if (dockEdge === "bottom" || dockEdge === "none") {
+            py = usableMaxY - panelHeight;
+        } else {
+            py = Math.round((screenH - panelHeight) / 2);
+        }
+        return Math.max(usableMinY, Math.min(usableMaxY - panelHeight, py));
+    }
+
     readonly property int gridColumns: 6
     readonly property int tileHeight: Math.max(104, Math.round(104 * Math.max(1.0, (Theme.fontScale - 1.0) * 0.5 + 1.0)))
     readonly property int rowHeight: Math.max(46, Math.round(Theme.fontSize(15) + 20))
@@ -307,13 +354,15 @@ PanelWindow {
         id: panel
         width: root.panelWidth
         height: root.panelHeight
-        x: Math.round((root.width - width) / 2)
-        y: root.height - height - root.bottomGap
+        x: root.targetX
+        y: root.targetY
 
-        // Rises from the dock and fades in (Start-menu style); sinks back, faster, on close.
+        // Rises/slides from the dock edge and fades in; sinks back, faster, on close.
         opacity: root.isOpen ? 1 : 0
         transform: Translate {
-            y: root.isOpen ? 0 : 40
+            x: root.isOpen ? 0 : (root.dockEdge === "left" ? -40 : (root.dockEdge === "right" ? 40 : 0))
+            y: root.isOpen ? 0 : (root.dockEdge === "bottom" || root.dockEdge === "none" ? 40 : 0)
+            Behavior on x { NumberAnimation { duration: root.isOpen ? 220 : 130; easing.type: root.isOpen ? Easing.OutCubic : Easing.InCubic } }
             Behavior on y { NumberAnimation { duration: root.isOpen ? 220 : 130; easing.type: root.isOpen ? Easing.OutCubic : Easing.InCubic } }
         }
         Behavior on opacity { NumberAnimation { duration: root.isOpen ? 140 : 100; easing.type: root.isOpen ? Easing.OutCubic : Easing.InCubic } }
