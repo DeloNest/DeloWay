@@ -7,8 +7,8 @@ import "../theme"
 import "../services"
 
 // WorkspaceIndicator — Dynamic workspace dots/icons/pills for the smart notch.
-// Event-driven: Hyprland.toplevels + Hyprland.activeWorkspace.
-// OLED identity: Theme tokens only. Wheel scroll is consumed here (no propagation).
+// Event-driven: Hyprland.toplevels + Hyprland.rawEvent + Hyprland.focusedWorkspace.
+// OLED identity: Theme tokens only. Wheel scroll is consumed by the Notch.
 Item {
     id: root
 
@@ -20,14 +20,50 @@ Item {
     implicitWidth:  wsRow.implicitWidth
     implicitHeight: wsRow.implicitHeight
 
-    // ── Live data ─────────────────────────────────────────────────────────
-    readonly property var hlToplevels:   Hyprland.toplevels.values
-    readonly property var activeWsObj:   root.hyprMonitor ? root.hyprMonitor.activeWorkspace : null
-    readonly property int activeWsId:    activeWsObj ? activeWsObj.id : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
+    // ── Live active workspace ─────────────────────────────────────────────
+    readonly property var activeWsObj: root.hyprMonitor ? root.hyprMonitor.activeWorkspace : null
+    readonly property int activeWsId:  activeWsObj ? activeWsObj.id : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
 
-    // Map: wsId (int) → window item list
-    readonly property var topsByWs: {
-        const _list = root.hlToplevels;
+    onActiveWsIdChanged: coalesceTimer.restart()
+    onIndicatorStyleChanged: coalesceTimer.restart()
+
+    // ── Coalesced state ───────────────────────────────────────────────────
+    property var displayIds: [1]
+    property var topsByWs: ({})
+
+    // Single-shot 16ms timer: collapses rapid bursts of Hyprland events into 1 update per frame
+    Timer {
+        id: coalesceTimer
+        interval: 16
+        repeat: false
+        onTriggered: root.recalculate()
+    }
+
+    // Hyprland IPC event listener (event-driven, zero polling)
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            const n = event.name;
+            if (n === "movewindow" || n === "movewindowv2" || n === "workspace"
+                || n === "workspacev2" || n === "activewindow" || n === "activewindowv2"
+                || n === "closewindow" || n === "openwindow" || n === "focusedmon") {
+                coalesceTimer.restart();
+            }
+        }
+    }
+
+    // Monitor changes to Hyprland.toplevels
+    Connections {
+        target: Hyprland.toplevels
+        function onValuesChanged() {
+            coalesceTimer.restart();
+        }
+    }
+
+    Component.onCompleted: root.recalculate()
+
+    function recalculate() {
+        const _list = Hyprland.toplevels.values;
         const map   = {};
         for (let i = 0; i < _list.length; i++) {
             const hl = _list[i];
@@ -70,33 +106,45 @@ Item {
             if (!map[wid]) map[wid] = [];
             map[wid].push(item);
         }
-        return map;
-    }
 
-    // Extra workspace IDs beyond static range that have toplevels or are active
-    readonly property var extraWsIds: {
-        const _N    = root.staticCount;
-        const _act  = root.activeWsId;
-        const map   = root.topsByWs;
-        const extra = [];
+        // Visible workspaces:
+        // A workspace is shown only if it contains >= 1 window,
+        // EXCEPT the currently active workspace, which is ALWAYS shown even when empty.
+        const act = root.activeWsId;
+        const visibleMap = {};
+        if (act > 0) {
+            visibleMap[act] = true;
+        }
+
         for (const key of Object.keys(map)) {
-            const id = parseInt(key);
-            if (id > _N && id !== _act) extra.push(id);
+            const wid = parseInt(key);
+            if (wid > 0 && map[wid] && map[wid].length > 0) {
+                visibleMap[wid] = true;
+            }
         }
-        if (_act > _N) extra.push(_act);
-        extra.sort((a, b) => a - b);
-        return extra;
+
+        const ids = [];
+        for (const key of Object.keys(visibleMap)) {
+            ids.push(parseInt(key));
+        }
+        ids.sort((a, b) => a - b);
+
+        if (ids.length === 0) {
+            ids.push(act > 0 ? act : 1);
+        }
+
+        root.topsByWs = map;
+        if (!arraysEqual(root.displayIds, ids)) {
+            root.displayIds = ids;
+        }
     }
 
-    // Full ordered list: 1…staticCount always present, extras appended
-    readonly property var displayIds: {
-        const base = [];
-        for (let n = 1; n <= root.staticCount; n++) base.push(n);
-        for (const id of root.extraWsIds) {
-            if (!base.includes(id)) base.push(id);
+    function arraysEqual(a, b) {
+        if (!a || !b || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] !== b[i]) return false;
         }
-        base.sort((a, b) => a - b);
-        return base;
+        return true;
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────
