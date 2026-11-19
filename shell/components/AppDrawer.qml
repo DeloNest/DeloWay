@@ -143,15 +143,25 @@ PanelWindow {
     readonly property int folderColumns: 5
     readonly property int cardHeight: Math.max(112, Math.round(112 * Math.max(1.0, (Theme.fontScale - 1.0) * 0.5 + 1.0)))
 
+    property bool editingFolderName: false
+    onOpenFolderChanged: root.editingFolderName = false
+
     readonly property var categoryGroups: {
+        const _rev = FolderManager.revision;
         const buckets = {};
         for (const app of root.sortedApps) {
-            const c = LauncherIndex.categoryOf(app);
+            const c = FolderManager.categoryOf(app);
             (buckets[c] = buckets[c] || []).push(app);
         }
-        return LauncherIndex.categoryDefs
-            .filter(d => buckets[d.id] && buckets[d.id].length > 0)
-            .map(d => ({ id: d.id, icon: d.icon, apps: buckets[d.id] }));
+        return FolderManager.allFolderDefs
+            .filter(d => d.isCustom || (buckets[d.id] && buckets[d.id].length > 0))
+            .map(d => ({
+                id: d.id,
+                icon: d.icon || "folder-symbolic",
+                isCustom: d.isCustom,
+                name: d.name || FolderManager.folderNameOf(d.id),
+                apps: buckets[d.id] || []
+            }));
     }
     readonly property var openGroup: {
         if (!root.openFolder) return null;
@@ -159,18 +169,24 @@ PanelWindow {
     }
     function openFolderPage(cat) {
         contextMenu.hide();
+        folderContextMenu.hide();
+        root.editingFolderName = false;
         root.openFolder = cat;
         root.cursor = root.pinnedApps.length;          // first app in the folder
         folderGrid.positionViewAtBeginning();
     }
     function closeFolderPage() {
         const cat = root.openFolder;
+        root.editingFolderName = false;
         root.openFolder = "";
         const idx = root.categoryGroups.findIndex(g => g.id === cat);
         root.cursor = idx >= 0 ? root.pinnedApps.length + idx : -1;   // back on its card
         if (idx >= 0) cardGrid.positionViewAtIndex(idx, GridView.Contain);
     }
-    onByCategoryChanged: root.openFolder = ""
+    onByCategoryChanged: {
+        root.editingFolderName = false;
+        root.openFolder = "";
+    }
 
     // A–Z rows (stable keys → the ScriptModel diffs instead of resetting)
     readonly property var listRows: {
@@ -201,9 +217,9 @@ PanelWindow {
     // the open folder's apps, or the A–Z apps. Search: over results.
     property int cursor: -1
     readonly property string sectionKind: !root.byCategory ? "list" : (root.openFolder ? "folder" : "cards")
-    readonly property int sectionCount: sectionKind === "list" ? selectableIndexes.length
-                                      : sectionKind === "folder" ? (openGroup ? openGroup.apps.length : 0)
-                                      : categoryGroups.length
+    readonly property int sectionCount: sectionKind === "list" ? (selectableIndexes ? selectableIndexes.length : 0)
+                                      : sectionKind === "folder" ? (openGroup && openGroup.apps ? openGroup.apps.length : 0)
+                                      : (categoryGroups ? categoryGroups.length : 0)
     readonly property int sectionColumns: sectionKind === "cards" ? cardColumns : (sectionKind === "folder" ? folderColumns : 1)
     readonly property int browseCount: pinnedApps.length + sectionCount
 
@@ -274,8 +290,37 @@ PanelWindow {
         }
     }
     function openMenu(app, area, mouse) {
+        folderContextMenu.hide();
         const p = area.mapToItem(root.contentItem, mouse.x, mouse.y);
         contextMenu.openAt(app, p.x, p.y);
+    }
+
+    // Folder context menu for category cards
+    FolderContextMenu {
+        id: folderContextMenu
+        hostWindow: root
+        onActionTriggered: (action, folder) => {
+            if (action === "rename" && folder) {
+                root.openFolderPage(folder.id);
+                renameInput.text = folder.name || FolderManager.folderNameOf(folder.id);
+                root.editingFolderName = true;
+                renameInput.forceActiveFocus();
+                renameInput.selectAll();
+            } else if (action === "delete" && folder) {
+                const id = folder.id;
+                if (root.openFolder === id) root.closeFolderPage();
+                FolderManager.deleteFolder(id);
+            } else if (action === "reset") {
+                FolderManager.resetAllFolders();
+                if (root.openFolder && !FolderManager.allFolderDefs.some(d => d.id === root.openFolder))
+                    root.closeFolderPage();
+            }
+        }
+    }
+    function openFolderMenu(group, area, mouse) {
+        contextMenu.hide();
+        const p = area.mapToItem(root.contentItem, mouse.x, mouse.y);
+        folderContextMenu.openAt(group, p.x, p.y);
     }
 
     // ── Actions ──────────────────────────────────────────────────────────
@@ -551,7 +596,7 @@ PanelWindow {
                             color: Theme.notchBorderSubtle
                         }
 
-                        // "All apps" + Folders / A–Z switch
+                        // "All apps" + Folders / A–Z switch + Folder customization buttons
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: Theme.space8
@@ -560,6 +605,98 @@ PanelWindow {
                                 text: I18n.tr("all_apps")
                                 labelSize: 13
                             }
+
+                            // Reset folders button (when customized)
+                            Rectangle {
+                                visible: root.byCategory && !root.openFolder && FolderManager.hasCustomizations
+                                implicitHeight: Math.max(30, Theme.fontSize(12) + 16)
+                                implicitWidth: resetFolderRow.implicitWidth + 18
+                                radius: implicitHeight / 2
+                                color: resetFolderMa.pressed ? Theme.notchSurfaceActive : (resetFolderMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface)
+                                border.color: Theme.notchBorderSubtle
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                                RowLayout {
+                                    id: resetFolderRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    SymbolicIcon {
+                                        source: "edit-undo-symbolic"
+                                        iconSize: 13
+                                        iconColor: Theme.notchTextSecondary
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    Text {
+                                        text: I18n.tr("folder_reset_all")
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(12)
+                                        font.weight: Font.Medium
+                                        color: Theme.notchTextSecondary
+                                        renderType: Theme.renderType
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: resetFolderMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: FolderManager.resetAllFolders()
+                                }
+                            }
+
+                            // "+ New folder" button (when in folders view and not inside an open folder)
+                            Rectangle {
+                                visible: root.byCategory && !root.openFolder
+                                implicitHeight: Math.max(30, Theme.fontSize(12) + 16)
+                                implicitWidth: newFolderRow.implicitWidth + 18
+                                radius: implicitHeight / 2
+                                color: newFolderMa.pressed ? Theme.notchSurfaceActive : (newFolderMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface)
+                                border.color: Theme.notchBorderSubtle
+                                border.width: 1
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+
+                                RowLayout {
+                                    id: newFolderRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    SymbolicIcon {
+                                        source: "list-add-symbolic"
+                                        iconSize: 13
+                                        iconColor: Theme.notchText
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    Text {
+                                        text: I18n.tr("folder_new")
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(12)
+                                        font.weight: Font.Medium
+                                        color: Theme.notchText
+                                        renderType: Theme.renderType
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: newFolderMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        const newId = FolderManager.createFolder("");
+                                        root.openFolderPage(newId);
+                                        renameInput.text = FolderManager.folderNameOf(newId);
+                                        root.editingFolderName = true;
+                                        renameInput.forceActiveFocus();
+                                        renameInput.selectAll();
+                                    }
+                                }
+                            }
+
                             ViewSwitch { Layout.alignment: Qt.AlignVCenter }
                         }
 
@@ -616,7 +753,7 @@ PanelWindow {
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    spacing: 10
+                                    spacing: 8
 
                                     // Back
                                     Rectangle {
@@ -639,22 +776,200 @@ PanelWindow {
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.closeFolderPage()
+                                            onClicked: {
+                                                root.editingFolderName = false;
+                                                root.closeFolderPage();
+                                            }
                                         }
                                     }
+
+                                    // Title (view mode)
                                     Text {
-                                        text: root.openGroup ? I18n.tr("drawer_cat_" + root.openGroup.id) : ""
+                                        visible: !root.editingFolderName
+                                        text: root.openGroup ? (root.openGroup.name || FolderManager.folderNameOf(root.openGroup.id)) : ""
                                         font.family: Theme.typography.fontFamily
                                         font.pixelSize: Theme.fontSize(17)
                                         font.weight: Font.DemiBold
                                         color: Theme.notchText
                                         renderType: Theme.renderType
                                     }
+
+                                    // Edit mode text input box
+                                    Rectangle {
+                                        id: renameBox
+                                        visible: root.editingFolderName
+                                        Layout.preferredWidth: Math.min(220, folderPage.width - 160)
+                                        Layout.preferredHeight: 32
+                                        radius: Theme.radiusSmall
+                                        color: Theme.notchSurface
+                                        border.color: Theme.notchBorderHighlight
+                                        border.width: 1
+
+                                        TextInput {
+                                            id: renameInput
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 8
+                                            anchors.rightMargin: 8
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            font.family: Theme.typography.fontFamily
+                                            font.pixelSize: Theme.fontSize(14)
+                                            font.weight: Font.DemiBold
+                                            color: Theme.notchText
+                                            selectByMouse: true
+                                            maximumLength: 32
+                                            Keys.onReturnPressed: {
+                                                if (root.openGroup) FolderManager.renameFolder(root.openGroup.id, text);
+                                                root.editingFolderName = false;
+                                            }
+                                            Keys.onEscapePressed: {
+                                                root.editingFolderName = false;
+                                            }
+                                        }
+                                    }
+
+                                    // Confirm rename button
+                                    Rectangle {
+                                        visible: root.editingFolderName
+                                        implicitWidth: 30
+                                        implicitHeight: 30
+                                        radius: 15
+                                        color: confirmRenameMa.pressed ? Theme.notchSurfaceActive : confirmRenameMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
+                                        border.color: Theme.notchBorderSubtle
+                                        border.width: 1
+                                        SymbolicIcon {
+                                            anchors.centerIn: parent
+                                            source: "emblem-ok-symbolic"
+                                            iconSize: 14
+                                            iconColor: Theme.notchText
+                                        }
+                                        MouseArea {
+                                            id: confirmRenameMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.openGroup) FolderManager.renameFolder(root.openGroup.id, renameInput.text);
+                                                root.editingFolderName = false;
+                                            }
+                                        }
+                                    }
+
+                                    // Cancel rename button
+                                    Rectangle {
+                                        visible: root.editingFolderName
+                                        implicitWidth: 30
+                                        implicitHeight: 30
+                                        radius: 15
+                                        color: cancelRenameMa.pressed ? Theme.notchSurfaceActive : cancelRenameMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
+                                        border.color: Theme.notchBorderSubtle
+                                        border.width: 1
+                                        SymbolicIcon {
+                                            anchors.centerIn: parent
+                                            source: "window-close-symbolic"
+                                            iconSize: 13
+                                            iconColor: Theme.notchTextSecondary
+                                        }
+                                        MouseArea {
+                                            id: cancelRenameMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.editingFolderName = false;
+                                            }
+                                        }
+                                    }
+
+                                    // Edit button (when not editing)
+                                    Rectangle {
+                                        visible: !root.editingFolderName
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
+                                        color: editBtnMa.pressed ? Theme.notchSurfaceActive : editBtnMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                                        SymbolicIcon {
+                                            anchors.centerIn: parent
+                                            source: "document-edit-symbolic"
+                                            iconSize: 14
+                                            iconColor: editBtnMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                                        }
+                                        MouseArea {
+                                            id: editBtnMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                renameInput.text = root.openGroup ? (root.openGroup.name || FolderManager.folderNameOf(root.openGroup.id)) : "";
+                                                root.editingFolderName = true;
+                                                renameInput.forceActiveFocus();
+                                                renameInput.selectAll();
+                                            }
+                                        }
+                                    }
+
+                                    // Delete folder button (when not editing and custom folder)
+                                    Rectangle {
+                                        visible: !root.editingFolderName && (root.openGroup ? FolderManager.canDelete(root.openGroup.id) : false)
+                                        implicitWidth: 28
+                                        implicitHeight: 28
+                                        radius: 14
+                                        color: delBtnMa.pressed ? Theme.notchSurfaceActive : delBtnMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                                        SymbolicIcon {
+                                            anchors.centerIn: parent
+                                            source: "user-trash-symbolic"
+                                            iconSize: 14
+                                            iconColor: delBtnMa.containsMouse ? Theme.colors.urgent : Theme.notchTextSecondary
+                                        }
+                                        MouseArea {
+                                            id: delBtnMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (root.openGroup) {
+                                                    const id = root.openGroup.id;
+                                                    root.closeFolderPage();
+                                                    FolderManager.deleteFolder(id);
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     Item { Layout.fillWidth: true }
+                                }
+
+                                // Empty folder state
+                                Item {
+                                    visible: root.openGroup ? root.openGroup.apps.length === 0 : false
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+
+                                    ColumnLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 12
+
+                                        SymbolicIcon {
+                                            source: "folder-symbolic"
+                                            iconSize: 44
+                                            iconColor: Theme.notchTextTertiary
+                                            Layout.alignment: Qt.AlignHCenter
+                                        }
+
+                                        Text {
+                                            text: I18n.tr("folder_empty")
+                                            font.family: Theme.typography.fontFamily
+                                            font.pixelSize: Theme.fontSize(14)
+                                            font.weight: Font.DemiBold
+                                            color: Theme.notchTextSecondary
+                                            Layout.alignment: Qt.AlignHCenter
+                                            renderType: Theme.renderType
+                                        }
+                                    }
                                 }
 
                                 GridView {
                                     id: folderGrid
+                                    visible: root.openGroup ? root.openGroup.apps.length > 0 : false
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
@@ -855,7 +1170,7 @@ PanelWindow {
     // ═════════════════════════════════════════════════════════════════════
     // Components
     // ═════════════════════════════════════════════════════════════════════
-    // Category card: app-icon preview (3 + "+N"), name, localized app count.
+    // Category card: app-icon preview, name (no app count badges).
     component FolderCard: Item {
         id: fc
         property var group: null
@@ -895,13 +1210,26 @@ PanelWindow {
                             AppIcon { anchors.fill: parent; iconSize: 30; source: parent.modelData ? parent.modelData.icon : "" }
                         }
                     }
+
+                    // Placeholder icon for empty folders
+                    Item {
+                        visible: fc.total === 0
+                        width: 30
+                        height: 30
+                        SymbolicIcon {
+                            anchors.centerIn: parent
+                            iconSize: 22
+                            source: (fc.group && fc.group.icon) ? fc.group.icon : "folder-symbolic"
+                            iconColor: Theme.notchTextTertiary
+                        }
+                    }
                 }
 
                 Item { Layout.fillHeight: true }
 
                 Text {
                     Layout.fillWidth: true
-                    text: fc.group ? I18n.tr("drawer_cat_" + fc.group.id) : ""
+                    text: fc.group ? (fc.group.name || FolderManager.folderNameOf(fc.group.id)) : ""
                     horizontalAlignment: Text.AlignLeft
                     elide: Text.ElideRight
                     font.family: Theme.typography.fontFamily
@@ -918,8 +1246,15 @@ PanelWindow {
             anchors.fill: parent
             anchors.margins: 4
             hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: if (fc.group) root.openFolderPage(fc.group.id)
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) {
+                    if (fc.group) root.openFolderMenu(fc.group, fcMa, mouse);
+                } else {
+                    if (fc.group) root.openFolderPage(fc.group.id);
+                }
+            }
         }
     }
 

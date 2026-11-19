@@ -326,6 +326,31 @@ ShellRoot {
             ShellState.openAppDrawer(query);
         }
 
+        // ── Drawer Folders ──────────────────────────────────────────────────
+        function createDrawerFolder(name: string): string {
+            return FolderManager.createFolder(name);
+        }
+
+        function renameDrawerFolder(id: string, name: string) {
+            FolderManager.renameFolder(id, name);
+        }
+
+        function deleteDrawerFolder(id: string) {
+            FolderManager.deleteFolder(id);
+        }
+
+        function moveAppToFolder(appId: string, folderId: string) {
+            FolderManager.moveAppToFolder(appId, folderId);
+        }
+
+        function restoreAppToDefault(appId: string) {
+            FolderManager.restoreAppToDefault(appId);
+        }
+
+        function resetDrawerFolders() {
+            FolderManager.resetAllFolders();
+        }
+
         // ── Settings ────────────────────────────────────────────────────────
         function toggleSettings() {
             ShellState.toggleSettingsApp();
