@@ -796,7 +796,8 @@ Item {
             "tc_free": "free",
             "overview_title": "Overview",
             "overview_no_windows": "No open windows in this workspace",
-            "overview_hint": "Click to focus · Drag to move workspace · Esc to close",
+            "overview_hint": "← → workspace · ↑ ↓ window · Enter open · Delete close · drag to move",
+            "overview_empty": "Empty",
             "overview_workspace": "Workspace",
             "overview_close_window": "Close window",
             "overview_windows_count": "Windows"
@@ -1548,7 +1549,8 @@ Item {
             "tc_free": "متاح",
             "overview_title": "نظرة عامة",
             "overview_no_windows": "لا توجد نوافذ مفتوحة في هذه المساحة",
-            "overview_hint": "انقر للتركيز على النافذة · اسحب لنقلها لمساحة أخرى · Esc للإغلاق",
+            "overview_hint": "← → مساحة · ↑ ↓ نافذة · Enter فتح · Delete إغلاق · اسحب للنقل",
+            "overview_empty": "فارغة",
             "overview_workspace": "مساحة العمل",
             "overview_close_window": "إغلاق النافذة",
             "overview_windows_count": "نوافذ"

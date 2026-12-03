@@ -3,13 +3,18 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 import Quickshell.Hyprland
 import "../theme"
 import "../services"
 
-// Overview — Mission Control / Workspace Overview for DeloWay
-// Event-driven: Hyprland.toplevels + Hyprland.workspaces
-// OLED identity: Strict Monochrome OLED, high luminance contrast, Theme tokens only.
+// Overview (Super+Tab): every workspace as a card on top, the selected workspace's
+// windows below. Event-driven (Hyprland.toplevels / workspaces), Theme tokens only.
+//
+// Keyboard: ← → workspace (or 1–9), ↑ ↓ / Tab window, Enter opens the window (or goes to
+// an empty workspace), Delete closes the window, Esc closes the overview.
+// Mouse: click a workspace to look at it, double-click to go there; click a window to
+// focus it; drag a window onto a workspace card to move it there.
 PanelWindow {
     id: root
 
@@ -29,136 +34,207 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: ShellState.overviewOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    visible: ShellState.overviewOpen || backdrop.opacity > 0.01
+    visible: ShellState.overviewOpen || scrim.opacity > 0.01
 
-    // ── Live Hyprland Data ──────────────────────────────────────────────────
+    // ── Live Hyprland data ──────────────────────────────────────────────────
     readonly property var hyprMonitor: targetScreen ? Hyprland.monitorFor(targetScreen) : (Hyprland.focusedMonitor || null)
     readonly property var hlToplevels: Hyprland.toplevels.values
     readonly property var activeWsObj: hyprMonitor ? hyprMonitor.activeWorkspace : (Hyprland.focusedWorkspace || null)
-    readonly property int activeWsId:  activeWsObj ? activeWsObj.id : 1
+    readonly property int activeWsId: activeWsObj ? activeWsObj.id : 1
 
-    property int selectedWorkspaceId: activeWsId
+    // Monitor geometry in compositor pixels: the frame the mini layouts are drawn in.
+    readonly property var monitorBox: {
+        if (root.monitorGeometry) return root.monitorGeometry;
+        const o = hyprMonitor && hyprMonitor.lastIpcObject ? hyprMonitor.lastIpcObject : null;
+        const sc = o && o.scale ? o.scale : 1;
+        return {
+            x: o ? (o.x || 0) : 0,
+            y: o ? (o.y || 0) : 0,
+            w: o && o.width ? o.width / sc : (targetScreen ? targetScreen.width : 1920),
+            h: o && o.height ? o.height / sc : (targetScreen ? targetScreen.height : 1080)
+        };
+    }
 
-    // Synchronize selected workspace when overview opens
-    Connections {
-        target: ShellState
-        function onOverviewOpenChanged() {
-            if (ShellState.overviewOpen) {
-                root.selectedWorkspaceId = root.activeWsId;
-                root.draggedAddress = "";
-                root.hoveredDropWsId = -1;
+    // Window positions/sizes and the monitor frame, read from `hyprctl -j` once per opening
+    // (Quickshell's lastIpcObject can still be empty then). Keyed by address without "0x".
+    property var geometry: ({})
+    property var monitorGeometry: null
+    function addrKey(a) { return String(a || "").toLowerCase().replace(/^0x/, ""); }
+    Process {
+        id: geometryProc
+        command: ["sh", "-c", "hyprctl -j clients; echo '@@DELOWAY@@'; hyprctl -j monitors"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = this.text.split("@@DELOWAY@@");
+                try {
+                    const g = {};
+                    for (const c of JSON.parse(parts[0]))
+                        g[root.addrKey(c.address)] = { x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] };
+                    root.geometry = g;
+                    const name = root.targetScreen ? root.targetScreen.name : "";
+                    const mons = JSON.parse(parts[1] || "[]");
+                    const m = mons.find(mm => mm.name === name) || mons.find(mm => mm.focused) || mons[0];
+                    if (m) root.monitorGeometry = { x: m.x, y: m.y, w: m.width / (m.scale || 1), h: m.height / (m.scale || 1) };
+                } catch (e) {
+                    console.warn("[Overview] Cannot read window geometry: " + e);
+                }
             }
         }
     }
 
-    // ── Drag & Drop State ───────────────────────────────────────────────────
+    property int selectedWorkspaceId: activeWsId
+    property int selectedWindowIndex: -1      // keyboard selection in the window grid
+
+    onSelectedWorkspaceIdChanged: root.selectedWindowIndex = -1
+
+    // The overview is created on demand (LazyWindowLoader) — usually already open — so the
+    // opening work runs at creation too, not only on later open changes.
+    function prepareOpen() {
+        // Positions and sizes: refresh Hyprland's snapshot and read exact geometry once.
+        Hyprland.refreshToplevels();
+        Hyprland.refreshMonitors();
+        geometryProc.running = true;
+        root.selectedWorkspaceId = root.activeWsId;
+        const wins = root.toplevelsByWs[root.activeWsId] || [];
+        root.selectedWindowIndex = wins.findIndex(w => w.activated);
+        root.draggedAddress = "";
+        root.hoveredDropWsId = -1;
+        keyScope.forceActiveFocus();
+    }
+    Component.onCompleted: if (ShellState.overviewOpen) prepareOpen()
+    Connections {
+        target: ShellState
+        function onOverviewOpenChanged() {
+            if (ShellState.overviewOpen) root.prepareOpen();
+        }
+    }
+
+    // ── Drag & drop state ───────────────────────────────────────────────────
     property string draggedAddress: ""
     property string draggedTitle: ""
     property string draggedAppId: ""
     property int hoveredDropWsId: -1
 
-    // ── Workspaces Map ──────────────────────────────────────────────────────
+    // ── Workspaces ──────────────────────────────────────────────────────────
     readonly property int staticWsCount: ConfigManager.workspacesCount || 5
 
-    // Map: wsId (int) → list of toplevel items
+    // wsId → windows, each { appId, title, address, activated, wayland, raw, x, y, w, h }
     readonly property var toplevelsByWs: {
         const list = root.hlToplevels;
         const map = {};
         for (let i = 0; i < list.length; i++) {
             const hl = list[i];
             if (!hl) continue;
+            const ipc = hl.lastIpcObject || null;
 
             let wid = 1;
-            if (hl.workspace && hl.workspace.id !== undefined) {
-                wid = hl.workspace.id;
-            } else if (hl.lastIpcObject && hl.lastIpcObject.workspace && hl.lastIpcObject.workspace.id !== undefined) {
-                wid = hl.lastIpcObject.workspace.id;
-            }
+            if (hl.workspace && hl.workspace.id !== undefined) wid = hl.workspace.id;
+            else if (ipc && ipc.workspace && ipc.workspace.id !== undefined) wid = ipc.workspace.id;
             if (wid <= 0) continue;
 
             let appId = "";
-            if (hl.wayland && hl.wayland.appId) {
-                appId = hl.wayland.appId;
-            } else if (hl.lastIpcObject) {
-                appId = hl.lastIpcObject.class || hl.lastIpcObject.initialClass || "";
-            }
+            if (hl.wayland && hl.wayland.appId) appId = hl.wayland.appId;
+            else if (ipc) appId = ipc.class || ipc.initialClass || "";
+            const lower = appId.toLowerCase();
+            if (lower === "quickshell" || lower === "org.quickshell" || lower.indexOf("deloway") !== -1) continue;
 
-            // Wayland Toplevel handle for ScreencopyView live capture
-            let tl = hl.wayland || null;
-            if (!tl && typeof ToplevelManager !== "undefined" && ToplevelManager.toplevels) {
-                const tmList = ToplevelManager.toplevels.values;
-                for (let j = 0; j < tmList.length; j++) {
-                    const candidate = tmList[j];
-                    if (candidate && (candidate.appId === appId || candidate.title === hl.title)) {
-                        tl = candidate;
-                        break;
-                    }
-                }
-            }
-
-            let posX = 0;
-            let posY = 0;
-            if (hl.lastIpcObject && hl.lastIpcObject.at) {
-                posX = hl.lastIpcObject.at[0] || 0;
-                posY = hl.lastIpcObject.at[1] || 0;
-            } else if (hl.wayland && hl.wayland.geometry) {
-                posX = hl.wayland.geometry.x || 0;
-                posY = hl.wayland.geometry.y || 0;
-            }
-
+            const geo = root.geometry[root.addrKey(hl.address)];
+            const at = geo ? [geo.x, geo.y] : (ipc && ipc.at ? ipc.at : [0, 0]);
+            const size = geo ? [geo.w, geo.h] : (ipc && ipc.size ? ipc.size : [0, 0]);
             const item = {
                 appId: appId,
                 title: hl.title || "",
                 address: hl.address || "",
                 activated: hl.activated || false,
-                workspaceId: wid,
-                wayland: tl,
+                wayland: hl.wayland || null,
                 raw: hl,
-                x: posX,
-                y: posY
+                x: at[0] || 0,
+                y: at[1] || 0,
+                w: size[0] || 0,
+                h: size[1] || 0
             };
-
             if (!map[wid]) map[wid] = [];
             map[wid].push(item);
         }
-
-        // Sort windows in each workspace strictly by real physical screen coordinates
+        // Reading order of the real layout: rows top to bottom, then left to right.
         for (const k of Object.keys(map)) {
-            map[k].sort((a, b) => {
-                if (Math.abs(a.y - b.y) > 120) return a.y - b.y;
-                return a.x - b.x;
-            });
+            map[k].sort((a, b) => (Math.abs(a.y - b.y) > 120) ? a.y - b.y : a.x - b.x);
         }
         return map;
     }
 
-    // List of all workspaces to display (1..staticWsCount + any extra active workspaces)
     readonly property var displayWsIds: {
         const ids = [];
         for (let n = 1; n <= root.staticWsCount; n++) ids.push(n);
-
-        const map = root.toplevelsByWs;
-        for (const k of Object.keys(map)) {
+        for (const k of Object.keys(root.toplevelsByWs)) {
             const wid = parseInt(k);
-            if (wid > root.staticWsCount && !ids.includes(wid)) {
-                ids.push(wid);
-            }
+            if (wid > root.staticWsCount && ids.indexOf(wid) < 0) ids.push(wid);
         }
-        if (root.activeWsId > root.staticWsCount && !ids.includes(root.activeWsId)) {
-            ids.push(root.activeWsId);
-        }
+        if (root.activeWsId > root.staticWsCount && ids.indexOf(root.activeWsId) < 0) ids.push(root.activeWsId);
         ids.sort((a, b) => a - b);
         return ids;
     }
 
-    // Windows belonging to the currently selected workspace
     readonly property var currentWindows: root.toplevelsByWs[root.selectedWorkspaceId] || []
 
-    // ── Shortcuts ───────────────────────────────────────────────────────────
-    Shortcut {
-        sequence: "Escape"
-        enabled: ShellState.overviewOpen
-        onActivated: ShellState.closeOverview()
+    // ── Actions ─────────────────────────────────────────────────────────────
+    function stepWorkspace(delta) {
+        const ids = root.displayWsIds;
+        const idx = ids.indexOf(root.selectedWorkspaceId);
+        const next = Math.max(0, Math.min(ids.length - 1, idx + delta));
+        root.selectedWorkspaceId = ids[next];
+    }
+
+    function stepWindow(delta) {
+        const n = root.currentWindows.length;
+        if (n === 0) return;
+        root.selectedWindowIndex = root.selectedWindowIndex < 0
+            ? (delta > 0 ? 0 : n - 1)
+            : (root.selectedWindowIndex + delta + n) % n;
+    }
+
+    function focusWindow(address) {
+        if (!address) return;
+        Hyprland.dispatch("focuswindow address:" + address);
+        ShellState.closeOverview();
+    }
+
+    function goToWorkspace(wsId) {
+        Hyprland.dispatch("workspace " + wsId);
+        ShellState.closeOverview();
+    }
+
+    function activateSelection() {
+        const w = root.currentWindows[root.selectedWindowIndex];
+        if (w) root.focusWindow(w.address);
+        else root.goToWorkspace(root.selectedWorkspaceId);
+    }
+
+    function closeSelection() {
+        const w = root.currentWindows[root.selectedWindowIndex];
+        if (w && w.address) Hyprland.dispatch("closewindow address:" + w.address);
+    }
+
+    function resolveIcon(appId) {
+        if (!appId) return "application-x-executable";
+        const app = ApplicationManager.findApp(appId);
+        if (app && app.icon) return app.icon;
+        return appId;           // AppIcon looks it up in the icon theme and pixmaps itself
+    }
+
+    // Workspace card under a point of the overview (drag & drop), from the cards' own
+    // geometry instead of hard-coded strip positions.
+    function checkDropTarget(px, py) {
+        for (let i = 0; i < wsRepeater.count; i++) {
+            const card = wsRepeater.itemAt(i);
+            if (!card) continue;
+            const p = card.mapFromItem(contentContainer, px, py);
+            if (p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height) {
+                root.hoveredDropWsId = card.wsId;
+                return;
+            }
+        }
+        root.hoveredDropWsId = -1;
     }
 
     Shortcut {
@@ -166,46 +242,42 @@ PanelWindow {
         enabled: ShellState.overviewOpen
         onActivated: ShellState.toggleOverview()
     }
-
     Shortcut {
         sequence: "Super+O"
         enabled: ShellState.overviewOpen
         onActivated: ShellState.toggleOverview()
     }
 
-    Shortcut {
-        sequence: "Left"
-        enabled: ShellState.overviewOpen && root.draggedAddress === ""
-        onActivated: {
-            const ids = root.displayWsIds;
-            const idx = ids.indexOf(root.selectedWorkspaceId);
-            if (idx > 0) root.selectedWorkspaceId = ids[idx - 1];
-        }
-    }
-
-    Shortcut {
-        sequence: "Right"
-        enabled: ShellState.overviewOpen && root.draggedAddress === ""
-        onActivated: {
-            const ids = root.displayWsIds;
-            const idx = ids.indexOf(root.selectedWorkspaceId);
-            if (idx >= 0 && idx < ids.length - 1) root.selectedWorkspaceId = ids[idx + 1];
-        }
-    }
-
-    // ── Fullscreen Backdrop (Transparent - Zero Black Background) ───────────
-    Rectangle {
-        id: backdrop
+    // ── Keyboard ────────────────────────────────────────────────────────────
+    Item {
+        id: keyScope
         anchors.fill: parent
-        color: "transparent"
-        opacity: ShellState.overviewOpen ? 1.0 : 0.0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Theme.easingEnter
-            }
+        focus: ShellState.overviewOpen
+        Keys.onPressed: (event) => {
+            if (root.draggedAddress !== "") return;
+            const k = event.key;
+            if (k === Qt.Key_Escape) ShellState.closeOverview();
+            else if (k === Qt.Key_Left) root.stepWorkspace(-1);         // the strip is always LTR
+            else if (k === Qt.Key_Right) root.stepWorkspace(1);
+            else if (k === Qt.Key_Down || (k === Qt.Key_Tab && !(event.modifiers & Qt.ShiftModifier))) root.stepWindow(1);
+            else if (k === Qt.Key_Up || k === Qt.Key_Backtab) root.stepWindow(-1);
+            else if (k === Qt.Key_Return || k === Qt.Key_Enter) root.activateSelection();
+            else if (k === Qt.Key_Delete) root.closeSelection();
+            else if (k >= Qt.Key_1 && k <= Qt.Key_9 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+                const id = k - Qt.Key_0;
+                if (root.displayWsIds.indexOf(id) >= 0) root.selectedWorkspaceId = id;
+            } else return;
+            event.accepted = true;
         }
+    }
+
+    // ── Scrim: dims the desktop so cards and text read on any wallpaper ─────
+    Rectangle {
+        id: scrim
+        anchors.fill: parent
+        color: Qt.alpha(Theme.notchBackground, Theme.isDark ? 0.62 : 0.55)
+        opacity: ShellState.overviewOpen ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
 
         MouseArea {
             anchors.fill: parent
@@ -213,644 +285,478 @@ PanelWindow {
         }
     }
 
-    // ── Main Content Container ──────────────────────────────────────────────
+    // ── Content ─────────────────────────────────────────────────────────────
     Item {
         id: contentContainer
         anchors.fill: parent
         opacity: ShellState.overviewOpen ? 1.0 : 0.0
-        scale: ShellState.overviewOpen ? 1.0 : 0.96
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Theme.easingEnter
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: Theme.motionBase
-                easing.type: Theme.easingEnter
-            }
+        Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+        // Slide, not scale: scaling resampled every live preview and all text.
+        transform: Translate {
+            y: ShellState.overviewOpen ? 0 : -12
+            Behavior on y { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
         }
 
-        // Layout direction mirroring for RTL
         LayoutMirroring.enabled: I18n.isRTL
         LayoutMirroring.childrenInherit: true
 
-        ColumnLayout {
+        // Card aspect follows the monitor so the mini layouts are true to scale.
+        readonly property real monAspect: root.monitorBox.h > 0 ? root.monitorBox.w / root.monitorBox.h : 16 / 9
+        readonly property int stripTop: Theme.topBarReserved + 18
+        readonly property int wsCardW: Math.round(Math.min(240, Math.max(170, (width - 96 - (root.displayWsIds.length - 1) * 16) / Math.max(1, root.displayWsIds.length))))
+        readonly property int wsHeader: 34
+        readonly property int wsCardH: Math.round(wsHeader + (wsCardW - 16) / monAspect + 8)
+
+        // ═══ 1. Workspace strip ═══════════════════════════════════════════
+        Row {
+            id: wsStrip
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: 52
-            width: Math.min(parent.width - 64, 1500)
-            spacing: 20
+            y: contentContainer.stripTop
+            spacing: 16
+            LayoutMirroring.enabled: false          // workspace 1 on the left, like the Notch
 
-            // ═══════════════════════════════════════════════════════════════
-            //  1. TOP SECTION: WORKSPACE CAROUSEL STRIP
-            // ═══════════════════════════════════════════════════════════════
-            Row {
-                id: wsStrip
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 16
-                // Always LTR (Workspace 1 on the left, matching the center capsule)
-                LayoutMirroring.enabled: false
+            Repeater {
+                id: wsRepeater
+                model: root.displayWsIds
 
-                Repeater {
-                    model: root.displayWsIds
+                Rectangle {
+                    id: wsCard
+                    required property int modelData
+                    readonly property int wsId: modelData
+                    readonly property bool isSelected: root.selectedWorkspaceId === wsId
+                    readonly property bool isLiveActive: root.activeWsId === wsId
+                    readonly property bool isDropTarget: root.hoveredDropWsId === wsId
+                    readonly property var wsWindows: root.toplevelsByWs[wsId] || []
 
-                    Rectangle {
-                        id: wsCard
-                        readonly property int wsId: modelData
-                        readonly property bool isSelected: root.selectedWorkspaceId === wsId
-                        readonly property bool isLiveActive: root.activeWsId === wsId
-                        readonly property bool isDropTarget: root.hoveredDropWsId === wsId
-                        readonly property var wsWindows: root.toplevelsByWs[wsId] || []
+                    width: contentContainer.wsCardW
+                    height: contentContainer.wsCardH
+                    radius: Theme.radiusLarge
+                    color: wsMouse.containsMouse || isDropTarget ? Theme.overviewCardHover : Theme.overviewCard
+                    // Selection = selection outline (the functional accent on colour themes);
+                    // a drop target gets the same outline while a window hovers over it.
+                    border.color: (isSelected || isDropTarget) ? Theme.selectionOutline : Theme.overviewBorder
+                    border.width: (isSelected || isDropTarget) ? 2 : 1
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
-                        width: 220
-                        height: 126
-                        radius: Theme.radiusMedium
+                    // Header: number, live dot (the workspace you are on), app icons.
+                    RowLayout {
+                        id: wsHeaderRow
+                        x: 10
+                        y: 8
+                        width: parent.width - 20
+                        height: contentContainer.wsHeader - 12
+                        spacing: 8
+                        LayoutMirroring.enabled: I18n.isRTL
 
-                        // Adaptive Theme Card Styling (Glass translucent / OLED Dark / Crisp Light)
-                        color: wsCard.isDropTarget
-                            ? Theme.notchSurfaceActive
-                            : (wsCard.isSelected
-                                ? Theme.overviewCardActive
-                                : (wsMouse.containsMouse
-                                    ? Theme.overviewCardHover
-                                    : Theme.overviewCard))
-                        border.color: (wsCard.isSelected || wsCard.isDropTarget)
-                            ? Theme.colors.borderHighlight
-                            : (wsCard.isLiveActive
-                                ? Theme.notchTextSecondary
-                                : Theme.overviewBorder)
-                        border.width: (isSelected || isDropTarget) ? 2 : 1
+                        Rectangle {
+                            implicitWidth: 22
+                            implicitHeight: 22
+                            radius: 11
+                            color: wsCard.isLiveActive ? Theme.accentFunctional : Theme.notchSurfaceElevated
+                            Text {
+                                anchors.centerIn: parent
+                                text: I18n.number(wsCard.wsId)
+                                font.family: Theme.typography.fontFamily
+                                font.pixelSize: Theme.fontSize(12)
+                                font.weight: Font.DemiBold
+                                font.features: { "tnum": 1 }
+                                renderType: Theme.renderType
+                                color: wsCard.isLiveActive ? Theme.accentFunctionalText : Theme.notchText
+                            }
+                        }
 
-                        scale: isDropTarget ? 1.06 : (wsMouse.containsMouse ? 1.02 : 1.0)
-                        Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
-                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                        Text {
+                            Layout.fillWidth: true
+                            text: wsCard.wsWindows.length === 0 ? I18n.tr("overview_empty") : I18n.tr("overview_workspace")
+                            textFormat: Text.PlainText
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: wsCard.isSelected ? Font.DemiBold : Font.Normal
+                            renderType: Theme.renderType
+                            color: wsCard.isSelected ? Theme.notchText : Theme.notchTextSecondary
+                            elide: Text.ElideRight
+                        }
 
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: 10
-                            spacing: 6
-
-                            // Workspace Header (Badge & Title)
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-                                LayoutMirroring.enabled: false
-
-                                Rectangle {
-                                    width: 24
-                                    height: 24
-                                    radius: Theme.radiusSmall
-                                    color: wsCard.isSelected ? Theme.notchText : Theme.notchSurface
-                                    border.color: Theme.overviewBorder
-                                    border.width: 1
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: I18n.number(wsCard.wsId)
-                                        font.family: Theme.typography.fontFamily
-                                        font.pixelSize: Theme.fontSize(12)
-                                        font.weight: Font.DemiBold
-                                        renderType: Text.NativeRendering
-                                        color: wsCard.isSelected ? Theme.textOnAccent : Theme.notchText
-                                    }
-                                }
-
-                                Text {
-                                    text: I18n.tr("overview_workspace")
-                                    font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(12)
-                                    font.weight: wsCard.isSelected ? Font.DemiBold : Font.Normal
-                                    renderType: Text.NativeRendering
-                                    color: wsCard.isSelected ? Theme.notchText : Theme.notchTextSecondary
-                                    elide: Text.ElideRight
-                                }
-
-                                Item {
-                                    Layout.fillWidth: true
-                                }
-
-                                // Active Live Indicator Dot
-                                Rectangle {
-                                    visible: wsCard.isLiveActive
-                                    width: 6
-                                    height: 6
-                                    radius: 3
-                                    color: Theme.notchText
+                        // Up to three app icons of the workspace, at their real colours.
+                        Row {
+                            spacing: -4
+                            LayoutMirroring.enabled: false
+                            Repeater {
+                                model: wsCard.wsWindows.slice(0, 3)
+                                delegate: AppIcon {
+                                    required property var modelData
+                                    width: Theme.iconMd
+                                    height: Theme.iconMd
+                                    iconSize: Theme.iconMd
+                                    source: root.resolveIcon(modelData.appId)
                                 }
                             }
+                        }
+                    }
 
-                            // Miniature Workspace Canvas Preview (Mini Windows)
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
+                    // Mini layout: every window at its real position and size, scaled.
+                    Rectangle {
+                        id: well
+                        x: 8
+                        y: contentContainer.wsHeader
+                        width: parent.width - 16
+                        height: parent.height - contentContainer.wsHeader - 8
+                        radius: Theme.radiusMedium
+                        color: Theme.overviewWell
+                        border.color: Theme.overviewBorder
+                        border.width: 1
+                        clip: true
+
+                        readonly property real sx: width / Math.max(1, root.monitorBox.w)
+                        readonly property real sy: height / Math.max(1, root.monitorBox.h)
+
+                        Repeater {
+                            model: wsCard.wsWindows.slice(0, 8)
+                            delegate: Rectangle {
+                                id: mini
+                                required property var modelData
+                                readonly property bool known: modelData.w > 0 && modelData.h > 0
+                                // Windows without geometry yet (just opened) get a centred tile.
+                                x: known ? Math.round((modelData.x - root.monitorBox.x) * well.sx) : Math.round(well.width * 0.3)
+                                y: known ? Math.round((modelData.y - root.monitorBox.y) * well.sy) : Math.round(well.height * 0.25)
+                                width: known ? Math.max(14, Math.round(modelData.w * well.sx)) : Math.round(well.width * 0.4)
+                                height: known ? Math.max(10, Math.round(modelData.h * well.sy)) : Math.round(well.height * 0.5)
                                 radius: Theme.radiusSmall
-                                color: Theme.overviewWell
-                                border.color: Theme.overviewBorder
+                                color: Theme.notchSurfaceElevated
+                                border.color: modelData.activated ? Theme.notchBorderHighlight : Theme.notchBorder
                                 border.width: 1
                                 clip: true
 
-                                Row {
-                                    anchors.centerIn: parent
-                                    spacing: 6
-                                    LayoutMirroring.enabled: false
-
-                                    Repeater {
-                                        model: Math.min(wsCard.wsWindows.length, 4)
-
-                                        Rectangle {
-                                            id: miniWinBox
-                                            readonly property var miniWin: wsCard.wsWindows[index]
-                                            width: wsCard.wsWindows.length === 1 ? 84 : (wsCard.wsWindows.length === 2 ? 64 : 40)
-                                            height: wsCard.wsWindows.length === 1 ? 52 : (wsCard.wsWindows.length === 2 ? 44 : 32)
-                                            radius: Theme.radiusSmall
-                                            color: Theme.notchSurfaceElevated
-                                            border.color: Theme.notchBorderHighlight
-                                            border.width: 1
-                                            clip: true
-
-                                            // Fallback App Icon
-                                            SymbolicIcon {
-                                                anchors.centerIn: parent
-                                                source: miniWin ? root.resolveIcon(miniWin.appId) : "window-new-symbolic"
-                                                iconSize: wsCard.wsWindows.length === 1 ? 20 : 14
-                                                iconColor: Theme.notchText
-                                                visible: !miniScreencopy.hasContent
-                                            }
-
-                                            // Miniature Screencopy Live Capture
-                                            ScreencopyView {
-                                                id: miniScreencopy
-                                                anchors.fill: parent
-                                                anchors.margins: 1
-                                                captureSource: miniWin ? (miniWin.wayland || miniWin.raw) : null
-                                                live: ShellState.overviewOpen
-                                                paintCursor: false
-                                                visible: hasContent
-                                            }
-                                        }
-                                    }
+                                // One still frame per opening: live capture of every mini
+                                // window cost GPU for nothing (the big cards below are live).
+                                ScreencopyView {
+                                    id: miniCopy
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    captureSource: ShellState.overviewOpen ? (mini.modelData.wayland || mini.modelData.raw) : null
+                                    live: false
+                                    paintCursor: false
+                                    visible: hasContent
                                 }
-
-                                Text {
+                                AppIcon {
                                     anchors.centerIn: parent
-                                    visible: wsCard.wsWindows.length === 0
-                                    text: "—"
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSize(14)
-                                    color: Theme.notchTextSecondary
+                                    visible: !miniCopy.hasContent
+                                    width: Math.min(Theme.iconLg, parent.height - 4)
+                                    height: width
+                                    iconSize: width
+                                    source: root.resolveIcon(mini.modelData.appId)
                                 }
                             }
                         }
+                    }
 
-                        // Mouse interaction & Drop Zone handling
-                        MouseArea {
-                            id: wsMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: {
-                                root.selectedWorkspaceId = wsCard.wsId;
-                            }
-
-                            onDoubleClicked: {
-                                Hyprland.dispatch("workspace " + wsCard.wsId);
-                                ShellState.closeOverview();
-                            }
-                        }
+                    MouseArea {
+                        id: wsMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.selectedWorkspaceId = wsCard.wsId
+                        onDoubleClicked: root.goToWorkspace(wsCard.wsId)
                     }
                 }
             }
+        }
 
-            // ═══════════════════════════════════════════════════════════════
-            //  2. CENTER SECTION: WINDOW EXPOSÉ CANVAS
-            // ═══════════════════════════════════════════════════════════════
-            Item {
-                id: windowCanvas
-                Layout.fillWidth: true
-                implicitHeight: root.currentWindows.length === 0 ? emptyStateCol.implicitHeight + 40 : windowFlow.implicitHeight
-                Layout.alignment: Qt.AlignHCenter
+        // ═══ 2. Windows of the selected workspace ═════════════════════════
+        Item {
+            id: windowArea
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 48
+            anchors.rightMargin: 48
+            anchors.top: wsStrip.bottom
+            anchors.topMargin: 28
+            anchors.bottom: hintPill.top
+            anchors.bottomMargin: 24
 
-                // Empty State if no windows
-                ColumnLayout {
-                    id: emptyStateCol
-                    anchors.centerIn: parent
-                    visible: root.currentWindows.length === 0
-                    spacing: 16
+            readonly property int n: root.currentWindows.length
+            readonly property int cols: n <= 1 ? 1 : (n <= 4 ? 2 : (n <= 9 ? 3 : 4))
+            readonly property int rows: Math.max(1, Math.ceil(n / cols))
+            readonly property int gap: 20
+            readonly property int header: 40
+            // Biggest card that fits the area, previews at the monitor's aspect.
+            readonly property real cardW: {
+                const byW = (width - (cols - 1) * gap) / cols;
+                const byH = ((height - (rows - 1) * gap) / rows - header - 16) * contentContainer.monAspect + 16;
+                return Math.max(120, Math.min(720, byW, byH));
+            }
+            readonly property real cardH: (cardW - 16) / contentContainer.monAspect + header + 16
 
-                    Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        width: 64
-                        height: 64
-                        radius: 32
-                        color: Theme.overviewPanel
-                        border.color: Theme.overviewBorder
-                        border.width: 1
+            // Empty workspace
+            Column {
+                anchors.centerIn: parent
+                visible: windowArea.n === 0
+                spacing: 14
 
-                        SymbolicIcon {
-                            anchors.centerIn: parent
-                            source: "window-new-symbolic"
-                            iconSize: 28
-                            iconColor: Theme.notchTextSecondary
-                        }
-                    }
-
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: I18n.tr("overview_no_windows")
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize(15)
-                        color: Theme.notchTextSecondary
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 64
+                    height: 64
+                    radius: 32
+                    color: Theme.overviewPanel
+                    border.color: Theme.overviewBorder
+                    border.width: 1
+                    SymbolicIcon {
+                        anchors.centerIn: parent
+                        source: "window-new-symbolic"
+                        iconSize: Theme.iconLg
+                        iconColor: Theme.notchTextSecondary
                     }
                 }
-
-                // Grid of Windows
-                Flow {
-                    id: windowFlow
+                Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.top: parent.top
-                    anchors.topMargin: 8
-                    LayoutMirroring.enabled: false
-                    width: {
-                        const n = root.currentWindows.length;
-                        if (n <= 1) return 640;
-                        if (n === 2) return 560 * 2 + 24;
-                        return Math.min(parent.width - 64, Math.min(n, 3) * 420 + (Math.min(n, 3) - 1) * 20);
-                    }
-                    spacing: 20
-                    visible: root.currentWindows.length > 0
+                    text: I18n.tr("overview_no_windows")
+                    textFormat: Text.PlainText
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(15)
+                    renderType: Theme.renderType
+                    color: Theme.notchText
+                }
+            }
 
-                    Repeater {
-                        model: root.currentWindows
+            Grid {
+                id: windowGrid
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+                columns: windowArea.cols
+                spacing: windowArea.gap
+                LayoutMirroring.enabled: false      // same order as the real layout
 
-                        Rectangle {
-                            id: windowCard
-                            readonly property var winData: modelData
-                            readonly property bool isActivated: winData ? winData.activated : false
-                            readonly property string winAddress: winData ? winData.address : ""
-                            readonly property string winAppId: winData ? winData.appId : ""
-                            readonly property string winTitle: winData ? winData.title : ""
-                            readonly property var winWayland: winData ? winData.wayland : null
-                            readonly property bool isBeingDragged: root.draggedAddress === winAddress
+                Repeater {
+                    model: root.currentWindows
 
-                            // Responsive sizing based on window count
-                            width: root.currentWindows.length === 1 ? 640 : (root.currentWindows.length === 2 ? 560 : (root.currentWindows.length <= 4 ? 420 : 360))
-                            height: root.currentWindows.length === 1 ? 420 : (root.currentWindows.length === 2 ? 360 : (root.currentWindows.length <= 4 ? 280 : 240))
-                            radius: Theme.radiusLarge
+                    Rectangle {
+                        id: windowCard
+                        required property var modelData
+                        required property int index
+                        readonly property bool isKeySelected: root.selectedWindowIndex === index
+                        readonly property bool isBeingDragged: root.draggedAddress === modelData.address
+                        readonly property bool lit: cardMouse.containsMouse || isKeySelected
 
-                            color: Theme.overviewCard
-                            border.color: (cardMouse.containsMouse || isActivated)
-                                ? Theme.colors.borderHighlight
-                                : Theme.overviewBorder
-                            border.width: (cardMouse.containsMouse || isActivated) ? 2 : 1
+                        width: Math.round(windowArea.cardW)
+                        height: Math.round(windowArea.cardH)
+                        radius: Theme.radiusLarge
+                        color: Theme.overviewCard
+                        border.color: lit ? Theme.selectionOutline : (modelData.activated ? Theme.notchBorderHighlight : Theme.overviewBorder)
+                        border.width: lit ? 2 : 1
+                        opacity: isBeingDragged ? 0.35 : 1.0
+                        Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
+                        Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
 
-                            opacity: isBeingDragged ? 0.35 : 1.0
-                            scale: cardMouse.containsMouse && !isBeingDragged ? 1.02 : 1.0
+                        // Header: real app icon, title, close.
+                        RowLayout {
+                            x: 12
+                            y: 8
+                            width: parent.width - 24
+                            height: windowArea.header - 12
+                            spacing: 10
+                            LayoutMirroring.enabled: I18n.isRTL
 
-                            Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
-                            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
-                            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.margins: 14
-                                spacing: 10
-
-                                // ── Window Header Bar ──
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 10
-
-                                    // App Icon
-                                    Rectangle {
-                                        width: 28
-                                        height: 28
-                                        radius: Theme.radiusSmall
-                                        color: Theme.notchSurface
-                                        border.color: Theme.overviewBorder
-                                        border.width: 1
-
-                                        SymbolicIcon {
-                                            anchors.centerIn: parent
-                                            source: root.resolveIcon(windowCard.winAppId)
-                                            iconSize: 16
-                                            iconColor: Theme.notchText
-                                        }
-                                    }
-
-                                    // Window Title
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: windowCard.winTitle || windowCard.winAppId || "Window"
-                                        font.family: Theme.typography.fontFamily
-                                        font.pixelSize: Theme.fontSize(13.5)
-                                        font.weight: Font.DemiBold
-                                        renderType: Text.NativeRendering
-                                        color: Theme.notchText
-                                        elide: Text.ElideRight
-                                    }
-
-                                    // Close Button (Destructive Semantic Action)
-                                    Rectangle {
-                                        id: closeBtn
-                                        width: 26
-                                        height: 26
-                                        radius: 13
-                                        color: closeMouse.containsMouse ? Theme.colors.urgent : Theme.notchSurface
-                                        border.color: closeMouse.containsMouse ? Theme.colors.urgent : Theme.overviewBorder
-                                        border.width: 1
-
-                                        Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "✕"
-                                            font.family: Theme.typography.fontFamily
-                                            font.pixelSize: Theme.fontSize(12)
-                                            font.weight: Font.DemiBold
-                                            renderType: Text.NativeRendering
-                                            color: closeMouse.containsMouse ? Theme.textOnDanger : Theme.notchText
-                                        }
-
-                                        MouseArea {
-                                            id: closeMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                if (windowCard.winAddress) {
-                                                    Hyprland.dispatch("closewindow address:" + windowCard.winAddress);
-                                                }
-                                            }
-                                        }
-                                    }
+                            AppIcon {
+                                implicitWidth: Theme.iconLg
+                                implicitHeight: Theme.iconLg
+                                iconSize: Theme.iconLg
+                                source: root.resolveIcon(windowCard.modelData.appId)
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: windowCard.modelData.title || windowCard.modelData.appId || ""
+                                textFormat: Text.PlainText
+                                font.family: Theme.typography.fontFamily
+                                font.pixelSize: Theme.fontSize(13)
+                                font.weight: Font.DemiBold
+                                renderType: Theme.renderType
+                                color: Theme.notchText
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                implicitWidth: 26
+                                implicitHeight: 26
+                                radius: 13
+                                visible: windowCard.lit || closeMouse.containsMouse
+                                color: closeMouse.containsMouse ? Theme.danger : Theme.notchSurfaceElevated
+                                Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                                SymbolicIcon {
+                                    anchors.centerIn: parent
+                                    source: "window-close-symbolic"
+                                    iconSize: Theme.iconSm
+                                    iconColor: closeMouse.containsMouse ? Theme.textOnDanger : Theme.notchText
                                 }
-
-                                // ── Window Body Mockup / Live Preview ──
-                                Rectangle {
-                                    id: previewBox
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    radius: Theme.radiusMedium
-                                    color: cardMouse.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
-                                    border.color: Theme.overviewBorder
-                                    border.width: 1
-                                    clip: true
-
-                                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-
-                                    // Fallback UI when screencopy has no content yet
-                                    ColumnLayout {
-                                        anchors.centerIn: parent
-                                        spacing: 12
-                                        visible: !screencopy.hasContent
-
-                                        Rectangle {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            width: 52
-                                            height: 52
-                                            radius: Theme.radiusMedium
-                                            color: Theme.overviewThumbBase
-                                            border.color: Theme.colors.borderHighlight
-                                            border.width: 1
-
-                                            SymbolicIcon {
-                                                anchors.centerIn: parent
-                                                source: root.resolveIcon(windowCard.winAppId)
-                                                iconSize: 28
-                                                iconColor: Theme.notchText
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.alignment: Qt.AlignHCenter
-                                            text: windowCard.winAppId
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSize(12)
-                                            color: Theme.notchTextSecondary
-                                        }
-                                    }
-
-                                    // Live Application Window Content Screencopy
-                                    ScreencopyView {
-                                        id: screencopy
-                                        anchors.centerIn: parent
-                                        width: {
-                                            if (!hasContent || sourceSize.width <= 0 || sourceSize.height <= 0) return parent.width;
-                                            const aspect = sourceSize.width / sourceSize.height;
-                                            const containerAspect = parent.width / Math.max(1, parent.height);
-                                            return (aspect > containerAspect) ? parent.width : Math.min(parent.width, parent.height * aspect);
-                                        }
-                                        height: {
-                                            if (!hasContent || sourceSize.width <= 0 || sourceSize.height <= 0) return parent.height;
-                                            const aspect = sourceSize.width / sourceSize.height;
-                                            const containerAspect = parent.width / Math.max(1, parent.height);
-                                            return (aspect > containerAspect) ? Math.min(parent.height, parent.width / aspect) : parent.height;
-                                        }
-                                        captureSource: windowCard.winWayland || (windowCard.winData ? windowCard.winData.raw : null)
-                                        live: ShellState.overviewOpen
-                                        paintCursor: false
-                                        visible: hasContent
-                                    }
+                                MouseArea {
+                                    id: closeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (windowCard.modelData.address) Hyprland.dispatch("closewindow address:" + windowCard.modelData.address)
                                 }
                             }
+                        }
 
-                            // Card Interaction & Drag To Workspace
-                            MouseArea {
-                                id: cardMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: root.draggedAddress !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                        // Live preview, letterboxed at the window's own aspect.
+                        Rectangle {
+                            id: previewBox
+                            x: 8
+                            y: windowArea.header
+                            width: parent.width - 16
+                            height: parent.height - windowArea.header - 8
+                            radius: Theme.radiusMedium
+                            color: Theme.overviewWell
+                            clip: true
 
-                                property real startX: 0
-                                property real startY: 0
-                                property bool isDragging: false
+                            ScreencopyView {
+                                id: screencopy
+                                anchors.centerIn: parent
+                                readonly property real aspect: (sourceSize.width > 0 && sourceSize.height > 0) ? sourceSize.width / sourceSize.height : previewBox.width / Math.max(1, previewBox.height)
+                                width: Math.round(Math.min(previewBox.width, previewBox.height * aspect))
+                                height: Math.round(Math.min(previewBox.height, previewBox.width / aspect))
+                                captureSource: ShellState.overviewOpen ? (windowCard.modelData.wayland || windowCard.modelData.raw) : null
+                                live: ShellState.overviewOpen
+                                paintCursor: false
+                                visible: hasContent
+                            }
+                            AppIcon {
+                                anchors.centerIn: parent
+                                visible: !screencopy.hasContent
+                                width: 48
+                                height: 48
+                                iconSize: 48
+                                source: root.resolveIcon(windowCard.modelData.appId)
+                            }
+                        }
 
-                                onPressed: (mouse) => {
-                                    startX = mouse.x;
-                                    startY = mouse.y;
-                                    isDragging = false;
+                        // Click focuses; drag onto a workspace card moves the window there.
+                        MouseArea {
+                            id: cardMouse
+                            anchors.fill: parent
+                            z: -1
+                            hoverEnabled: true
+                            cursorShape: root.draggedAddress !== "" ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                            property real startX: 0
+                            property real startY: 0
+                            property bool isDragging: false
+
+                            onEntered: root.selectedWindowIndex = windowCard.index
+                            onPressed: (mouse) => { startX = mouse.x; startY = mouse.y; isDragging = false; }
+                            onPositionChanged: (mouse) => {
+                                if (!pressed) return;
+                                if (!isDragging && (Math.abs(mouse.x - startX) > 10 || Math.abs(mouse.y - startY) > 10)) {
+                                    isDragging = true;
+                                    root.draggedAddress = windowCard.modelData.address;
+                                    root.draggedTitle = windowCard.modelData.title;
+                                    root.draggedAppId = windowCard.modelData.appId;
                                 }
-
-                                onPositionChanged: (mouse) => {
-                                    if (!pressed) return;
-                                    const dx = mouse.x - startX;
-                                    const dy = mouse.y - startY;
-                                    if (!isDragging && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-                                        isDragging = true;
-                                        root.draggedAddress = windowCard.winAddress;
-                                        root.draggedTitle = windowCard.winTitle;
-                                        root.draggedAppId = windowCard.winAppId;
-                                    }
-
-                                    if (isDragging) {
-                                        // Update drag ghost coordinates
-                                        const globalPt = mapToItem(root.contentItem, mouse.x, mouse.y);
-                                        dragGhost.x = globalPt.x - dragGhost.width / 2;
-                                        dragGhost.y = globalPt.y - dragGhost.height / 2;
-
-                                        // Check if hovering over any workspace card
-                                        root.checkDropTarget(globalPt.x, globalPt.y);
-                                    }
+                                if (isDragging) {
+                                    const p = mapToItem(contentContainer, mouse.x, mouse.y);
+                                    dragGhost.x = p.x - dragGhost.width / 2;
+                                    dragGhost.y = p.y - dragGhost.height / 2;
+                                    root.checkDropTarget(p.x, p.y);
                                 }
-
-                                onReleased: {
-                                    if (isDragging) {
-                                        if (root.hoveredDropWsId > 0 && root.hoveredDropWsId !== root.selectedWorkspaceId) {
-                                            Hyprland.dispatch("movetoworkspacesilent " + root.hoveredDropWsId + ",address:" + windowCard.winAddress);
-                                        }
-                                        root.draggedAddress = "";
-                                        root.hoveredDropWsId = -1;
-                                        isDragging = false;
-                                    } else {
-                                        // Normal click: focus window and close overview
-                                        if (windowCard.winAddress) {
-                                            Hyprland.dispatch("focuswindow address:" + windowCard.winAddress);
-                                            ShellState.closeOverview();
-                                        }
-                                    }
-                                }
-
-                                onCanceled: {
+                            }
+                            onReleased: {
+                                if (isDragging) {
+                                    if (root.hoveredDropWsId > 0 && root.hoveredDropWsId !== root.selectedWorkspaceId)
+                                        Hyprland.dispatch("movetoworkspacesilent " + root.hoveredDropWsId + ",address:" + windowCard.modelData.address);
                                     root.draggedAddress = "";
                                     root.hoveredDropWsId = -1;
                                     isDragging = false;
+                                } else {
+                                    root.focusWindow(windowCard.modelData.address);
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            // ═══════════════════════════════════════════════════════════════
-            //  3. BOTTOM SECTION: NAVIGATION HINTS CAPSULE
-            // ═══════════════════════════════════════════════════════════════
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: hintRow.implicitWidth + 32
-                implicitHeight: 40
-                radius: 20
-                color: Theme.overviewPanel
-                border.color: Theme.overviewBorder
-                border.width: 1
-
-                RowLayout {
-                    id: hintRow
-                    anchors.centerIn: parent
-                    spacing: 12
-
-                    SymbolicIcon {
-                        source: "help-about-symbolic"
-                        iconSize: 14
-                        iconColor: Theme.notchTextSecondary
-                    }
-
-                    Text {
-                        text: I18n.tr("overview_hint")
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize(12)
-                        color: Theme.notchTextSecondary
-                    }
-
-                    Rectangle {
-                        width: 32
-                        height: 20
-                        radius: 4
-                        color: Theme.notchSurface
-                        border.color: Theme.overviewBorder
-                        border.width: 1
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "ESC"
-                            font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(12)
-                            font.weight: Font.DemiBold
-                            renderType: Text.NativeRendering
-                            color: Theme.notchText
+                            onCanceled: {
+                                root.draggedAddress = "";
+                                root.hoveredDropWsId = -1;
+                                isDragging = false;
+                            }
                         }
                     }
                 }
             }
         }
 
-        // ═══════════════════════════════════════════════════════════════
-        //  4. FLOATING DRAG GHOST (While dragging window card)
-        // ═══════════════════════════════════════════════════════════════
+        // ═══ 3. Hint ══════════════════════════════════════════════════════
+        Rectangle {
+            id: hintPill
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: Math.max(28, Theme.dockClearance)
+            implicitWidth: hintRow.implicitWidth + 32
+            implicitHeight: 36
+            radius: 18
+            color: Theme.overviewPanel
+            border.color: Theme.overviewBorder
+            border.width: 1
+
+            RowLayout {
+                id: hintRow
+                anchors.centerIn: parent
+                spacing: 10
+                Text {
+                    text: I18n.tr("overview_hint")
+                    textFormat: Text.PlainText
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Theme.renderType
+                    color: Theme.notchTextSecondary
+                }
+                Rectangle {
+                    implicitWidth: escText.implicitWidth + 12
+                    implicitHeight: 20
+                    radius: 5
+                    color: Theme.notchSurfaceElevated
+                    Text {
+                        id: escText
+                        anchors.centerIn: parent
+                        text: "Esc"
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(12)
+                        font.weight: Font.DemiBold
+                        renderType: Theme.renderType
+                        color: Theme.notchText
+                    }
+                }
+            }
+        }
+
+        // ═══ 4. Drag ghost ════════════════════════════════════════════════
         Rectangle {
             id: dragGhost
             visible: root.draggedAddress !== ""
-            width: 220
-            height: 120
-            radius: Theme.radiusMedium
+            width: 200
+            height: 64
+            radius: Theme.radiusLarge
             color: Theme.overviewHint
-            border.color: Theme.colors.borderHighlight
+            border.color: Theme.selectionOutline
             border.width: 2
             z: 999
-            opacity: 0.9
 
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 8
-
-                SymbolicIcon {
-                    Layout.alignment: Qt.AlignHCenter
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 10
+                AppIcon {
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    iconSize: 32
                     source: root.resolveIcon(root.draggedAppId)
-                    iconSize: 28
-                    iconColor: Theme.notchText
                 }
-
                 Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.maximumWidth: 190
+                    Layout.fillWidth: true
                     text: root.draggedTitle || root.draggedAppId
-                    font.family: Theme.fontFamily
+                    textFormat: Text.PlainText
+                    font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(12)
+                    renderType: Theme.renderType
                     color: Theme.notchText
                     elide: Text.ElideRight
                 }
             }
         }
-    }
-
-    // ── Helper Methods ──────────────────────────────────────────────────────
-    function resolveIcon(appId) {
-        if (!appId) return "application-x-executable-symbolic";
-        const app = ApplicationManager.findApp(appId);
-        if (app && app.icon) return app.icon;
-        return IconResolver.resolve(appId) || "application-x-executable-symbolic";
-    }
-
-    // Hit-testing global point against workspace cards in the carousel strip
-    function checkDropTarget(globalX, globalY) {
-        // Strip is in top area (y between ~40 and ~190)
-        if (globalY < 40 || globalY > 190) {
-            root.hoveredDropWsId = -1;
-            return;
-        }
-
-        // Check horizontal position relative to workspace cards
-        const ids = root.displayWsIds;
-        const cardW = 220;
-        const cardSpacing = 16;
-        const totalW = ids.length * cardW + (ids.length - 1) * cardSpacing;
-        const startX = (root.width - totalW) / 2;
-
-        if (globalX >= startX && globalX <= startX + totalW) {
-            const relX = globalX - startX;
-            const index = Math.floor(relX / (cardW + cardSpacing));
-            if (index >= 0 && index < ids.length) {
-                const offsetInSlot = relX - index * (cardW + cardSpacing);
-                if (offsetInSlot <= cardW) {
-                    root.hoveredDropWsId = ids[index];
-                    return;
-                }
-            }
-        }
-        root.hoveredDropWsId = -1;
     }
 }
