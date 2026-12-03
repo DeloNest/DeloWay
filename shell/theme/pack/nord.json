@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "id": "nord",
+  "group": "pack",
+  "family": "nord",
+  "name": {
+    "ar": "نورد",
+    "en": "Nord"
+  },
+  "isDark": true,
+  "source": {
+    "url": "https://github.com/nordtheme/nord/blob/develop/src/nord.css",
+    "commit": "1cef71605416",
+    "retrieved": "2026-12-03",
+    "license": "MIT",
+    "notes": "Terminal colours from https://github.com/nordtheme/alacritty src/nord.yaml (MIT). Accent: nord8."
+  },
+  "surface": {
+    "base": "#2e3440",
+    "alt": "#2e3440",
+    "layer1": "#3b4252",
+    "layer2": "#434c5e",
+    "hover": "#3b4252",
+    "active": "#434c5e"
+  },
+  "border": {
+    "subtle": "#3b4252",
+    "normal": "#434c5e",
+    "strong": "#4c566a"
+  },
+  "text": {
+    "primary": "#eceff4",
+    "secondary": "#d8dee9",
+    "tertiary": "#d8dee9"
+  },
+  "accent": {
+    "color": "#88c0d0",
+    "on": "#2e3440"
+  },
+  "semantic": {
+    "danger": "#bf616a",
+    "warning": "#ebcb8b",
+    "success": "#a3be8c"
+  },
+  "ansi": [
+    "#3b4252",
+    "#bf616a",
+    "#a3be8c",
+    "#ebcb8b",
+    "#81a1c1",
+    "#b48ead",
+    "#88c0d0",
+    "#e5e9f0",
+    "#4c566a",
+    "#bf616a",
+    "#a3be8c",
+    "#ebcb8b",
+    "#81a1c1",
+    "#b48ead",
+    "#8fbcbb",
+    "#eceff4"
+  ],
+  "overrides": {
+    "terminal": {
+      "foreground": "#d8dee9",
+      "selection_background": "#4c566a",
+      "selection_foreground": "#d8dee9",
+      "cursor": "#d8dee9"
+    },
+    "window": {
+      "inactiveBorder": "#4c566a"
+    }
+  }
+}
