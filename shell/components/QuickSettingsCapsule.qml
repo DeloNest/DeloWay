@@ -386,204 +386,27 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // Visual Hierarchy (Capsule Container + Ears + Body + Input Mask)
     // ─────────────────────────────────────────────────────────────────────────
-    Item {
+    // The shared capsule frame (NotchFrame): ears, corners, outline and shadow all follow
+    // expandProgress, exactly as on the Notch and the Time capsule.
+    NotchFrame {
         id: capsuleContainer
 
-        // Body edge facing the Notch stays at notchSlotOffset; the ear (earRadius wide) grows
-        // toward the Notch as this capsule expands. Fixed side, the same in every language:
-        // right of the Notch unless Settings → Top Bar swaps the capsules.
-        x: ConfigManager.clockOnRight ? Math.round(root.width / 2 - root.notchSlotOffset - root.currentWidth - root.earRadius * root.expandProgress) : Math.round(root.width / 2 + root.notchSlotOffset - root.earRadius * root.expandProgress)
+        // Body edge facing the Notch stays at notchSlotOffset; the ear grows toward the
+        // Notch as this capsule expands. Fixed side, the same in every language: right of
+        // the Notch unless Settings → Top Bar swaps the capsules.
+        x: ConfigManager.clockOnRight ? Math.round(root.width / 2 - root.notchSlotOffset - width + root.earRadius * root.expandProgress) : Math.round(root.width / 2 + root.notchSlotOffset - root.earRadius * root.expandProgress)
         y: root.currentY
-        width: Math.round(root.currentWidth + root.earRadius * 2 * root.expandProgress)
-        height: Math.round(root.currentHeight + 8 * root.expandProgress)
+        width: implicitWidth
+        height: implicitHeight
+        isExpanded: root.isExpanded
+        progress: root.expandProgress
+        compactHeight: root.compactHeight
+        currentWidth: root.currentWidth
+        currentHeight: root.currentHeight
+        earRadius: root.earRadius
+        bottomRadius: root.bottomRadius
+        clipContent: true
 
-        // Soft ambient drop shadow
-        Rectangle {
-            anchors.fill: capsuleBody
-            anchors.topMargin: 6
-            anchors.bottomMargin: -6
-            anchors.leftMargin: -2
-            anchors.rightMargin: -2
-            radius: capsuleBody.bottomLeftRadius + 2
-            color: Theme.notchShadow // theme-aware (was a fixed 40% black)
-            opacity: root.expandProgress
-            visible: opacity > 0.01 && Theme.enableShadows
-            z: 0
-        }
-
-        // Left Ceiling Ear
-        Shape {
-            anchors.top: capsuleBody.top
-            anchors.right: capsuleBody.left
-            width: root.earRadius
-            height: root.earRadius
-            opacity: Math.max(0, (root.expandProgress - 0.3) / 0.7)
-            visible: opacity > 0.01
-            z: 1
-
-            ShapePath {
-                fillColor: capsuleBody.color
-                strokeColor: "transparent"
-                startX: 0
-                startY: 0
-
-                PathLine {
-                    x: root.earRadius
-                    y: 0
-                }
-
-                PathLine {
-                    x: root.earRadius
-                    y: root.earRadius
-                }
-
-                PathArc {
-                    x: 0
-                    y: 0
-                    radiusX: root.earRadius
-                    radiusY: root.earRadius
-                    direction: PathArc.Counterclockwise
-                }
-
-            }
-
-        }
-
-        // Right Ceiling Ear
-        Shape {
-            anchors.top: capsuleBody.top
-            anchors.left: capsuleBody.right
-            width: root.earRadius
-            height: root.earRadius
-            opacity: Math.max(0, (root.expandProgress - 0.3) / 0.7)
-            visible: opacity > 0.01
-            z: 1
-
-            ShapePath {
-                fillColor: capsuleBody.color
-                strokeColor: "transparent"
-                startX: 0
-                startY: 0
-
-                PathLine {
-                    x: root.earRadius
-                    y: 0
-                }
-
-                PathArc {
-                    x: 0
-                    y: root.earRadius
-                    radiusX: root.earRadius
-                    radiusY: root.earRadius
-                    direction: PathArc.Counterclockwise
-                }
-
-                PathLine {
-                    x: 0
-                    y: 0
-                }
-
-            }
-
-        }
-
-        // ──────────────────────────────────────────────────────────────────────
-        // CAPSULE OUTLINE (attached state)
-        // One continuous stroke: left ear arc → left side → bottom → right side → right ear
-        // arc. Never along the screen edge, and no seam where the ears meet the body — a
-        // plain rectangle border drew both, which read as black lines/corners.
-        // ──────────────────────────────────────────────────────────────────────
-        Shape {
-            id: attachedOutline
-
-            readonly property real er: root.earRadius
-            readonly property real bx: capsuleBody.x
-            readonly property real bw: capsuleBody.width
-            readonly property real bh: capsuleBody.height
-            readonly property real br: capsuleBody.bottomLeftRadius
-
-            visible: opacity > 0.01
-            opacity: Math.max(0, (root.expandProgress - 0.5) * 2)
-            z: 3
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                strokeColor: capsuleBody.border.color
-                strokeWidth: 1
-                fillColor: "transparent"
-                joinStyle: ShapePath.RoundJoin
-                startX: attachedOutline.bx - attachedOutline.er
-                startY: 0.5
-
-                PathArc {
-                    x: attachedOutline.bx + 0.5
-                    y: attachedOutline.er
-                    radiusX: attachedOutline.er
-                    radiusY: attachedOutline.er
-                    direction: PathArc.Clockwise
-                }
-
-                PathLine {
-                    x: attachedOutline.bx + 0.5
-                    y: attachedOutline.bh - attachedOutline.br
-                }
-
-                PathArc {
-                    x: attachedOutline.bx + attachedOutline.br
-                    y: attachedOutline.bh - 0.5
-                    radiusX: attachedOutline.br
-                    radiusY: attachedOutline.br
-                    direction: PathArc.Counterclockwise
-                }
-
-                PathLine {
-                    x: attachedOutline.bx + attachedOutline.bw - attachedOutline.br
-                    y: attachedOutline.bh - 0.5
-                }
-
-                PathArc {
-                    x: attachedOutline.bx + attachedOutline.bw - 0.5
-                    y: attachedOutline.bh - attachedOutline.br
-                    radiusX: attachedOutline.br
-                    radiusY: attachedOutline.br
-                    direction: PathArc.Counterclockwise
-                }
-
-                PathLine {
-                    x: attachedOutline.bx + attachedOutline.bw - 0.5
-                    y: attachedOutline.er
-                }
-
-                PathArc {
-                    x: attachedOutline.bx + attachedOutline.bw + attachedOutline.er
-                    y: 0.5
-                    radiusX: attachedOutline.er
-                    radiusY: attachedOutline.er
-                    direction: PathArc.Clockwise
-                }
-
-            }
-
-        }
-
-        // Main Capsule Body (Retina/OLED deep surface)
-        Rectangle {
-            id: capsuleBody
-
-            x: Math.round(root.earRadius * root.expandProgress)
-            y: 0
-            width: root.currentWidth
-            height: root.currentHeight
-            color: Theme.capsuleFill
-            border.color: Theme.capsuleBorder
-            border.width: root.expandProgress < 0.5 ? 1 : 0
-            clip: true
-            z: 2
-            readonly property real compactRadius: Math.round(root.compactHeight / 2)
-            topLeftRadius: Math.round(compactRadius * (1 - root.expandProgress))
-            topRightRadius: Math.round(compactRadius * (1 - root.expandProgress))
-            bottomLeftRadius: Math.round(compactRadius + (root.bottomRadius - compactRadius) * root.expandProgress)
-            bottomRightRadius: Math.round(compactRadius + (root.bottomRadius - compactRadius) * root.expandProgress)
 
             // ── Stage 1: Compact View (Fades out quickly on expansion) ──
             Item {
@@ -890,12 +713,15 @@ Item {
             Item {
                 id: expandedContent
 
-                anchors.fill: parent
-                anchors.leftMargin: Theme.qsPadding
-                anchors.rightMargin: Theme.qsPadding
+                // Laid out once at the open size and revealed by the growing frame (the body
+                // clips it): filling the animating frame re-laid it out every frame, so the
+                // tabs and the clock overlapped mid-animation and it cost CPU.
+                anchors.top: parent.top
                 anchors.topMargin: root.contentTopMargin
-                anchors.bottomMargin: root.contentBottomMargin
-                opacity: Math.max(0, (root.expandProgress - 0.2) / 0.8)
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: root.expandedWidth - Theme.qsPadding * 2
+                height: root.expandedHeight - root.contentTopMargin - root.contentBottomMargin
+                opacity: Math.max(0, (root.expandProgress - 0.35) / 0.65)
                 visible: opacity > 0.01
 
                 MouseArea {
@@ -1039,26 +865,7 @@ Item {
 
             }
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.motionThemeFade
-                    easing.type: Theme.easingTheme
-                }
-
             }
-
-            Behavior on border.color {
-                ColorAnimation {
-                    duration: Theme.motionThemeFade
-                    easing.type: Theme.easingTheme
-                }
-
-            }
-            // Full border only while (mostly) floating; attached state uses attachedOutline.
-
-        }
-
-    }
 
     Behavior on pageHeight {
         enabled: root.isExpanded

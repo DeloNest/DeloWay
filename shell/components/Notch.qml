@@ -126,6 +126,8 @@ Item {
         width: implicitWidth
         height: implicitHeight
         isExpanded: root.isExpanded
+        progress: root.expandProgress
+        compactHeight: root.compactHeight
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
@@ -135,11 +137,15 @@ Item {
         // ──────────────────────────────────────────────────────────────────
         // COMPACT MODE — Click to expand
         // ──────────────────────────────────────────────────────────────────
+            // Fades on the frame's own progress: gone in the first third of opening,
+            // back in the last third of closing — never a blank frame, never clipped content.
             Item {
-                anchors.fill: parent
-                visible: !root.isExpanded
-                opacity: root.isExpanded ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: root.compactHeight
+                opacity: Math.max(0, 1 - root.expandProgress * 3)
+                visible: opacity > 0.01
 
                 MouseArea {
                     anchors.fill: parent
@@ -206,11 +212,17 @@ Item {
             // ──────────────────────────────────────────────────────────────────
             // EXPANDED MODE — Full 2-tier macOS NotchNook card
             // ──────────────────────────────────────────────────────────────────
+            // Laid out once at the open size and revealed by the growing frame (the body
+            // clips it): filling the animating frame re-laid it out every frame, so the
+            // tabs and the clock overlapped mid-animation and it cost CPU.
             Item {
-                anchors.fill: parent
-                visible: root.isExpanded
-                opacity: root.isExpanded ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: root.expandedWidth
+                height: root.expandedHeight
+                opacity: Math.max(0, (root.expandProgress - 0.35) / 0.65)
+                visible: opacity > 0.01
+                enabled: root.isExpanded
 
                 ColumnLayout {
                     anchors.fill: parent

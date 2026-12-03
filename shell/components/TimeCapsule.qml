@@ -245,6 +245,8 @@ Item {
                                       : Math.round(root.width / 2 - root.notchSlotOffset - width)
         y: root.currentY
         isExpanded: root.isExpanded
+        progress: root.expandProgress
+        compactHeight: root.compactHeight
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
@@ -253,11 +255,13 @@ Item {
         // ═══════════════════════════════════════════════════════════════════
         // COMPACT VIEW: Time & Date side-by-side (Zero hover effects)
         // ═══════════════════════════════════════════════════════════════════
-        Rectangle {
-            anchors.fill: parent
-            radius: root.bottomRadius
-            color: "transparent"
-            visible: !root.isExpanded
+        Item {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: root.compactHeight
+            opacity: Math.max(0, 1 - root.expandProgress * 3)
+            visible: opacity > 0.01
 
             RowLayout {
                 id: compactContentRow
@@ -383,12 +387,17 @@ Item {
         // ═══════════════════════════════════════════════════════════════════
         ColumnLayout {
             id: expandedCol
-            anchors.fill: parent
-            anchors.margins: root.dashPad
+            // Laid out once at the open size and revealed by the growing frame (the body
+            // clips it): filling the animating frame re-laid it out every frame, so the
+            // tabs and the clock overlapped mid-animation and it cost CPU.
+            anchors.top: parent.top
+            anchors.topMargin: root.dashPad
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.expandedWidth - root.dashPad * 2
+            height: implicitHeight
             spacing: root.dashGap
             enabled: root.isExpanded
-            opacity: root.isExpanded ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+            opacity: Math.max(0, (root.expandProgress - 0.35) / 0.65)
             LayoutMirroring.enabled: I18n.isRTL
             LayoutMirroring.childrenInherit: true
 
