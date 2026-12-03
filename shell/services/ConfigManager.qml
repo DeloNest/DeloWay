@@ -32,9 +32,13 @@ Item {
         return userConfigDir + "/deloway.json";
     }
 
-    // Theme Settings (Strict Monochrome)
-    property string themeName: "dark"
-    property string themeMode: themeName === "light" ? "light" : "dark"
+    // Theme Settings. themeName is the user's choice: "dark", "glass", "light", or a
+    // "More themes" id (shell/theme/pack/<id>.json) while moreThemes is on. Theme.qml falls
+    // back to the default (shell/theme/tokens.json → defaultTheme) for anything it cannot
+    // show; themeMode follows the theme actually shown.
+    property string themeName: Theme.defaultTheme
+    readonly property string themeMode: Theme.isDark ? "dark" : "light"
+    property bool moreThemes: false
     readonly property string hyprThemeConfigPath: userConfigDir + "/hypr-theme.conf"
     readonly property color accentColor: Theme.colors.accent
     property string wallpaper: projectDir + "/assets/wallpapers/01-noir-gradient.jpeg"
@@ -307,7 +311,7 @@ Item {
 
     function syncThemeToCompositor() {
         let content = "";
-        const isGlass = root.themeName === "glass";
+        const isGlass = Theme.isGlass;
         if (isGlass) {
             content = "# Deloway Theme: Glass\n" +
                       "decoration:blur:size = 18\n" +
@@ -355,7 +359,7 @@ Item {
                       "layerrule = blur_popups on, match:namespace deloway:setup-wizard\n" +
                       "windowrule = opacity 0.85 0.85, match:class ^(kitty)$\n" +
                       "windowrule = no_blur off, match:class ^(org.gnome.Nautilus)$\n";
-        } else if (root.themeName === "light") {
+        } else if (!Theme.isDark) {
             content = "# Deloway Theme: Light (Clean high-contrast neutrals)\n" +
                       "decoration:blur:size = 8\n" +
                       "decoration:blur:passes = 2\n" +
@@ -464,15 +468,14 @@ Item {
         try {
             const cfg = JSON.parse(raw);
             if (cfg.theme) {
+                // Missing key (configs from before the pack existed) = pack off.
+                root.moreThemes = cfg.theme.moreThemes === true;
                 if (cfg.theme.themeName) {
                     const tn = String(cfg.theme.themeName).toLowerCase().trim();
-                    if (tn === "dark" || tn === "glass" || tn === "light") {
-                        root.themeName = tn;
-                    }
+                    if (root.isKnownTheme(tn)) root.themeName = tn;
                 } else if (cfg.theme.mode) {
                     root.themeName = cfg.theme.mode === "light" ? "light" : "dark";
                 }
-                root.themeMode = root.themeName === "light" ? "light" : "dark";
                 // Legacy accentColor compatibility: safely ignored in strict monochrome identity
                 if (cfg.theme.wallpaper !== undefined && String(cfg.theme.wallpaper).trim().length > 0) root.wallpaper = cfg.theme.wallpaper;
                 if (cfg.theme.fontSizeScale !== undefined) root.fontSizeScale = cfg.theme.fontSizeScale;
@@ -631,17 +634,23 @@ Item {
     }
 
 
+    // A theme id the user may pick now: a built-in, or a pack id while the pack is on
+    // (whether its file exists is Theme.qml's call: it falls back to the default).
+    function isKnownTheme(id) {
+        if (Theme.builtinIds.indexOf(id) >= 0) return true;
+        return root.moreThemes && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id);
+    }
+
     function setTheme(name) {
         if (!name) return;
         const target = String(name).toLowerCase().trim();
-        if (target !== "dark" && target !== "glass" && target !== "light") {
+        if (!root.isKnownTheme(target)) {
             console.warn("[ConfigManager] Unknown theme:", name);
             return;
         }
-        const prevTheme = root.themeName;
+        const prevTheme = Theme.themeName;
         const wasDeferred = deferredSyncTimer.running;
         root.themeName = target;
-        root.themeMode = (target === "light" ? "light" : "dark");
         saveConfig();
 
         deferredSyncTimer.stop();
@@ -650,7 +659,7 @@ Item {
         // so surface colors reach 100% opacity before Hyprland drops the blur layer rules.
         // Switching INTO Glass or between dark/light stays immediate.
         // Rapid successive calls restart the timer, so the last call wins.
-        if ((prevTheme === "glass" || wasDeferred) && target !== "glass" && Theme.motionThemeFade > 0) {
+        if ((prevTheme === "glass" || wasDeferred) && !Theme.isGlass && Theme.motionThemeFade > 0) {
             deferredSyncTimer.interval = Theme.motionThemeFade;
             deferredSyncTimer.restart();
         } else {
@@ -662,6 +671,20 @@ Item {
         if (root.applySystemTheme) {
             updateGtkThemes();
         }
+    }
+
+    // "More themes" pack on/off. Turning it off while a pack theme is shown falls back to
+    // the default theme, and the next system theme run removes the pack's generated files.
+    function setMoreThemes(val) {
+        const on = !!val;
+        if (root.moreThemes === on) return;
+        root.moreThemes = on;
+        if (!on && Theme.builtinIds.indexOf(root.themeName) < 0) {
+            root.setTheme(Theme.defaultTheme);
+            return;                               // setTheme saved and re-themed
+        }
+        saveConfig();
+        if (root.applySystemTheme) updateGtkThemes();
     }
 
     function setThemeMode(mode) {
@@ -698,8 +721,8 @@ Item {
         interval: 150
         repeat: false
         onTriggered: gtkThemeProcess.exec(["python3", root.projectDir + "/scripts/deloway-theme-apply.py",
-                                           "--theme", root.themeName,
-                                           "--mode", root.themeMode,
+                                           "--theme", Theme.themeName,
+                                           "--more-themes", root.moreThemes ? "on" : "off",
                                            "--font-scale", String(root.fontSizeScale),
                                            "--radius", String(root.elementRadius)])
     }
@@ -864,6 +887,12 @@ Item {
     // Border colours as #rrggbb (the same steps on the Settings swatches), per mode.
     // "off" is the inactive border: the focused window is not set apart.
     function borderColor(style, dark) {
+        if (Theme.hasAccent) {
+            const pal = Theme.colors;
+            const pack = { contrast: String(Theme.windowActiveBorder), soft: pal.textSecondary, subtle: pal.borderHighlight,
+                           off: String(Theme.windowInactiveBorder), inactive: String(Theme.windowInactiveBorder) };
+            return pack[style] || pack.contrast;
+        }
         const steps = dark ? { contrast: "#ffffff", soft: "#a3a3a3", subtle: "#5c5c5c", off: "#444444", inactive: "#444444" }
                            : { contrast: "#0f172a", soft: "#64748b", subtle: "#cbd5e1", off: "#c8c8c8", inactive: "#c8c8c8" };
         return steps[style] || steps.contrast;
@@ -1389,6 +1418,7 @@ Item {
             theme: {
                 themeName: root.themeName,
                 mode: root.themeMode,
+                moreThemes: root.moreThemes,
                 wallpaper: root.wallpaper,
                 fontSizeScale: root.fontSizeScale,
                 fontFamily: root.fontFamily,

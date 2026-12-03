@@ -1,27 +1,92 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../services"
+import "ThemeData.js" as ThemeData
 
 Item {
     id: root
 
-    // ── Single source of truth: ConfigManager.themeMode (persisted in deloway.json).
-    // Everything here is DERIVED — nothing assigns mode/colors imperatively, and
-    // nothing is read from or written to theme.json at runtime any more (that file
-    // used to override the mode and fed scaled font sizes back in as the base).
+    // ── Theme data. Every colour comes from the active theme file: themes/<id>.json for the
+    // built-in Dark / Glass / Light, pack/<id>.json for the optional "More themes" pack,
+    // expanded by ThemeData.js with the rules in tokens.json (the system theme engine,
+    // scripts/deloway_themes.py, reads the same files). ConfigManager.themeName is the
+    // user's choice; themeName below is the theme actually shown: a pack theme only while
+    // the pack is on and its file loads, otherwise the default. Files are read
+    // synchronously (they are small) so a switch never shows a half-applied theme.
     // The typeof guard stays: Theme and ConfigManager import each other.
-    readonly property string themeName: {
-        if (typeof ConfigManager !== "undefined" && ConfigManager.themeName) {
-            const t = ConfigManager.themeName;
-            if (t === "dark" || t === "glass" || t === "light") return t;
-        }
-        return "dark";
+    readonly property string themeDir: decodeURIComponent(String(Qt.resolvedUrl(".")).replace(/^file:\/\//, ""))
+
+    FileView { id: tokensFile; path: root.themeDir + "tokens.json"; blockLoading: true }
+    FileView { id: darkFile; path: root.themeDir + "themes/dark.json"; blockLoading: true }
+    FileView { id: glassFile; path: root.themeDir + "themes/glass.json"; blockLoading: true }
+    FileView { id: lightFile; path: root.themeDir + "themes/light.json"; blockLoading: true }
+    FileView {
+        id: packFile
+        path: root.requestedPackId ? root.themeDir + "pack/" + root.requestedPackId + ".json" : ""
+        blockLoading: true
+        printErrors: false
     }
-    readonly property bool isGlass: themeName === "glass"
-    readonly property string mode: (typeof ConfigManager !== "undefined" && ConfigManager.themeMode === "light")
-                                   ? "light" : (themeName === "light" ? "light" : "dark")
-    readonly property bool isDark: mode === "dark"
+
+    function _parse(view) {
+        try {
+            const raw = view.text();
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            console.warn("[Theme] Cannot read " + view.path + ": " + e);
+            return null;
+        }
+    }
+
+    readonly property var tokens: _parse(tokensFile) || ({ "defaultTheme": "dark", "builtin": ["dark", "glass", "light"], "derive": {} })
+    readonly property string defaultTheme: tokens.defaultTheme || "dark"
+    readonly property var builtinIds: tokens.builtin || ["dark", "glass", "light"]
+    readonly property var builtinRaw: ({ "dark": _parse(darkFile), "glass": _parse(glassFile), "light": _parse(lightFile) })
+    readonly property var builtinData: ({
+        "dark": ThemeData.expand(tokens, builtinRaw.dark),
+        "glass": ThemeData.expand(tokens, builtinRaw.glass),
+        "light": ThemeData.expand(tokens, builtinRaw.light)
+    })
+
+    readonly property string requestedId: (typeof ConfigManager !== "undefined" && ThemeData.isValidId(ConfigManager.themeName))
+                                          ? ConfigManager.themeName : defaultTheme
+    readonly property bool packEnabled: typeof ConfigManager !== "undefined" && ConfigManager.moreThemes === true
+    readonly property string requestedPackId: (packEnabled && builtinIds.indexOf(requestedId) < 0) ? requestedId : ""
+    readonly property var packRaw: {
+        if (!requestedPackId) return null;
+        const t = _parse(packFile);
+        return (t && t.id === requestedPackId && t.group === "pack") ? t : null;
+    }
+
+    readonly property string themeName: builtinIds.indexOf(requestedId) >= 0 ? requestedId
+                                        : (packRaw ? requestedId : defaultTheme)
+    readonly property bool isBuiltin: builtinIds.indexOf(themeName) >= 0
+    readonly property var themeRaw: isBuiltin ? builtinRaw[themeName] : packRaw
+    readonly property var themeData: isBuiltin ? builtinData[themeName] : ThemeData.expand(tokens, packRaw)
+    readonly property var shellTokens: themeData.shell
+
+    readonly property bool isGlass: themeData.isGlass === true
+    readonly property bool isDark: themeData.isDark === true
+    readonly property string mode: isDark ? "dark" : "light"
+    // Colour of every translucent overlay (hover wells, hairlines, borders): white on the
+    // built-in dark themes, black on Light, the theme's text colour on pack themes.
+    readonly property color ink: shellTokens.ink
+
+    // Functional accent: pack themes colour ONLY the active workspace, a switched-on
+    // toggle, a selection outline and the focus ring with it. Built-in themes have none and
+    // fall back to the neutral inverse (white on dark, slate on light).
+    readonly property bool hasAccent: !!shellTokens.accent
+    readonly property color accentFunctional: hasAccent ? shellTokens.accent : inverseSurface
+    readonly property color accentFunctionalText: hasAccent ? shellTokens.onAccent : inverseText
+    readonly property color toggleOn: accentFunctional
+    readonly property color toggleOnKnob: accentFunctionalText
+    readonly property color focusRing: accentFunctional
+    readonly property color selectionOutline: hasAccent ? shellTokens.accent : cardBorderSelected
+    // Hyprland window borders for pack themes (the built-ins keep ConfigManager's border styles).
+    readonly property color windowActiveBorder: themeData.window.activeBorder
+    readonly property color windowInactiveBorder: themeData.window.inactiveBorder
+
     readonly property real fontScale: (typeof ConfigManager !== "undefined" && ConfigManager.fontSizeScale)
                                      ? ConfigManager.fontSizeScale : 1.0
     readonly property string fontFamily: (typeof ConfigManager !== "undefined" && ConfigManager.fontFamily)
@@ -69,9 +134,9 @@ Item {
     readonly property real oobeLetterSpacing: 3.0
 
     // Appearance Tab Card Tokens (refined Apple-like restraint)
-    readonly property color cardBorderSelected: isDark ? Qt.rgba(1, 1, 1, 0.38) : Qt.rgba(0, 0, 0, 0.32)
-    readonly property color cardBorderUnselected: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.08)
-    readonly property color cardBorderHover: isDark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(0, 0, 0, 0.16)
+    readonly property color cardBorderSelected: hasAccent ? shellTokens.accent : Qt.alpha(ink, isDark ? 0.38 : 0.32)
+    readonly property color cardBorderUnselected: Qt.alpha(ink, 0.08)
+    readonly property color cardBorderHover: Qt.alpha(ink, isDark ? 0.20 : 0.16)
 
     // -------------------------------------------------------------------------
     // Radius Tokens (NewPlan.md §4.2)
@@ -102,234 +167,24 @@ Item {
     readonly property int space24: 24
     readonly property int space48: 48
 
-    // Legacy palette, re-based on neutral greys (was blue-slate: #101318, #1b202c,
-    // #9da7be…). Tertiary/muted text meet WCAG AA on their surfaces.
-    readonly property var darkPalette: ({
-        "background": "#000000",
-        "backgroundAlt": "#0a0a0a",
-        "surface": "#0d0d0d",
-        "surfaceLayer1": "#0d0d0d",
-        "surfaceLayer2": "#141414",
-        "surfaceCard": "#0d0d0d",
-        "surfaceElevated": "#141414",
-        "surfaceHover": "#1c1c1c",
-        "surfaceActive": "#262626",
-        "surfaceVariant": "#0a0a0a",
-        "border": "#262626",
-        "borderSubtle": "#1a1a1a",
-        "borderHighlight": "#404040",
-        "primary": "#ffffff",
-        "primaryHover": "#e5e5e5",
-        "primaryActive": "#d4d4d4",
-        "accent": "#ffffff",
-        "accentSecondary": "#a3a3a3",
-        "accentText": "#000000",
-        "text": "#ffffff",
-        "textPrimary": "#ffffff",
-        "textSecondary": "#a3a3a3",
-        "textTertiary": "#808080",
-        "textMuted": "#808080",
-        "activeIndicator": "#ffffff",
-        "urgent": "#ef4444",
-        "danger": "#ef4444",
-        "warning": "#f59e0b",
-        "success": "#10b981",
-        "folderBase": "#d4d4d4",
-        "folderAccent": "#a3a3a3",
-        "folderHighlight": "#e5e5e5",
-        "folderEmblem": "#ffffff",
-        "selectionForeground": "#000000",
-        "selectionBackground": "#e5e5e5",
-        "cursor": "#ffffff",
-        "cursorTextColor": "#000000",
-        "urlColor": "#d4d4d4",
-        "activeTabForeground": "#000000",
-        "activeTabBackground": "#ffffff",
-        "inactiveTabForeground": "#a3a3a3",
-        "inactiveTabBackground": "#141414",
-        "tabBarBackground": "#000000",
-        "selectionFill": "#ffffff",
-        "selectionAlpha": 0.16,
-        "selectionBorder": "#ffffff",
-        "selectionBorderAlpha": 0.35,
-        "hoverFill": "#ffffff",
-        "hoverAlpha": 0.08
-    })
+    // Palettes of the built-in themes (previews, setup wizard) and of the active theme.
+    readonly property var darkPalette: builtinData.dark.colors
+    readonly property var lightPalette: builtinData.light.colors
+    readonly property var glassPalette: builtinData.glass.colors
+    readonly property var darkAnsi: builtinData.dark.shellAnsi
+    readonly property var lightAnsi: builtinData.light.shellAnsi
+    readonly property var glassAnsi: builtinData.glass.shellAnsi
 
-    readonly property var lightPalette: ({
-        "background": "#f5f5f5",
-        "backgroundAlt": "#ebebeb",
-        "surface": "#ffffff",
-        "surfaceLayer1": "#ffffff",
-        "surfaceLayer2": "#fafafa",
-        "surfaceCard": "#ffffff",
-        "surfaceElevated": "#ffffff",
-        "surfaceHover": "#f0f0f0",
-        "surfaceActive": "#e5e5e5",
-        "surfaceVariant": "#fafafa",
-        "border": "#d4d4d4",
-        "borderSubtle": "#e5e5e5",
-        "borderHighlight": "#a3a3a3",
-        "primary": "#0f172a",
-        "primaryHover": "#262626",
-        "primaryActive": "#404040",
-        "accent": "#0f172a",
-        "accentSecondary": "#525252",
-        "accentText": "#ffffff",
-        "text": "#111827",
-        "textPrimary": "#111827",
-        "textSecondary": "#525252",
-        "textTertiary": "#6b6b6b",
-        "textMuted": "#6b6b6b",
-        "activeIndicator": "#0f172a",
-        "urgent": "#ef4444",
-        "danger": "#ef4444",
-        "warning": "#d97706",
-        "success": "#059669",
-        "folderBase": "#525252",
-        "folderAccent": "#404040",
-        "folderHighlight": "#737373",
-        "folderEmblem": "#ffffff",
-        "selectionForeground": "#ffffff",
-        "selectionBackground": "#0f172a",
-        "cursor": "#0f172a",
-        "cursorTextColor": "#ffffff",
-        "urlColor": "#262626",
-        "activeTabForeground": "#ffffff",
-        "activeTabBackground": "#0f172a",
-        "inactiveTabForeground": "#525252",
-        "inactiveTabBackground": "#fafafa",
-        "tabBarBackground": "#f5f5f5",
-        "selectionFill": "#0f172a",
-        "selectionAlpha": 0.12,
-        "selectionBorder": "#0f172a",
-        "selectionBorderAlpha": 0.25,
-        "hoverFill": "#0f172a",
-        "hoverAlpha": 0.06
-    })
+    readonly property var ansi: themeData.shellAnsi
 
-    readonly property var glassPalette: ({
-        "background": "#000000",
-        "backgroundAlpha": 0.60,
-        "shellBase": "#1e1e1e",
-        "shellAlpha": 0.38,
-        "backgroundAlt": "#0a0a0a",
-        "surface": "#0d0d0d",
-        "surfaceLayer1": "#0d0d0d",
-        "surfaceLayer2": "#141414",
-        "surfaceCard": "#0d0d0d",
-        "surfaceElevated": "#141414",
-        "surfaceHover": "#1c1c1c",
-        "surfaceActive": "#262626",
-        "surfaceVariant": "#0a0a0a",
-        "border": "#262626",
-        "borderSubtle": "#1a1a1a",
-        "borderHighlight": "#404040",
-        "primary": "#ffffff",
-        "primaryHover": "#e5e5e5",
-        "primaryActive": "#d4d4d4",
-        "accent": "#ffffff",
-        "accentSecondary": "#a3a3a3",
-        "accentText": "#000000",
-        "text": "#ffffff",
-        "textPrimary": "#ffffff",
-        "textSecondary": "#a3a3a3",
-        "textTertiary": "#8e8e8e",
-        "textMuted": "#8e8e8e",
-        "activeIndicator": "#ffffff",
-        "urgent": "#ef4444",
-        "danger": "#ef4444",
-        "warning": "#f59e0b",
-        "success": "#10b981",
-        "folderBase": "#d4d4d4",
-        "folderAccent": "#a3a3a3",
-        "folderHighlight": "#e5e5e5",
-        "folderEmblem": "#ffffff",
-        "selectionForeground": "#000000",
-        "selectionBackground": "#e5e5e5",
-        "cursor": "#ffffff",
-        "cursorTextColor": "#000000",
-        "urlColor": "#d4d4d4",
-        "activeTabForeground": "#000000",
-        "activeTabBackground": "#ffffff",
-        "inactiveTabForeground": "#a3a3a3",
-        "inactiveTabBackground": "#141414",
-        "tabBarBackground": "#000000",
-        "selectionFill": "#ffffff",
-        "selectionAlpha": 0.16,
-        "selectionBorder": "#ffffff",
-        "selectionBorderAlpha": 0.35,
-        "hoverFill": "#ffffff",
-        "hoverAlpha": 0.08
-    })
-
-    readonly property var darkAnsi: ({
-        "color0": "#383a42",
-        "color1": "#e06c75",
-        "color2": "#7ec794",
-        "color3": "#deb06c",
-        "color4": "#6cb6eb",
-        "color5": "#c678dd",
-        "color6": "#56b6c2",
-        "color7": "#dcdcdc",
-        "color8": "#767676",
-        "color9": "#f08080",
-        "color10": "#8ae6a4",
-        "color11": "#e5c07b",
-        "color12": "#80c8ff",
-        "color13": "#d896ec",
-        "color14": "#70d4e0",
-        "color15": "#ffffff"
-    })
-
-    readonly property var lightAnsi: ({
-        "color0": "#18181b",
-        "color1": "#b91c1c",
-        "color2": "#166534",
-        "color3": "#854d0e",
-        "color4": "#1d4ed8",
-        "color5": "#7e22ce",
-        "color6": "#0e7490",
-        "color7": "#71717a",
-        "color8": "#52525b",
-        "color9": "#dc2626",
-        "color10": "#15803d",
-        "color11": "#a16207",
-        "color12": "#2563eb",
-        "color13": "#9333ea",
-        "color14": "#155e75",
-        "color15": "#09090b"
-    })
-
-    readonly property var glassAnsi: ({
-        "color0": "#404040",
-        "color1": "#e06c75",
-        "color2": "#7ec794",
-        "color3": "#deb06c",
-        "color4": "#6cb6eb",
-        "color5": "#c678dd",
-        "color6": "#56b6c2",
-        "color7": "#dcdcdc",
-        "color8": "#8e8e8e",
-        "color9": "#f08080",
-        "color10": "#8ae6a4",
-        "color11": "#e5c07b",
-        "color12": "#80c8ff",
-        "color13": "#d896ec",
-        "color14": "#70d4e0",
-        "color15": "#ffffff"
-    })
-
-    readonly property var ansi: isGlass ? glassAnsi : (isDark ? darkAnsi : lightAnsi)
-
-    readonly property var colors: isGlass ? glassPalette : (isDark ? darkPalette : lightPalette)
+    readonly property var colors: themeData.colors
 
     // ── Mode-aware tokens that replace raw `isDark ? "#hex" : "#hex"` in components ──
-    readonly property color inverseSurface: isDark ? "#ffffff" : "#0f172a"   // selected pill / primary fill
-    readonly property color inverseText: isDark ? "#000000" : "#ffffff"      // text/knob on inverseSurface
-    readonly property color textSelection: isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(0, 0, 0, 0.20)
-    readonly property color selectedSurface: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
-    readonly property color toggleKnobOff: isDark ? "#ffffff" : "#737373"
+    readonly property color inverseSurface: shellTokens.inverse     // selected pill / primary fill
+    readonly property color inverseText: shellTokens.onInverse      // text/knob on inverseSurface
+    readonly property color textSelection: Qt.alpha(ink, isDark ? 0.25 : 0.20)
+    readonly property color selectedSurface: Qt.alpha(ink, isDark ? 0.08 : 0.05)
+    readonly property color toggleKnobOff: shellTokens.toggleKnobOff
     readonly property color wallpaperTint: isDark ? Qt.alpha(colors.background, 0.15) : Qt.alpha(colors.text, 0.07)
     readonly property color captionScrim: Qt.alpha(notchBackground, 0.85)   // text strips over images
     readonly property color modalScrim: Qt.rgba(0, 0, 0, 0.60)             // neutral dim behind dialogs
@@ -353,11 +208,11 @@ Item {
     readonly property color primaryHover: colors.primaryHover
 
     // Direct color accessors for cleaner QML code
-    readonly property color accent: colors.accent || (isDark ? "#ffffff" : "#0f172a")
-    readonly property color textOnAccent: isDark ? "#000000" : "#ffffff"
-    readonly property color textOnPrimary: isDark ? "#000000" : "#ffffff"
+    readonly property color accent: colors.accent || inverseSurface
+    readonly property color textOnAccent: inverseText
+    readonly property color textOnPrimary: inverseText
     readonly property color textOnDanger: "#ffffff"                     // on red hover fills
-    readonly property color pureSurface: isDark ? "#000000" : "#ffffff"  // edge-to-edge black / white cards
+    readonly property color pureSurface: shellTokens.surface  // edge-to-edge black / white cards
     readonly property color annotationInk: "#ffffff"                     // screenshot markup strokes
     readonly property color urgent: colors.urgent || "#ef4444"
     readonly property color danger: colors.danger || urgent
@@ -374,15 +229,17 @@ Item {
     // -------------------------------------------------------------------------
     // Dynamic Deep Black / Notch Surface Tokens (Unified OLED / Clean Light)
     // -------------------------------------------------------------------------
-    readonly property color notchBackground: isDark ? "#000000" : "#ffffff"
-    readonly property real capsuleAlpha: isGlass ? 0.38 : 1.0
-    readonly property color capsuleBackground: isGlass ? "#1e1e1e" : (isDark ? "#000000" : "#ffffff")
+    readonly property color notchBackground: shellTokens.surface
+    // Glass-only values come straight from the theme data (absent = solid), never through
+    // isGlass, so no binding can see one theme's flag with another theme's values mid-switch.
+    readonly property real capsuleAlpha: shellTokens.capsuleAlpha !== undefined ? shellTokens.capsuleAlpha : 1.0
+    readonly property color capsuleBackground: shellTokens.capsuleBase !== undefined ? shellTokens.capsuleBase : shellTokens.surface
     readonly property color capsuleFill: isGlass
         ? Qt.rgba(capsuleBackground.r, capsuleBackground.g, capsuleBackground.b, capsuleAlpha)
-        : (isDark ? "#000000" : "#ffffff")
+        : shellTokens.surface
     readonly property color capsuleBorder: isGlass
         ? Qt.rgba(1, 1, 1, 0.14)
-        : (isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10))
+        : Qt.alpha(ink, isDark ? 0.12 : 0.10)
     // Application windows (Settings, Setup Wizard, etc.) use 0.60 opacity in Glass mode
     // combined with deep 4-pass 18px blur to provide a visible frosted glass look while
     // maintaining crisp text contrast across backgrounds.
@@ -398,34 +255,34 @@ Item {
     readonly property color overviewThumbBase: isGlass ? Qt.rgba(1, 1, 1, 0.10) : pureSurface
     readonly property color overviewHint: isGlass ? Qt.rgba(0.12, 0.12, 0.12, 0.85) : notchSurfaceHover
 
-    readonly property real windowAlpha: isGlass ? (glassPalette.backgroundAlpha || 0.60) : 1.0
+    readonly property real windowAlpha: shellTokens.windowAlpha !== undefined ? shellTokens.windowAlpha : 1.0
     readonly property color windowFill: isGlass
         ? Qt.rgba(capsuleBackground.r, capsuleBackground.g, capsuleBackground.b, windowAlpha)
-        : (isDark ? "#000000" : "#ffffff")
+        : shellTokens.surface
     readonly property color windowBorder: isGlass
         ? Qt.rgba(1, 1, 1, 0.16)
-        : (isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10))
+        : Qt.alpha(ink, isDark ? 0.12 : 0.10)
     readonly property color windowCardFill: isGlass
         ? Qt.rgba(0, 0, 0, 0.20)
         : notchSurface
     readonly property color windowCardBorder: isGlass
         ? Qt.rgba(1, 1, 1, 0.08)
         : notchBorderSubtle
-    readonly property color notchText: isDark ? "#ffffff" : "#0f172a"
+    readonly property color notchText: shellTokens.text
     readonly property color notchTextSecondary: colors.textSecondary
     readonly property color notchTextTertiary: colors.textTertiary
     // Reading-text tokens for dense surfaces (notifications). OPAQUE neutral greys instead of
     // alpha: alpha text over black/blur renders thin and washed-out with native hinting,
     // especially for Arabic strokes. Body ≈ 88% luminance, meta ≈ 70% (dark mode).
-    readonly property color notchTextBody: isDark ? Qt.rgba(0.88, 0.88, 0.88, 1) : Qt.rgba(0.14, 0.14, 0.14, 1)
-    readonly property color notchTextMeta: isDark ? Qt.rgba(0.70, 0.70, 0.70, 1) : Qt.rgba(0.34, 0.34, 0.34, 1)
-    readonly property color notchSurface: isDark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.04)
-    readonly property color notchSurfaceElevated: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.07)
-    readonly property color notchSurfaceHover: isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
-    readonly property color notchSurfaceActive: isDark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.12)
-    readonly property color notchBorder: isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
-    readonly property color notchBorderSubtle: isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.06)
-    readonly property color notchBorderHighlight: isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(0, 0, 0, 0.18)
+    readonly property color notchTextBody: shellTokens.textBody
+    readonly property color notchTextMeta: shellTokens.textMeta
+    readonly property color notchSurface: Qt.alpha(ink, isDark ? 0.05 : 0.04)
+    readonly property color notchSurfaceElevated: Qt.alpha(ink, isDark ? 0.08 : 0.07)
+    readonly property color notchSurfaceHover: Qt.alpha(ink, isDark ? 0.12 : 0.08)
+    readonly property color notchSurfaceActive: Qt.alpha(ink, isDark ? 0.18 : 0.12)
+    readonly property color notchBorder: Qt.alpha(ink, isDark ? 0.12 : 0.10)
+    readonly property color notchBorderSubtle: Qt.alpha(ink, 0.06)
+    readonly property color notchBorderHighlight: Qt.alpha(ink, isDark ? 0.25 : 0.18)
     readonly property color notchShadow: isGlass
         ? Qt.rgba(0, 0, 0, 0.12)
         : (isDark ? Qt.rgba(0, 0, 0, 0.50) : Qt.rgba(0, 0, 0, 0.12))
@@ -457,18 +314,18 @@ Item {
     // Dock Tokens (Unified with OLED Notch/Capsule aesthetic)
     readonly property color dockGlass: capsuleFill
     readonly property color dockBorder: capsuleBorder
-    readonly property color dockDot: isDark ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(0, 0, 0, 0.85)
+    readonly property color dockDot: Qt.alpha(ink, isDark ? 0.95 : 0.85)
     readonly property color dockDivider: notchBorderHighlight
     readonly property color dockDividerFaint: notchBorder               // pinned | running
     readonly property color dockIndicator: dockDot                        // focused app pill
-    readonly property color dockIndicatorIdle: isDark ? Qt.rgba(1, 1, 1, 0.50) : Qt.rgba(0, 0, 0, 0.42)
-    readonly property color dockActiveWell: isDark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
-    readonly property color dockActiveWellHover: isDark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09)
-    readonly property color dockHoverWell: isDark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.045)
+    readonly property color dockIndicatorIdle: Qt.alpha(ink, isDark ? 0.50 : 0.42)
+    readonly property color dockActiveWell: Qt.alpha(ink, isDark ? 0.08 : 0.06)
+    readonly property color dockActiveWellHover: Qt.alpha(ink, isDark ? 0.12 : 0.09)
+    readonly property color dockHoverWell: Qt.alpha(ink, isDark ? 0.06 : 0.045)
 
     // Semantic Component Tokens (Dark / Light adaptive)
-    readonly property color calendarPast: isDark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)
-    readonly property color calendarFuture: isDark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)
+    readonly property color calendarPast: Qt.alpha(ink, 0.45)
+    readonly property color calendarFuture: Qt.alpha(ink, 0.45)
 
     // Quick Settings Capsule Tokens (4px unit grid, refined scale)
     readonly property int qsTileHeight: 52
@@ -476,17 +333,18 @@ Item {
     readonly property int qsCardRadius: scaledRadius(16)
     readonly property int qsPadding: 12
 
-    readonly property color qsTileBackground: isDark ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.04)
-    readonly property color qsTileBackgroundHover: isDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.07)
-    readonly property color qsTileBorder: isDark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.06)
-    readonly property color qsTileIconCircleInactive: isDark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.07)
-    readonly property color qsTileActive: isDark ? "#ffffff" : colors.textPrimary
-    readonly property color qsTileIconActive: isDark ? "#000000" : "#ffffff"
+    readonly property color qsTileBackground: Qt.alpha(ink, isDark ? 0.05 : 0.04)
+    readonly property color qsTileBackgroundHover: Qt.alpha(ink, isDark ? 0.09 : 0.07)
+    readonly property color qsTileBorder: Qt.alpha(ink, isDark ? 0.07 : 0.06)
+    readonly property color qsTileIconCircleInactive: Qt.alpha(ink, isDark ? 0.09 : 0.07)
+    // A switched-on tile is a "toggle ON": the functional accent on pack themes.
+    readonly property color qsTileActive: hasAccent ? accentFunctional : (isDark ? inverseSurface : colors.textPrimary)
+    readonly property color qsTileIconActive: accentFunctionalText
     readonly property color qsSliderTrack: notchSurfaceElevated
     readonly property color qsSliderTrackHover: notchSurfaceHover
-    readonly property color notchSliderFill: isDark ? "#ffffff" : "#0f172a"
+    readonly property color notchSliderFill: inverseSurface
     readonly property color qsSliderFill: notchSliderFill
-    readonly property color qsSliderIconActive: isDark ? "#000000" : "#ffffff"
+    readonly property color qsSliderIconActive: inverseText
 
     // Workspace Indicator Tokens (collapsed Notch)
     // Every state has a FIXED slot width that never depends on hover, so hovering can
@@ -506,10 +364,10 @@ Item {
     // kept for back-compat
 
     // Workspace colours — OLED monochrome identity
-    readonly property color wsActiveBg:    isDark ? "#ffffff" : "#0f172a"
-    readonly property color wsActiveText:  isDark ? "#000000" : "#ffffff"
-    readonly property color wsOccupiedBg:  isDark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.09)
-    readonly property color wsEmptyBg:     isDark ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(0, 0, 0, 0.22)
+    readonly property color wsActiveBg:    accentFunctional      // the active workspace
+    readonly property color wsActiveText:  accentFunctionalText
+    readonly property color wsOccupiedBg:  Qt.alpha(ink, isDark ? 0.13 : 0.09)
+    readonly property color wsEmptyBg:     Qt.alpha(ink, isDark ? 0.28 : 0.22)
 
     // Top-bar capsule size & discrete scale token (small | medium | standard | large)
     readonly property string topBarCapsuleSize: (typeof ConfigManager !== "undefined" && ConfigManager.topBarCapsuleSize)

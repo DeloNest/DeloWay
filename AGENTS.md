@@ -3,7 +3,7 @@
 > **CRITICAL ARCHITECTURAL DIRECTIVE: STRICT MONOCHROME IDENTITY**
 > DeloWay is an OLED-first, high-contrast monochrome desktop shell. It strictly possesses only two theme modes: **Dark** (pure OLED blacks and neutral grays) and **Light** (crisp high-contrast neutrals).
 >
-> **There is NO accent color system.** No purple, blue, teal, or customizable highlight palette is permitted in the UI, stylesheets, or configurations. Any appearance of decorative colored accents is an architectural bug.
+> **There is NO decorative accent color system.** The built-in themes have no accent at all. The optional "More themes" pack may colour functional states only (see §1.4). Any decorative colored accent is an architectural bug.
 
 ---
 
@@ -24,7 +24,12 @@
 
 3. **No Hardcoded Hex Colors in Components**:
    - All colors must reference tokens from `shell/theme/Theme.qml` (e.g., `Theme.notchText`, `Theme.notchBackground`, `Theme.colors.surface`, `Theme.colors.borderHighlight`).
-   - Adding or modifying tokens must occur exclusively in `Theme.qml` and the official theme palettes (`shell/theme/themes/deloos-dark.json`, `deloos-light.json`).
+   - Adding or modifying tokens must occur exclusively in `Theme.qml` and the theme data files: `shell/theme/themes/{dark,glass,light}.json` (built-in), `shell/theme/pack/<id>.json` ("More themes") and `shell/theme/tokens.json` (how a theme file becomes shell, GTK, KDE, Qt and kitty colours; read by `ThemeData.js` and `scripts/deloway_themes.py`).
+
+4. **"More themes" pack (optional, off by default)**:
+   - The built-in Dark, Glass and Light themes stay strictly monochrome. Popular palettes (Catppuccin, Nord, …) live in `shell/theme/pack/`, one JSON file per theme with its official source URL and licence; adding one needs no code change.
+   - A pack palette's accent is used ONLY for functional states: the active workspace, a switched-on toggle, a selection outline, the focus ring (and the active window border). Components reach it only through `Theme.accentFunctional`, `Theme.toggleOn`, `Theme.focusRing`, `Theme.selectionOutline`, `Theme.wsActiveBg`, `Theme.qsTileActive`; never through raw theme data. `check-theme.sh` enforces this.
+   - Text tokens must meet WCAG AA on every surface level (`python3 scripts/deloway_themes.py contrast`); a failing official value is adjusted and listed under `adjusted` in the theme file.
 
 ---
 

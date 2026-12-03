@@ -9,7 +9,9 @@ Allowed:
 - Pure monochrome: #000, #fff, #000000, #ffffff, "transparent", "white", "black"
 - Neutral grays: where R, G, B channels are approximately equal or from official neutral tokens
 - Semantic indicators: Danger/Urgent (red), Warning (amber/yellow), Success (green) in tiny indicators only
-- Theme definition files (Theme.qml, theme.json, etc.) define official tokens.
+- Theme definition files (Theme.qml, shell/theme/themes|pack/*.json) define official tokens.
+- "More themes" pack palettes may be coloured; the shell reaches their accent ONLY through
+  the functional tokens (active workspace, toggle on, selection outline, focus ring).
 
 Forbidden:
 - Any accent color property definitions or UI selectors
@@ -29,12 +31,16 @@ SHELL_DIR = PROJECT_ROOT / "shell"
 # Excluded files that are allowed to define tokens or provide backward compatibility
 EXEMPT_FILES = {
     SHELL_DIR / "theme" / "Theme.qml",
-    SHELL_DIR / "theme" / "theme.json",
-    SHELL_DIR / "theme" / "themes" / "deloos-dark.json",
-    SHELL_DIR / "theme" / "themes" / "deloos-light.json",
-    SHELL_DIR / "theme" / "themes" / "deloos-glass.json",
+    SHELL_DIR / "theme" / "ThemeData.js",
     SHELL_DIR / "services" / "ConfigManager.qml",
 }
+
+# The only Theme.qml tokens that may carry a pack theme's accent colour.
+FUNCTIONAL_ACCENT_TOKENS = {"hasAccent", "accentFunctional", "accentFunctionalText", "selectionOutline",
+                            "cardBorderSelected"}
+# Raw theme data (and so the raw accent) is read only by the theme previews.
+THEME_DATA_PATTERN = re.compile(r'\b(?:Theme\.(?:themeData|themeRaw|shellTokens|builtinRaw|builtinData)|ThemeRegistry\.(?:raw|data)\b)')
+THEME_PREVIEW_FILES = {"ThemePreview.qml", "ThemeRegistry.qml"}
 
 # Semantic hex colors allowed for status indicators (status dots, warning badges, danger actions)
 SEMANTIC_HEX_ALLOWLIST = {
@@ -111,6 +117,9 @@ def check_file(file_path: Path):
             if text_brace_depth <= 0:
                 in_text_block = False
 
+        if THEME_DATA_PATTERN.search(line) and file_path.name not in THEME_PREVIEW_FILES:
+            violations.append((line_idx, f"[Theme Data] Components use Theme tokens, not raw theme data (accent only via the functional tokens) | Line: {stripped}"))
+
         # Check forbidden patterns
         for pattern, reason in FORBIDDEN_PATTERNS:
             if pattern.search(line):
@@ -174,24 +183,26 @@ def main():
     print("\n" + "-" * 65)
     print(f"Scanned: {total_files} files")
 
-    # ── Single Source of Truth Drift Verification ──
-    print("\nVerifying theme synchronization against Theme.qml...")
+    # ── Theme data: schema, contrast, built-ins neutral, pack accents functional only ──
+    print("\nValidating theme data (shell/theme/themes, shell/theme/pack)...")
     scripts_dir = Path(__file__).resolve().parent
+    sys.path.insert(0, str(scripts_dir))
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("generate_theme_palettes", scripts_dir / "generate-theme-palettes.py")
-        if spec and spec.loader:
-            gen_mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(gen_mod)
-            drift_code = gen_mod.generate_palettes(check_only=True)
-            if drift_code != 0:
+        import deloway_themes
+        for tid in deloway_themes.all_ids():
+            for err in deloway_themes.validate(tid, deloway_themes.load_raw(tid)):
+                print(f"❌ {tid}: {err}")
                 total_violations += 1
-                files_with_issues += 1
-        else:
-            print("❌ Cannot find generate-theme-palettes.py")
-            total_violations += 1
+        theme_qml = (SHELL_DIR / "theme" / "Theme.qml").read_text(encoding="utf-8")
+        for line_no, line in enumerate(theme_qml.splitlines(), start=1):
+            if "shellTokens.accent" in line or "shellTokens.onAccent" in line:
+                m = re.match(r'\s*readonly property \w+ (\w+):', line)
+                if not m or m.group(1) not in FUNCTIONAL_ACCENT_TOKENS:
+                    print(f"❌ Theme.qml:{line_no}: the accent may only feed {sorted(FUNCTIONAL_ACCENT_TOKENS)}")
+                    total_violations += 1
+        print(f"✔ {len(deloway_themes.all_ids())} theme files checked")
     except Exception as e:
-        print(f"❌ Failed to execute drift verification: {e}")
+        print(f"❌ Failed to validate theme data: {e}")
         total_violations += 1
 
     print("-" * 65)

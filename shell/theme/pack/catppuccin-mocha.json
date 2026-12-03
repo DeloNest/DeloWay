@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "catppuccin-mocha",
+  "group": "pack",
+  "family": "catppuccin",
+  "name": {
+    "ar": "كاتبوتشينو موكا",
+    "en": "Catppuccin Mocha"
+  },
+  "isDark": true,
+  "source": {
+    "url": "https://github.com/catppuccin/palette/blob/main/palette.json",
+    "commit": "07d02aa110ef",
+    "retrieved": "2026-12-03",
+    "license": "MIT",
+    "notes": "Terminal colours from https://github.com/catppuccin/kitty (MIT). Accent: mauve."
+  },
+  "surface": {
+    "base": "#1e1e2e",
+    "alt": "#181825",
+    "layer1": "#313244",
+    "layer2": "#45475a",
+    "hover": "#313244",
+    "active": "#45475a"
+  },
+  "border": {
+    "subtle": "#313244",
+    "normal": "#45475a",
+    "strong": "#585b70"
+  },
+  "text": {
+    "primary": "#cdd6f4",
+    "secondary": "#bac2de",
+    "tertiary": "#a6adc8"
+  },
+  "accent": {
+    "color": "#cba6f7",
+    "on": "#1e1e2e"
+  },
+  "semantic": {
+    "danger": "#f38ba8",
+    "warning": "#f9e2af",
+    "success": "#a6e3a1"
+  },
+  "ansi": [
+    "#45475a",
+    "#f38ba8",
+    "#a6e3a1",
+    "#f9e2af",
+    "#89b4fa",
+    "#f5c2e7",
+    "#94e2d5",
+    "#a6adc8",
+    "#585b70",
+    "#f37799",
+    "#89d88b",
+    "#ebd391",
+    "#74a8fc",
+    "#f2aede",
+    "#6bd7ca",
+    "#bac2de"
+  ],
+  "overrides": {
+    "terminal": {
+      "selection_background": "#f5e0dc",
+      "selection_foreground": "#1e1e2e",
+      "cursor": "#f5e0dc",
+      "cursor_text_color": "#1e1e2e",
+      "url_color": "#f5e0dc"
+    },
+    "window": {
+      "inactiveBorder": "#45475a"
+    }
+  }
+}

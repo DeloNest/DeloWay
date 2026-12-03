@@ -8,6 +8,10 @@
 #     fontconfig and the shell's state files are written there, not to your home;
 #   * GSETTINGS_BACKEND=memory, so gsettings writes (theme, fonts, icons) never
 #     reach your dconf database;
+#   * a private D-Bus session bus (dbus-run-session), so the nested shell's notification
+#     server, tray and portal clients, and the theme engine's environment updates never
+#     touch the real session's bus; the theme engine only signals kitty/Nautilus/Thunar
+#     processes whose HOME is the sandbox;
 #   * only the shell is autostarted: no second polkit agent, LocalSend or wallpaper
 #     daemon competing with the real session.
 #
@@ -33,7 +37,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --fresh) FRESH=true ;;
         --size) SIZE="${2:?--size needs WxH}"; shift ;;
-        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,28p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
     esac
     shift
@@ -88,8 +92,9 @@ export DELOWAY_DIR="$PROJECT_DIR"
 export DELOWAY_CONFIG="$SANDBOX/.config/deloway/deloway.json"
 export AQ_NO_MODIFIERS=1
 
+command -v dbus-run-session >/dev/null 2>&1 || { echo "Error: dbus-run-session (dbus) is required." >&2; exit 1; }
 if command -v start-hyprland >/dev/null 2>&1; then
-    exec start-hyprland -- -c "$CONF"
+    exec dbus-run-session -- start-hyprland -- -c "$CONF"
 else
-    exec Hyprland -c "$CONF"
+    exec dbus-run-session -- Hyprland -c "$CONF"
 fi
