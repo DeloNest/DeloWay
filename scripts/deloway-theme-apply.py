@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """
 DeloWay Desktop - Dynamic System Theme Application Engine
-Reads theme.json and deloway.json, generating consistent, atomic GTK 3.0, GTK 4.0 (libadwaita),
-Thunar, Qt (qt6ct), and gsettings desktop themes matching DeloWay's strict monochrome identity.
+Reads the active theme (shell/theme/themes|pack/<id>.json via deloway_themes) and deloway.json,
+generating consistent, atomic GTK 3.0, GTK 4.0 (libadwaita), Thunar, Qt/KDE, kitty and gsettings
+themes. Every file and setting it changes is backed up first (deloway_theme_backup);
+--revert restores them exactly.
 """
 
 import sys
@@ -15,6 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deloway_dolphin  # noqa: E402
+import deloway_themes  # noqa: E402
+import deloway_theme_backup as backup  # noqa: E402
 
 
 def get_gsettings_value(key: str) -> str:
@@ -71,6 +75,8 @@ def set_gsettings_value(key: str, val: str, dry_run: bool = False):
     current = get_gsettings_value(key)
     if current == str(val):
         return
+    if not dry_run:
+        _record_gsetting("org.gnome.desktop.interface", key)
     if dry_run:
         print(f"[dry-run] gsettings set org.gnome.desktop.interface {key} '{val}' (current: '{current}')")
     else:
@@ -84,9 +90,43 @@ def set_gsettings_value(key: str, val: str, dry_run: bool = False):
             print(f"[deloway-theme] Error setting gsettings {key}: {e}", file=sys.stderr)
 
 
+def _record_gsetting(schema: str, key: str):
+    """Back up a key's current value (GVariant text) before the first change."""
+    try:
+        r = subprocess.run(["gsettings", "get", schema, key], capture_output=True, text=True, timeout=3)
+        if r.returncode == 0:
+            backup.record_setting(schema, key, r.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def session_pids(name: str) -> list:
+    """PIDs of `name` processes that belong to THIS session (same user and same HOME).
+    A nested or sandboxed session must never signal or quit the real session's apps."""
+    uid, home = os.getuid(), os.environ.get("HOME", "")
+    pids = []
+    for p in os.listdir("/proc"):
+        if not p.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{p}").st_uid != uid:
+                continue
+            with open(f"/proc/{p}/comm", encoding="utf-8") as f:
+                if f.read().strip() != name:
+                    continue
+            with open(f"/proc/{p}/environ", "rb") as f:
+                env = dict(kv.split(b"=", 1) for kv in f.read().split(b"\0") if b"=" in kv)
+            if env.get(b"HOME", b"").decode(errors="replace") == home:
+                pids.append(int(p))
+        except (OSError, ValueError):
+            continue
+    return pids
+
+
 def atomic_write_if_changed(target_path: Path, content: str, dry_run: bool = False) -> bool:
     """Write content to target_path atomically only if content has changed."""
-    target_path.parent.mkdir(parents=True, exist_ok=True)
+    if not dry_run:
+        target_path.parent.mkdir(parents=True, exist_ok=True)
 
     if target_path.exists():
         try:
@@ -100,6 +140,7 @@ def atomic_write_if_changed(target_path: Path, content: str, dry_run: bool = Fal
         print(f"[dry-run] Would update: {target_path} ({len(content)} bytes)")
         return True
 
+    backup.record(target_path)
     temp_path = target_path.with_name(f"{target_path.name}.tmp.{os.getpid()}")
     try:
         temp_path.write_text(content, encoding="utf-8")
@@ -113,17 +154,12 @@ def atomic_write_if_changed(target_path: Path, content: str, dry_run: bool = Fal
         return False
 
 
-def build_gtk_css(mode: str) -> str:
-    """Generate dynamic GTK CSS with libadwaita named colors and component styles (Monochrome OLED / High Contrast / Glass)."""
-    is_dark = (mode == "dark" or mode == "glass")
-    project_dir = Path(__file__).resolve().parent.parent
-    theme_file = project_dir / "shell" / "theme" / "themes" / f"deloos-{mode}.json"
-    if not theme_file.exists():
-        theme_file = project_dir / "shell" / "theme" / "themes" / "deloos-dark.json"
-
-    with open(theme_file, "r", encoding="utf-8") as f:
-        theme_data = json.load(f)
-    colors = theme_data.get("colors", {})
+def build_gtk_css(theme: dict) -> str:
+    """Generate dynamic GTK CSS with libadwaita named colors and component styles from an
+    expanded theme (deloway_themes.load)."""
+    mode = theme["mode"]
+    is_dark = mode in ("dark", "glass")
+    colors = theme["colors"]
 
     # Strict Monochrome Tokens derived from single source of truth
     if mode == "glass":
@@ -1109,40 +1145,24 @@ gtk-xft-rgba=rgb
 """
 
 
-def generate_qt6ct_palette(mode: str, config_home: Path, dry_run: bool = False):
+def generate_qt6ct_palette(theme: dict, config_home: Path, dry_run: bool = False):
     """Generate deloway.conf color scheme for qt6ct / qt5ct."""
     qt6ct_dir = config_home / "qt6ct" / "colors"
-    qt6ct_dir.mkdir(parents=True, exist_ok=True)
+    if not dry_run:
+        qt6ct_dir.mkdir(parents=True, exist_ok=True)
     target_conf = qt6ct_dir / "deloway.conf"
 
-    is_dark = (mode == "dark")
-    if is_dark:
-        win_bg = "#000000"
-        win_fg = "#ffffff"
-        base_bg = "#0a0a0a"
-        base_fg = "#ffffff"
-        btn_bg = "#141414"
-        btn_fg = "#ffffff"
-        hl_bg = "#ffffff"
-        hl_fg = "#000000"
-        tip_bg = "#111111"
-        tip_fg = "#ffffff"
-        border = "#222222"
-    else:
-        win_bg = "#ffffff"
-        win_fg = "#0f172a"
-        base_bg = "#ffffff"
-        base_fg = "#0f172a"
-        btn_bg = "#f1f5f9"
-        btn_fg = "#0f172a"
-        hl_bg = "#0f172a"
-        hl_fg = "#ffffff"
-        tip_bg = "#ffffff"
-        tip_fg = "#0f172a"
-        border = "#d5dbe6"
+    mode = "dark" if theme["isDark"] else "light"
+    q = theme["qt"]
+    win_bg, win_fg = q["window_bg"], q["window_fg"]
+    base_bg, base_fg = q["base_bg"], q["base_fg"]
+    btn_bg, btn_fg = q["button_bg"], q["button_fg"]
+    hl_bg, hl_fg = q["highlight_bg"], q["highlight_fg"]
+    tip_bg, tip_fg = q["tooltip_bg"], q["tooltip_fg"]
+    border = q["border"]
 
     conf_content = f"""[ColorScheme]
-# DeloWay Strict Monochrome Qt Color Scheme
+# DeloWay {"Strict Monochrome" if theme["group"] == "builtin" else theme["name"]["en"]} Qt Color Scheme
 # Mode: {mode}
 window_bg={win_bg}
 window_fg={win_fg}
@@ -1165,10 +1185,8 @@ disabled_colors={border}, {btn_bg}, {win_bg}, {base_bg}, {border}, {border}, {bo
 def reload_thunar_safely():
     """Reload Thunar daemon if running, without closing active user windows."""
     try:
-        # Check if thunar process is running
-        proc = subprocess.run(["pgrep", "-x", "thunar"], capture_output=True, text=True)
-        if proc.returncode != 0:
-            return  # Not running
+        if not session_pids("thunar"):
+            return  # Not running in this session
 
         # Check if any Thunar window is currently open in Hyprland
         hypr_proc = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True)
@@ -1245,6 +1263,8 @@ def configure_thunar_defaults(dry_run: bool = False):
 def sync_default_file_manager(dry_run: bool = False):
     """Ensure Thunar is configured as the default file manager and handles org.freedesktop.FileManager1."""
     # 1. xdg-mime defaults
+    if not dry_run:
+        backup.record(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "mimeapps.list")
     for mime in ("inode/directory", "x-scheme-handler/trash"):
         if dry_run:
             print(f"[dry-run] xdg-mime default thunar.desktop {mime}")
@@ -1255,7 +1275,7 @@ def sync_default_file_manager(dry_run: bool = False):
                 pass
 
     # 2. D-Bus activation override
-    dbus_service_dir = Path.home() / ".local" / "share" / "dbus-1" / "services"
+    dbus_service_dir = data_home() / "dbus-1" / "services"
     dbus_service_file = dbus_service_dir / "org.freedesktop.FileManager1.service"
     dbus_service_content = (
         "[D-BUS Service]\n"
@@ -1268,7 +1288,7 @@ def sync_default_file_manager(dry_run: bool = False):
     atomic_write_if_changed(dbus_service_file, dbus_service_content, dry_run=dry_run)
 
     # 3. Systemd user service override for plasma-dolphin.service (which D-Bus delegates to on Arch)
-    systemd_user_dir = Path.home() / ".config" / "systemd" / "user"
+    systemd_user_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user"
     dolphin_override = systemd_user_dir / "plasma-dolphin.service"
     dolphin_override_content = (
         "[Unit]\n"
@@ -1332,12 +1352,11 @@ def sync_system_language(ui_lang: str, dry_run: bool = False):
 
     # 3. Write persistent environment.d config for user session
     try:
-        env_d = Path.home() / ".config" / "environment.d"
+        env_d = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "environment.d"
         env_d.mkdir(parents=True, exist_ok=True)
         conf_file = env_d / "10-deloway-lang.conf"
         content = f"# Generated by DeloWay Theme & System Engine\nLANGUAGE={lang_val}\n"
-        if not conf_file.exists() or conf_file.read_text(encoding="utf-8") != content:
-            conf_file.write_text(content, encoding="utf-8")
+        atomic_write_if_changed(conf_file, content)
     except Exception as e:
         print(f"[deloway-theme] Note writing environment.d: {e}", file=sys.stderr)
 
@@ -1357,42 +1376,59 @@ def sync_system_language(ui_lang: str, dry_run: bool = False):
 # Strict monochrome: every "accent" slot is the neutral high-contrast colour.
 
 DELOWAY_THEME_NAMES = {"dark": "DeloWay-Dark", "light": "DeloWay-Light", "glass": "DeloWay-Glass"}
+# Written into everything generated for a "More themes" theme, so stale ones can be found
+# and removed again without touching anything DeloWay did not create.
+PACK_MARKER = "DeloWay More themes"
 
-PALETTES = {
-    "glass": {
-        "window_bg": "rgba(0, 0, 0, 0.85)", "window_fg": "#ffffff",
-        "view_bg": "rgba(0, 0, 0, 0.85)", "view_fg": "#ffffff",
-        "headerbar_bg": "rgba(10, 10, 10, 0.75)", "headerbar_fg": "#ffffff", "headerbar_border": "rgba(255, 255, 255, 0.12)",
-        "sidebar_bg": "rgba(10, 10, 10, 0.65)", "sidebar_fg": "#ffffff", "sidebar_border": "rgba(255, 255, 255, 0.10)",
-        "card_bg": "rgba(20, 20, 20, 0.65)", "card_fg": "#ffffff",
-        "dialog_bg": "#141414", "popover_bg": "#141414",
-        "border": "rgba(255, 255, 255, 0.12)", "shade": "rgba(0, 0, 0, 0.36)",
-        "accent_bg": "#ffffff", "accent_fg": "#000000", "accent": "#ffffff",
-        "destructive": "#ef4444", "warning": "#f59e0b", "success": "#10b981",
-    },
-    "dark": {
-        "window_bg": "#000000", "window_fg": "#ffffff",
-        "view_bg": "#000000", "view_fg": "#ffffff",
-        "headerbar_bg": "#0a0a0a", "headerbar_fg": "#ffffff", "headerbar_border": "#222222",
-        "sidebar_bg": "#0a0a0a", "sidebar_fg": "#ffffff", "sidebar_border": "#1a1a1a",
-        "card_bg": "#111111", "card_fg": "#ffffff",
-        "dialog_bg": "#0a0a0a", "popover_bg": "#111111",
-        "border": "#222222", "shade": "rgba(0, 0, 0, 0.36)",
-        "accent_bg": "#ffffff", "accent_fg": "#000000", "accent": "#ffffff",
-        "destructive": "#ef4444", "warning": "#f59e0b", "success": "#10b981",
-    },
-    "light": {
-        "window_bg": "#ffffff", "window_fg": "#0f172a",
-        "view_bg": "#ffffff", "view_fg": "#0f172a",
-        "headerbar_bg": "#f8fafc", "headerbar_fg": "#0f172a", "headerbar_border": "#e2e8f0",
-        "sidebar_bg": "#f8fafc", "sidebar_fg": "#0f172a", "sidebar_border": "#e2e8f0",
-        "card_bg": "#ffffff", "card_fg": "#0f172a",
-        "dialog_bg": "#ffffff", "popover_bg": "#ffffff",
-        "border": "#d5dbe6", "shade": "rgba(0, 0, 0, 0.07)",
-        "accent_bg": "#0f172a", "accent_fg": "#ffffff", "accent": "#0f172a",
-        "destructive": "#dc2626", "warning": "#d97706", "success": "#059669",
-    },
-}
+
+def data_home() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+
+
+def gtk_theme_name(theme: dict) -> str:
+    return DELOWAY_THEME_NAMES.get(theme["id"]) or f"DeloWay-{theme['id']}"
+
+
+def kde_scheme_name(theme: dict) -> str:
+    if theme["group"] == "builtin":
+        return "DeloWay" + ("Dark" if theme["isDark"] else "Light")
+    return f"DeloWay-{theme['id']}"
+
+
+def prune_pack_outputs(config_home: Path, keep: set, dry_run: bool = False):
+    """Remove generated files of pack themes that are no longer active (or the pack is off).
+    Only DeloWay-made files are touched: theme dirs/schemes carry PACK_MARKER and the
+    GTK4 stylesheets live in DeloWay's own themes/ folder."""
+    builtin = set(deloway_themes.builtin_ids())
+    targets = []
+    troot = data_home() / "themes"
+    if troot.is_dir():
+        for d in troot.glob("DeloWay-*"):
+            tid = d.name[len("DeloWay-"):]
+            idx = d / "index.theme"
+            if tid in keep or d.name in DELOWAY_THEME_NAMES.values() or not idx.is_file():
+                continue
+            if PACK_MARKER in idx.read_text(encoding="utf-8", errors="replace"):
+                targets.append(d)
+    for f in (config_home / "gtk-4.0" / "themes").glob("deloway-*.css"):
+        tid = f.stem[len("deloway-"):]
+        if tid not in keep and tid not in builtin:
+            targets.append(f)
+    for f in (data_home() / "color-schemes").glob("DeloWay-*.colors"):
+        tid = f.stem[len("DeloWay-"):]
+        if tid not in keep and PACK_MARKER in f.read_text(encoding="utf-8", errors="replace"):
+            targets.append(f)
+    for t in targets:
+        if dry_run:
+            print(f"[dry-run] Would remove {t}")
+            continue
+        backup.record(t)
+        if t.is_dir():
+            import shutil
+            shutil.rmtree(t)
+        else:
+            t.unlink()
+        print(f"[deloway-theme] Removed {t}")
 
 
 def radius_tokens(element_radius: float) -> dict:
@@ -1427,10 +1463,11 @@ def _adw_vars(pal: dict) -> str:
     return "\n".join(f"    --{k}: {val};" for k, val in v.items())
 
 
-def build_gtk4_modular_theme(theme_name: str) -> str:
-    """Build modular GTK4 stylesheet for a specific theme (dark, glass, or light).
+def build_gtk4_modular_theme(theme: dict) -> str:
+    """Build modular GTK4 stylesheet for one expanded theme.
     Defines both standard @define-color tokens and CSS custom properties (--var)."""
-    pal = PALETTES.get(theme_name, PALETTES["dark"])
+    pal = theme["gtk"]
+    theme_name = theme["id"]
 
     defines = [
         f"@define-color window_bg_color {pal['window_bg']};",
@@ -1465,7 +1502,7 @@ def build_gtk4_modular_theme(theme_name: str) -> str:
         f"@define-color error_fg_color #ffffff;",
         f"@define-color error_color {pal['destructive']};",
         f"@define-color warning_bg_color {pal['warning']};",
-        f"@define-color warning_fg_color {'#000000' if theme_name == 'light' else 'rgba(0, 0, 0, 0.8)'};",
+        f"@define-color warning_fg_color {'rgba(0, 0, 0, 0.8)' if theme['isDark'] else '#000000'};",
         f"@define-color warning_color {pal['warning']};",
         f"@define-color success_bg_color {pal['success']};",
         f"@define-color success_fg_color #ffffff;",
@@ -1476,7 +1513,7 @@ def build_gtk4_modular_theme(theme_name: str) -> str:
 
     return f"""/* ========================================================================== */
 /* DeloWay GTK4 Theme Palette: {theme_name.upper():<10}                           */
-/* Strict Monochrome — Generated by deloway-theme-apply.py                      */
+/* {"Strict Monochrome — Generated by deloway-theme-apply.py                     " if theme["group"] == "builtin" else (theme["name"]["en"] + " (More themes) — Generated by deloway-theme-apply.py").ljust(76)} */
 /* ========================================================================== */
 
 /* --- Standard GTK @define-color definitions --- */
@@ -1839,16 +1876,16 @@ window.nautilus-window,
 """
 
 
-def write_gtk4_modular_themes(gtk4_dir: Path, radius: dict, dry_run: bool = False):
-    """Write modular GTK4 stylesheets (deloway-dark.css, deloway-glass.css, deloway-light.css, nautilus.css)
+def write_gtk4_modular_themes(gtk4_dir: Path, radius: dict, themes: list, dry_run: bool = False):
+    """Write modular GTK4 stylesheets (deloway-<id>.css for every generated theme, nautilus.css)
     into ~/.config/gtk-4.0/themes/."""
     themes_dir = gtk4_dir / "themes"
     if not dry_run:
         themes_dir.mkdir(parents=True, exist_ok=True)
 
-    for mode in ("dark", "glass", "light"):
-        content = build_gtk4_modular_theme(mode)
-        atomic_write_if_changed(themes_dir / f"deloway-{mode}.css", content, dry_run=dry_run)
+    for theme in themes:
+        content = build_gtk4_modular_theme(theme)
+        atomic_write_if_changed(themes_dir / f"deloway-{theme['id']}.css", content, dry_run=dry_run)
 
     nautilus_content = build_nautilus_css(radius)
     atomic_write_if_changed(themes_dir / "nautilus.css", nautilus_content, dry_run=dry_run)
@@ -1878,11 +1915,11 @@ def build_gtk4_css(radius: dict, theme_name: str = "dark", font_family: str = "C
     """DeloWay GTK4 / libadwaita root stylesheet.
     Imports active modular theme palette and dedicated Nautilus styling."""
     r = radius
-    target_theme = theme_name if theme_name in ("dark", "glass", "light") else "dark"
+    target_theme = theme_name if deloway_themes.theme_path(theme_name) else deloway_themes.default_theme()
 
     return f"""/* ========================================================================== */
 /* DeloWay GTK4 / Libadwaita Stylesheet — Dynamic Theme Loader                 */
-/* Mode: {target_theme:<10} Identity: Strict Monochrome (OLED / Light / Glass) */
+/* Mode: {target_theme:<10} Identity: {"Strict Monochrome (OLED / Light / Glass)" if target_theme in deloway_themes.builtin_ids() else "More themes"} */
 /* ========================================================================== */
 
 @import url("themes/deloway-{target_theme}.css");
@@ -1908,11 +1945,11 @@ label {{ line-height: {lh}; }}
 """ if (lh := gtk_line_height(font_family)) < 1.0 else "")
 
 
-def build_gtk3_theme(mode: str, radius: dict, base_url: str) -> str:
-    """GTK3 theme CSS: adw-gtk3 (or GTK's own Adwaita) + DeloWay monochrome overrides + shape tokens."""
+def build_gtk3_theme(theme: dict, radius: dict, base_url: str) -> str:
+    """GTK3 theme CSS: adw-gtk3 (or GTK's own Adwaita) + DeloWay overrides + shape tokens."""
     r = radius
     return (f'@import url("{base_url}");\n\n'
-            + build_gtk_css(mode)
+            + build_gtk_css(theme)
             + f"""
 /* --- Shape language (Settings → Appearance → Shell Corner Radius) --- */
 button, entry, spinbutton, combobox button, .linked > button {{ border-radius: {r["small"]}px; }}
@@ -1922,10 +1959,11 @@ window.csd.dialog, messagedialog.csd {{ border-radius: {r["large"]}px; }}
 """)
 
 
-def write_gtk3_themes(radius: dict, dry_run: bool = False):
-    """Install ~/.local/share/themes/DeloWay-{Dark,Light,Glass} (index.theme + gtk-3.0)."""
-    themes_root = Path.home() / ".local" / "share" / "themes"
-    for mode, name in DELOWAY_THEME_NAMES.items():
+def write_gtk3_themes(radius: dict, themes: list, dry_run: bool = False):
+    """Install ~/.local/share/themes/DeloWay-<name> (index.theme + gtk-3.0) for every generated theme."""
+    themes_root = data_home() / "themes"
+    for theme in themes:
+        mode, name = theme["mode"], gtk_theme_name(theme)
         # Base: adw-gtk3 (adw-gtk-theme) when installed, else the Adwaita GTK3 compiles in.
         # There is no /usr/share/themes/Adwaita-dark/gtk-3.0/gtk.css file to import — that
         # path made GTK3 apps render the DeloWay overrides with no base theme at all.
@@ -1937,13 +1975,14 @@ def write_gtk3_themes(radius: dict, dry_run: bool = False):
                         + ("gtk-contained-dark.css" if mode in ("dark", "glass") else "gtk-contained.css"))
             base_name = "Adwaita"
         tdir = themes_root / name
+        what = "strict monochrome" if theme["group"] == "builtin" else f"{theme['name']['en']} ({PACK_MARKER})"
         index = (f"[Desktop Entry]\nType=X-GNOME-Metatheme\nName={name}\n"
-                 f"Comment=DeloWay strict monochrome ({mode}) on top of {base_name}\n"
+                 f"Comment=DeloWay {what} ({mode}) on top of {base_name}\n"
                  f"Encoding=UTF-8\n\n[X-GNOME-Metatheme]\nGtkTheme={name}\n")
         if not dry_run:
             (tdir / "gtk-3.0").mkdir(parents=True, exist_ok=True)
         atomic_write_if_changed(tdir / "index.theme", index, dry_run=dry_run)
-        atomic_write_if_changed(tdir / "gtk-3.0" / "gtk.css", build_gtk3_theme(mode, radius, base_url), dry_run=dry_run)
+        atomic_write_if_changed(tdir / "gtk-3.0" / "gtk.css", build_gtk3_theme(theme, radius, base_url), dry_run=dry_run)
 
 
 GTK3_USER_CSS = """/* DeloWay: GTK3 styling lives in the DeloWay-Dark / DeloWay-Light themes
@@ -2083,13 +2122,9 @@ def breeze_style_installed() -> bool:
                for d in ("/usr/lib/qt6/plugins", "/usr/lib64/qt6/plugins"))
 
 
-def build_kdeglobals_groups(mode: str, font_family: str, font_scale: float, icon_theme: str) -> dict:
-    pal = PALETTES["dark" if mode == "dark" else "light"]
-    dark = mode == "dark"
-    muted = "#8a8a8a" if dark else "#64748b"
-    alt = "#0a0a0a" if dark else "#f8fafc"
-    button = "#141414" if dark else "#f1f5f9"
-    tooltip = "#111111" if dark else "#ffffff"
+def build_kdeglobals_groups(theme: dict, font_family: str, font_scale: float, icon_theme: str) -> dict:
+    k = theme["kde"]
+    muted, alt, button, tooltip = k["muted"], k["alt"], k["button"], k["tooltip"]
     # Selection: the identity's active colour (white on black / slate on white), as the GTK
     # themes use it. Breeze fills progress bars, sliders and checked boxes with it: the
     # dark grey used before (#2e2e2e) left a copy's progress nearly invisible.
@@ -2097,8 +2132,9 @@ def build_kdeglobals_groups(mode: str, font_family: str, font_scale: float, icon
     # name in the normal text colour (KFilePlacesView), so white there was white on white:
     # inactive windows get their own mid-grey selection ([Colors:Selection][Inactive]),
     # readable under the normal text and still visible as a fill.
-    selection = pal["accent_bg"]
-    selection_inactive = "#5c5c5c" if dark else "#cbd5e1"
+    selection = k["selection"]
+    selection_inactive = k["selectionInactive"]
+    scheme = kde_scheme_name(theme)
 
     def role(bg, fg, bg_alt=None):
         return {
@@ -2107,17 +2143,17 @@ def build_kdeglobals_groups(mode: str, font_family: str, font_scale: float, icon
             "ForegroundActive": _kde_rgb(fg), "ForegroundLink": _kde_rgb(fg),
             "ForegroundVisited": _kde_rgb(muted),
             # Focus rings and hover: the neutral high-contrast colour, never an accent.
-            "DecorationFocus": _kde_rgb(pal["accent_bg"]), "DecorationHover": _kde_rgb(muted),
+            "DecorationFocus": _kde_rgb(selection), "DecorationHover": _kde_rgb(muted),
             # The only three semantic colours.
-            "ForegroundNegative": _kde_rgb(pal["destructive"]),
-            "ForegroundNeutral": _kde_rgb(pal["warning"]),
-            "ForegroundPositive": _kde_rgb(pal["success"]),
+            "ForegroundNegative": _kde_rgb(k["danger"]),
+            "ForegroundNeutral": _kde_rgb(k["warning"]),
+            "ForegroundPositive": _kde_rgb(k["success"]),
         }
 
     size = max(6, round(11 * font_scale))
     groups = {
         "General": {
-            "ColorScheme": "DeloWay" + ("Dark" if dark else "Light"),
+            "ColorScheme": scheme,
             "font": f"{font_family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
             "menuFont": f"{font_family},{size},-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
             "toolBarFont": f"{font_family},{max(6, size - 1)},-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
@@ -2131,21 +2167,21 @@ def build_kdeglobals_groups(mode: str, font_family: str, font_scale: float, icon
         # KDE apps with a colour-scheme menu (Dolphin, Kate, Okular…) read the scheme from
         # their own rc, falling back to kdeglobals; unset, they picked Breeze (Dark)
         # themselves on a non-Plasma desktop. Set once here for all of them.
-        "UiSettings": {"ColorScheme": "DeloWay" + ("Dark" if dark else "Light")},
+        "UiSettings": {"ColorScheme": scheme},
         # Window (sidebars, status bar, dialogs) one step above View (the file list, text
         # areas), as the GTK themes layer sidebar_bg over view_bg: with both pure black
         # Dolphin's places panel, toolbar and files ran together as one flat surface.
-        "Colors:Window": role(pal["sidebar_bg"], pal["window_fg"], alt),
-        "Colors:View": role(pal["view_bg"], pal["view_fg"], alt),
-        "Colors:Button": role(button, pal["window_fg"]),
-        "Colors:Header": role(pal["headerbar_bg"], pal["headerbar_fg"]),
-        "Colors:Tooltip": role(tooltip, pal["window_fg"]),
-        "Colors:Complementary": role(pal["window_bg"], pal["window_fg"]),
-        "Colors:Selection": role(selection, pal["accent_fg"]),
-        "Colors:Selection][Inactive": role(selection_inactive, pal["window_fg"]),
+        "Colors:Window": role(k["windowBg"], k["fg"], alt),
+        "Colors:View": role(k["viewBg"], k["fg"], alt),
+        "Colors:Button": role(button, k["fg"]),
+        "Colors:Header": role(k["headerBg"], k["fg"]),
+        "Colors:Tooltip": role(tooltip, k["fg"]),
+        "Colors:Complementary": role(k["complementaryBg"], k["fg"]),
+        "Colors:Selection": role(selection, k["selectionFg"]),
+        "Colors:Selection][Inactive": role(selection_inactive, k["fg"]),
         "WM": {
-            "activeBackground": _kde_rgb(pal["headerbar_bg"]), "activeForeground": _kde_rgb(pal["headerbar_fg"]),
-            "inactiveBackground": _kde_rgb(pal["headerbar_bg"]), "inactiveForeground": _kde_rgb(muted),
+            "activeBackground": _kde_rgb(k["headerBg"]), "activeForeground": _kde_rgb(k["fg"]),
+            "inactiveBackground": _kde_rgb(k["headerBg"]), "inactiveForeground": _kde_rgb(muted),
         },
         # No tinting of inactive windows: it shifted the monochrome palette.
         "ColorEffects:Inactive": {"Enable": "false", "ChangeSelectionColor": "false"},
@@ -2158,14 +2194,22 @@ COLOR_GROUPS = ("Colors:Window", "Colors:View", "Colors:Button", "Colors:Header"
                 "ColorEffects:Inactive")
 
 
-def write_kde_color_schemes(data_home: Path, dry_run: bool = False):
-    """~/.local/share/color-schemes/DeloWay{Dark,Light}.colors. KDE apps resolve the
-    ColorScheme named in kdeglobals to one of these files; a name with no file made
-    them fall back to Breeze (Dark) — grey background, blue selection."""
-    for mode in ("dark", "light"):
-        groups = build_kdeglobals_groups(mode, "Cairo", 1.0, "")
+def write_kde_color_schemes(data_home: Path, themes: list, dry_run: bool = False):
+    """~/.local/share/color-schemes/<scheme>.colors for every generated theme (DeloWayDark,
+    DeloWayLight, DeloWay-<pack id>). KDE apps resolve the ColorScheme named in kdeglobals
+    to one of these files; a name with no file made them fall back to Breeze (Dark)."""
+    seen = set()
+    for theme in themes:
+        groups = build_kdeglobals_groups(theme, "Cairo", 1.0, "")
         name = groups["General"]["ColorScheme"]
-        lines = ["[General]", f"ColorScheme={name}", f"Name=DeloWay {'Dark' if mode == 'dark' else 'Light'}", ""]
+        if name in seen:
+            continue                          # Glass shares DeloWayDark
+        seen.add(name)
+        title = ("DeloWay " + ("Dark" if theme["isDark"] else "Light")) if theme["group"] == "builtin" \
+            else f"DeloWay {theme['name']['en']}"
+        lines = ["[General]", f"ColorScheme={name}", f"Name={title}", ""]
+        if theme["group"] != "builtin":
+            lines.insert(0, f"# {PACK_MARKER}")
         for group in COLOR_GROUPS:
             lines.append(f"[{group}]")
             lines.extend(f"{k}={v}" for k, v in groups[group].items())
@@ -2175,7 +2219,7 @@ def write_kde_color_schemes(data_home: Path, dry_run: bool = False):
         atomic_write_if_changed(data_home / "color-schemes" / f"{name}.colors", "\n".join(lines), dry_run=dry_run)
 
 
-def write_kdeglobals(mode: str, font_family: str, font_scale: float, icon_theme: str,
+def write_kdeglobals(theme: dict, font_family: str, font_scale: float, icon_theme: str,
                      config_home: Path, dry_run: bool = False) -> bool:
     """Merge DeloWay's groups into kdeglobals: our keys are set, anything else the user
     (or another KDE app) keeps there is left as it is."""
@@ -2189,7 +2233,7 @@ def write_kdeglobals(mode: str, font_family: str, font_scale: float, icon_theme:
         except configparser.Error as e:
             print(f"[deloway-theme] kdeglobals unreadable, left alone: {e}", file=sys.stderr)
             return False
-    for group, keys in build_kdeglobals_groups(mode, font_family, font_scale, icon_theme).items():
+    for group, keys in build_kdeglobals_groups(theme, font_family, font_scale, icon_theme).items():
         if not cfg.has_section(group):
             cfg.add_section(group)
         for k, v in keys.items():
@@ -2324,7 +2368,7 @@ def sync_dolphin_panel_side(ui_language: str, dry_run: bool = False) -> bool:
 def apply_qt_environment(dry_run: bool = False):
     """Qt5/Qt6 → gtk3 platform theme (palette + fonts from the DeloWay GTK theme).
     Persisted for new sessions (environment.d) and pushed into the running one."""
-    env_file = Path.home() / ".config" / "environment.d" / "80-deloway-toolkits.conf"
+    env_file = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "environment.d" / "80-deloway-toolkits.conf"
     qt_env = qt_environment()
     body = "# Managed by DeloWay: Qt apps take palette/fonts from the DeloWay GTK theme\n" + \
            "".join(f"{k}={v}\n" for k, v in qt_env.items())
@@ -2347,6 +2391,12 @@ def configure_flatpak_theming(dry_run: bool = False):
     the user's Flatpak overrides is touched. GTK3 Flatpaks are not covered: our GTK3
     themes import adw-gtk3 from /usr/share, which a Flatpak does not have."""
     grant = "xdg-config/gtk-4.0:ro"
+    if not dry_run:
+        fp = data_home() / "flatpak"
+        # Even `flatpak override --show` creates the user installation's bookkeeping files;
+        # back up the folder only when it does not exist yet (it can hold app installations).
+        for path in ((fp,) if not fp.exists() else (fp / "overrides" / "global", fp / ".changed")):
+            backup.record(path)
     try:
         shown = subprocess.run(["flatpak", "override", "--user", "--show"], capture_output=True,
                                text=True, timeout=5).stdout
@@ -2372,6 +2422,7 @@ def set_gsettings_raw(schema: str, key: str, val: str, dry_run: bool = False):
         if dry_run:
             print(f"[dry-run] gsettings set {schema} {key} '{val}'")
             return
+        backup.record_setting(schema, key, cur.stdout.strip())
         subprocess.run(["gsettings", "set", schema, key, val], capture_output=True, timeout=3)
         print(f"[deloway-theme] gsettings set {key} -> {val}")
     except Exception as e:
@@ -2379,182 +2430,118 @@ def set_gsettings_raw(schema: str, key: str, val: str, dry_run: bool = False):
 
 
 def signal_kitty_instances() -> int:
-    """Send SIGUSR1 to all Kitty processes belonging to the current user."""
+    """SIGUSR1 (reload config) to the kitty processes of THIS session only."""
     import signal
-    uid = os.getuid()
-    pids = []
-    try:
-        res = subprocess.run(["pgrep", "-u", str(uid), "-x", "kitty"], capture_output=True, text=True, check=False)
-        for line in res.stdout.strip().splitlines():
-            if line.strip().isdigit():
-                pids.append(int(line.strip()))
-    except Exception:
-        for p in os.listdir("/proc"):
-            if not p.isdigit():
-                continue
-            try:
-                if os.stat(f"/proc/{p}").st_uid != uid:
-                    continue
-                with open(f"/proc/{p}/comm", "r") as f:
-                    if f.read().strip() == "kitty":
-                        pids.append(int(p))
-            except Exception:
-                continue
-
-    signaled_count = 0
-    for pid in pids:
+    count = 0
+    for pid in session_pids("kitty"):
         try:
             os.kill(pid, signal.SIGUSR1)
-            signaled_count += 1
+            count += 1
         except (ProcessLookupError, PermissionError):
             pass
-    return signaled_count
+    return count
 
 
-def sync_kitty_theme(theme_name: str, project_dir: Path, config_home: Path, dry_run: bool = False) -> bool:
-    """Generate ~/.config/deloway/kitty-theme.conf from the active theme and signal running Kitty instances."""
-    themes_dir = project_dir / "shell" / "theme" / "themes"
-    theme_json_path = themes_dir / f"deloos-{theme_name}.json"
-    if not theme_json_path.exists():
-        theme_json_path = themes_dir / "deloos-dark.json"
+KITTY_KEYS = ("background", "foreground", "selection_background", "selection_foreground",
+              "cursor", "cursor_text_color", "url_color")
 
-    try:
-        with open(theme_json_path, "r", encoding="utf-8") as f:
-            theme_data = json.load(f)
-    except Exception as e:
-        print(f"[deloway-theme] Warning: Cannot read {theme_json_path}: {e}", file=sys.stderr)
-        return False
 
-    colors = theme_data.get("colors", {})
-    ansi = theme_data.get("ansi", {})
-
-    bg = colors.get("background", "#000000")
-    fg = colors.get("text", "#ffffff")
-    opacity = colors.get("backgroundAlpha", 1.0)
-    if theme_name == "glass":
-        opacity = 0.85
-    else:
-        opacity = 1.0
-
+def build_kitty_theme(theme: dict) -> str:
+    """Colours for DeloWay's kitty profile. config/kitty/*-theme.auto.conf include this file
+    (~/.config/deloway/kitty-theme.conf) after their own built-in colours."""
+    term = theme["terminal"]
     lines = [
-        "# ==============================================================================",
-        "# DeloWay Kitty Theme (Auto-generated from Theme.qml — do not edit manually)",
-        f"# Active Theme: {theme_name} | Background Opacity: {opacity:.2f}",
-        "# ==============================================================================",
-        "dynamic_background_opacity yes",
-        f"background {bg}",
-        f"foreground {fg}",
-        f"background_opacity {opacity:.2f}",
-        "",
-        "# Selection & Cursor (from Theme.qml)",
-        f"selection_foreground   {colors.get('selectionForeground', fg)}",
-        f"selection_background   {colors.get('selectionBackground', bg)}",
-        f"cursor                 {colors.get('cursor', fg)}",
-        f"cursor_text_color      {colors.get('cursorTextColor', bg)}",
-        f"url_color              {colors.get('urlColor', fg)}",
-        "",
-        "# Tab Bar & Window Borders (from Theme.qml)",
-        f"active_tab_foreground   {colors.get('activeTabForeground', fg)}",
-        f"active_tab_background   {colors.get('activeTabBackground', bg)}",
-        f"inactive_tab_foreground {colors.get('inactiveTabForeground', fg)}",
-        f"inactive_tab_background {colors.get('inactiveTabBackground', bg)}",
-        f"tab_bar_background      {colors.get('tabBarBackground', bg)}",
-        f"active_border_color     {colors.get('borderHighlight', fg)}",
-        f"inactive_border_color   {colors.get('borderSubtle', bg)}",
-        "",
-        "# 16-color ANSI Palette (Calibrated for strict monochrome & WCAG AA)",
+        "# DeloWay kitty colours — generated by deloway-theme-apply.py from the active theme.",
+        f"# Theme: {theme['id']} — do not edit; changes are overwritten on the next theme switch.",
     ]
-    for i in range(16):
-        key = f"color{i}"
-        hex_code = ansi.get(key, "#ffffff")
-        lines.append(f"{key:<8} {hex_code}")
+    lines += [f"{k:<21} {term[k]}" for k in KITTY_KEYS]
+    lines += [f"color{i:<5} {c}" for i, c in enumerate(term["ansi"])]
+    if "background_opacity" in term:
+        lines += ["dynamic_background_opacity yes", f"background_opacity {float(term['background_opacity']):.2f}"]
+    else:
+        lines += ["background_opacity 1.00"]
+    return "\n".join(lines) + "\n"
 
-    content = "\n".join(lines) + "\n"
-    deloway_conf_dir = config_home / "deloway"
-    target_file = deloway_conf_dir / "kitty-theme.conf"
 
-    if dry_run:
-        print(f"[dry-run] Would write {target_file} for theme '{theme_name}' (opacity: {opacity})")
-        return True
-
-    deloway_conf_dir.mkdir(parents=True, exist_ok=True)
-    target_file.write_text(content, encoding="utf-8")
-    print(f"[deloway-theme] Kitty theme written -> {target_file} (mode: {theme_name}, opacity: {opacity})")
-
-    signaled = signal_kitty_instances()
-    if signaled > 0:
-        print(f"[deloway-theme] Signaled {signaled} running Kitty instance(s) with SIGUSR1")
+def sync_kitty_theme(theme: dict, config_home: Path, dry_run: bool = False) -> bool:
+    """Write ~/.config/deloway/kitty-theme.conf and reload this session's kitty windows."""
+    target_file = config_home / "deloway" / "kitty-theme.conf"
+    changed = atomic_write_if_changed(target_file, build_kitty_theme(theme), dry_run=dry_run)
+    if changed and not dry_run:
+        signaled = signal_kitty_instances()
+        if signaled > 0:
+            print(f"[deloway-theme] Reloaded {signaled} kitty window process(es) of this session")
     return True
+
+
+def read_user_config() -> tuple:
+    """(path, dict) of deloway.json: $DELOWAY_CONFIG, else $XDG_CONFIG_HOME/deloway/deloway.json."""
+    env = os.environ.get("DELOWAY_CONFIG")
+    path = Path(env) if env else Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "deloway" / "deloway.json"
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return path, json.load(f)
+    except FileNotFoundError:
+        return path, {}
+    except (OSError, ValueError) as e:
+        print(f"[deloway-theme] Warning reading {path}: {e}", file=sys.stderr)
+        return path, {}
 
 
 def main():
     parser = argparse.ArgumentParser(description="DeloWay Dynamic System Theme Engine")
     parser.add_argument("--dry-run", action="store_true", help="Preview changes without writing files or setting gsettings")
-    parser.add_argument("--theme-json", type=str, default="", help="Path to theme.json (defaults to project theme.json)")
-    parser.add_argument("--theme", type=str, default="", choices=["dark", "light", "glass"], help="Theme name")
-    parser.add_argument("--mode", type=str, default="", choices=["dark", "light"], help="Force theme mode")
+    parser.add_argument("--theme", type=str, default="", help="Theme id: dark, glass, light, or a More themes id")
+    parser.add_argument("--mode", type=str, default="", choices=["dark", "light"],
+                        help="Deprecated: the mode comes from the theme; used only without --theme")
+    parser.add_argument("--more-themes", type=str, default="", choices=["on", "off"],
+                        help="Whether the More themes pack is enabled (default: deloway.json)")
     parser.add_argument("--font-scale", type=float, default=0.0, help="Override font size scale factor (e.g. 0.85, 1.0, 1.15)")
     parser.add_argument("--radius", type=float, default=-1.0, help="Shell corner radius setting in px (Settings → Appearance)")
+    parser.add_argument("--revert", action="store_true",
+                        help="Restore every file and setting the engine changed, as it was before its first run")
     args = parser.parse_args()
 
-    project_dir = Path(__file__).resolve().parent.parent
-    theme_json_path = Path(args.theme_json) if args.theme_json else project_dir / "shell" / "theme" / "theme.json"
-    user_config_path = Path.home() / ".config" / "deloway" / "deloway.json"
+    if args.revert:
+        sys.exit(1 if backup.revert(dry_run=args.dry_run) else 0)
 
-    # 1. Determine theme mode, font scale, system language, and font family
-    theme_name = "dark"
-    mode = "dark"
-    font_scale = 1.0
-    ui_language = "ar"
-    font_family = "Cairo"
-    element_radius = 8.0
+    _, u_cfg = read_user_config()
 
-    if user_config_path.exists():
-        try:
-            with open(user_config_path, "r", encoding="utf-8") as f:
-                u_cfg = json.load(f)
-            t_cfg = u_cfg.get("theme", {})
-            theme_name = t_cfg.get("themeName", "dark")
-            mode = t_cfg.get("mode", mode)
-            font_scale = float(t_cfg.get("fontSizeScale", font_scale))
-            font_family = t_cfg.get("fontFamily", font_family)
-            element_radius = float(t_cfg.get("elementRadius", 8))
-            s_cfg = u_cfg.get("system", {})
-            ui_language = s_cfg.get("uiLanguage", ui_language)
-        except Exception as e:
-            print(f"[deloway-theme] Warning reading {user_config_path}: {e}", file=sys.stderr)
-
-    # The mode comes from deloway.json (or --mode) only. shell/theme/theme.json is no
-    # longer written by the shell, so it must not override the user's choice.
-
-    if args.theme:
-        theme_name = args.theme
-        if theme_name == "glass":
-            mode = "glass"
-        elif theme_name == "light":
-            mode = "light"
-        else:
-            mode = "dark"
-    elif args.mode:
-        mode = args.mode
-        if not args.theme:
-            theme_name = mode
-    elif theme_name == "glass":
-        mode = "glass"
-    elif theme_name == "light":
-        mode = "light"
-    else:
-        mode = "dark"
+    # 1. Theme, font scale, system language and font family
+    t_cfg = u_cfg.get("theme", {}) if isinstance(u_cfg.get("theme"), dict) else {}
+    s_cfg = u_cfg.get("system", {}) if isinstance(u_cfg.get("system"), dict) else {}
+    requested = args.theme or (args.mode if args.mode else t_cfg.get("themeName") or deloway_themes.default_theme())
+    pack_on = (args.more_themes == "on") if args.more_themes else bool(t_cfg.get("moreThemes", False))
+    theme_name = deloway_themes.resolve_id(str(requested).lower().strip(), pack_on)
+    if theme_name != requested:
+        print(f"[deloway-theme] Theme '{requested}' is not available; using '{theme_name}'.", file=sys.stderr)
+    try:
+        font_scale = float(t_cfg.get("fontSizeScale", 1.0))
+        element_radius = float(t_cfg.get("elementRadius", 8))
+    except (TypeError, ValueError):
+        font_scale, element_radius = 1.0, 8.0
+    font_family = t_cfg.get("fontFamily", "Cairo")
+    ui_language = s_cfg.get("uiLanguage", "ar")
 
     if args.font_scale > 0.0:
         font_scale = args.font_scale
     if args.radius >= 0:
         element_radius = args.radius
 
-    is_dark = (mode in ("dark", "glass"))
+    theme = deloway_themes.load(theme_name)
+    mode = theme["mode"]
+    is_dark = theme["isDark"]
+    # Built-ins are always generated (switching between them stays instant and GTK3 can
+    # reload them live); a pack theme only while it is the active one.
+    generated = [deloway_themes.load(t) for t in deloway_themes.builtin_ids()]
+    if theme["group"] != "builtin":
+        generated.append(theme)
+
+    if not args.dry_run:
+        backup.activate()
 
     # 2. DeloWay GTK3 themes (adw-gtk3 + overrides) — switching them reloads apps live
-    gtk_theme = DELOWAY_THEME_NAMES.get(theme_name, DELOWAY_THEME_NAMES["dark" if is_dark else "light"])
+    gtk_theme = gtk_theme_name(theme)
     color_scheme = "prefer-dark" if is_dark else "prefer-light"
     radius = radius_tokens(element_radius)
 
@@ -2574,7 +2561,8 @@ def main():
     base_font = f"{font_family} 11"
     font_name = get_font_name_with_scale(font_scale, base_font)
 
-    print(f"[deloway-theme] Mode: {mode} | Identity: Monochrome | GTK Theme: {gtk_theme}")
+    identity = "Monochrome" if theme["group"] == "builtin" else f"{theme['name']['en']} (More themes)"
+    print(f"[deloway-theme] Mode: {mode} | Identity: {identity} | GTK Theme: {gtk_theme}")
     print(f"[deloway-theme] Language: {ui_language} | Font: '{font_name}' (scale: {font_scale}) | Icons: '{icon_theme}'")
 
     # 4. Build INI contents (CSS is generated per toolkit below)
@@ -2585,23 +2573,20 @@ def main():
     gtk3_dir = config_home / "gtk-3.0"
     gtk4_dir = config_home / "gtk-4.0"
 
-    # 6. Toolkit files: GTK3 themes, mode-agnostic GTK4 CSS, settings.ini, fonts, Qt
+    # 6. Toolkit files: GTK3 themes, GTK4 CSS, settings.ini, fonts, Qt/KDE
     if not args.dry_run:
         gtk3_dir.mkdir(parents=True, exist_ok=True)
         gtk4_dir.mkdir(parents=True, exist_ok=True)
-    write_gtk3_themes(radius, dry_run=args.dry_run)
-    write_gtk4_modular_themes(gtk4_dir, radius, dry_run=args.dry_run)
+    write_gtk3_themes(radius, generated, dry_run=args.dry_run)
+    write_gtk4_modular_themes(gtk4_dir, radius, generated, dry_run=args.dry_run)
+    prune_pack_outputs(config_home, {t["id"] for t in generated}, dry_run=args.dry_run)
     atomic_write_if_changed(gtk3_dir / "gtk.css", GTK3_USER_CSS, dry_run=args.dry_run)
     atomic_write_if_changed(gtk4_dir / "gtk.css", build_gtk4_css(radius, theme_name, font_family), dry_run=args.dry_run)
     atomic_write_if_changed(gtk3_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
     atomic_write_if_changed(gtk4_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
-    # Qt/KDE know only dark and light: Glass is a dark theme there (it used to fall through
-    # to the light palette, so Dolphin and other KDE apps came up white under Glass).
-    qt_mode = "dark" if is_dark else "light"
-    generate_qt6ct_palette(qt_mode, config_home, dry_run=args.dry_run)   # used if qt6ct is installed
-    write_kde_color_schemes(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"),
-                            dry_run=args.dry_run)
-    write_kdeglobals(qt_mode, font_family, font_scale, icon_theme, config_home, dry_run=args.dry_run)
+    generate_qt6ct_palette(theme, config_home, dry_run=args.dry_run)   # used if qt6ct is installed
+    write_kde_color_schemes(data_home(), generated, dry_run=args.dry_run)
+    write_kdeglobals(theme, font_family, font_scale, icon_theme, config_home, dry_run=args.dry_run)
     sync_dolphin_panel_side(ui_language, dry_run=args.dry_run)
     deloway_dolphin.apply(dry_run=args.dry_run)      # layout, toolbar, sidebar, Breeze style
     fonts_changed = write_fontconfig(font_family, dry_run=args.dry_run)
@@ -2630,18 +2615,13 @@ def main():
     configure_thunar_defaults(dry_run=args.dry_run)
     sync_default_file_manager(dry_run=args.dry_run)
 
-    # 10. Sync Kitty terminal theme & live signal
-    sync_kitty_theme(theme_name, project_dir, config_home, dry_run=args.dry_run)
+    # 10. Kitty colours & live reload (this session's windows only)
+    sync_kitty_theme(theme, config_home, dry_run=args.dry_run)
 
-    # 11. Safely reload Nautilus if running
-    if not args.dry_run:
-        try:
-            p = subprocess.run(["pgrep", "-x", "nautilus"], capture_output=True, text=True)
-            if p.returncode == 0:
-                subprocess.run(["nautilus", "-q"], capture_output=True, check=False)
-                print("[deloway-theme] Signaled running Nautilus to reload theme.")
-        except Exception as e:
-            print(f"[deloway-theme] Note on Nautilus reload: {e}", file=sys.stderr)
+    # 11. Safely reload Nautilus if running in this session
+    if not args.dry_run and session_pids("nautilus"):
+        subprocess.run(["nautilus", "-q"], capture_output=True, check=False)
+        print("[deloway-theme] Signaled running Nautilus to reload theme.")
 
     print("[deloway-theme] Completed successfully.")
 

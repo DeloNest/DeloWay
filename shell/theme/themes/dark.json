@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "dark",
+  "group": "builtin",
+  "family": "deloway",
+  "name": {
+    "ar": "داكن",
+    "en": "Dark"
+  },
+  "isDark": true,
+  "surface": {
+    "base": "#000000",
+    "alt": "#0a0a0a",
+    "layer1": "#0d0d0d",
+    "layer2": "#141414",
+    "hover": "#1c1c1c",
+    "active": "#262626"
+  },
+  "border": {
+    "subtle": "#1a1a1a",
+    "normal": "#262626",
+    "strong": "#404040"
+  },
+  "text": {
+    "primary": "#ffffff",
+    "secondary": "#a3a3a3",
+    "tertiary": "#808080"
+  },
+  "inverse": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "hover": "#e5e5e5",
+    "active": "#d4d4d4"
+  },
+  "accent": null,
+  "semantic": {
+    "danger": "#ef4444",
+    "warning": "#f59e0b",
+    "success": "#10b981"
+  },
+  "ansi": [
+    "#000000",
+    "#ef4444",
+    "#10b981",
+    "#f59e0b",
+    "#a3a3a3",
+    "#a3a3a3",
+    "#a3a3a3",
+    "#d4d4d4",
+    "#525252",
+    "#f87171",
+    "#34d399",
+    "#fbbf24",
+    "#d4d4d4",
+    "#d4d4d4",
+    "#d4d4d4",
+    "#ffffff"
+  ],
+  "overrides": {
+    "shell": {
+      "textBody": "#e0e0e0",
+      "textMeta": "#b3b3b3"
+    },
+    "gtk": {
+      "headerbar_border": "#222222",
+      "card_bg": "#111111",
+      "popover_bg": "#111111",
+      "border": "#222222"
+    },
+    "kde": {
+      "muted": "#8a8a8a",
+      "tooltip": "#111111",
+      "selectionInactive": "#5c5c5c"
+    },
+    "qt": {
+      "tooltip_bg": "#111111",
+      "border": "#222222"
+    },
+    "terminal": {
+      "foreground": "#e5e5e5",
+      "selection_background": "#e5e5e5",
+      "selection_foreground": "#000000",
+      "url_color": "#d4d4d4"
+    },
+    "shellAnsi": {
+      "color0": "#383a42",
+      "color1": "#e06c75",
+      "color2": "#7ec794",
+      "color3": "#deb06c",
+      "color4": "#6cb6eb",
+      "color5": "#c678dd",
+      "color6": "#56b6c2",
+      "color7": "#dcdcdc",
+      "color8": "#767676",
+      "color9": "#f08080",
+      "color10": "#8ae6a4",
+      "color11": "#e5c07b",
+      "color12": "#80c8ff",
+      "color13": "#d896ec",
+      "color14": "#70d4e0",
+      "color15": "#ffffff"
+    }
+  },
+  "source": {
+    "url": "https://github.com/DeloNest/DeloWay",
+    "note": "DeloWay's own neutral palette"
+  }
+}

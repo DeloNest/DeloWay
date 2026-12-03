@@ -30,6 +30,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deloway_theme_backup  # noqa: E402
+
 LAYOUT_VERSION = 1
 
 DOLPHIN_LAYOUT = {
@@ -104,6 +107,7 @@ def write_if_changed(path: Path, content: str, dry_run: bool) -> bool:
         log(f"[dry-run] would update {path}")
         return True
     path.parent.mkdir(parents=True, exist_ok=True)
+    deloway_theme_backup.record(path)     # no-op unless the theme engine turned backups on
     tmp = path.with_name(f"{path.name}.tmp.{os.getpid()}")
     tmp.write_text(content, encoding="utf-8")
     os.replace(tmp, path)

@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "glass",
+  "group": "builtin",
+  "family": "deloway",
+  "name": {
+    "ar": "زجاجي",
+    "en": "Glass"
+  },
+  "isDark": true,
+  "surface": {
+    "base": "#000000",
+    "alt": "#0a0a0a",
+    "layer1": "#0d0d0d",
+    "layer2": "#141414",
+    "hover": "#1c1c1c",
+    "active": "#262626"
+  },
+  "border": {
+    "subtle": "#1a1a1a",
+    "normal": "#262626",
+    "strong": "#404040"
+  },
+  "text": {
+    "primary": "#ffffff",
+    "secondary": "#a3a3a3",
+    "tertiary": "#8e8e8e"
+  },
+  "inverse": {
+    "bg": "#ffffff",
+    "fg": "#000000",
+    "hover": "#e5e5e5",
+    "active": "#d4d4d4"
+  },
+  "accent": null,
+  "semantic": {
+    "danger": "#ef4444",
+    "warning": "#f59e0b",
+    "success": "#10b981"
+  },
+  "ansi": [
+    "#000000",
+    "#ef4444",
+    "#10b981",
+    "#f59e0b",
+    "#a3a3a3",
+    "#a3a3a3",
+    "#a3a3a3",
+    "#d4d4d4",
+    "#525252",
+    "#f87171",
+    "#34d399",
+    "#fbbf24",
+    "#d4d4d4",
+    "#d4d4d4",
+    "#d4d4d4",
+    "#ffffff"
+  ],
+  "overrides": {
+    "shell": {
+      "textBody": "#e0e0e0",
+      "textMeta": "#b3b3b3"
+    },
+    "gtk": {
+      "window_bg": "rgba(0, 0, 0, 0.85)",
+      "view_bg": "rgba(0, 0, 0, 0.85)",
+      "headerbar_bg": "rgba(10, 10, 10, 0.75)",
+      "headerbar_border": "rgba(255, 255, 255, 0.12)",
+      "sidebar_bg": "rgba(10, 10, 10, 0.65)",
+      "sidebar_border": "rgba(255, 255, 255, 0.10)",
+      "card_bg": "rgba(20, 20, 20, 0.65)",
+      "dialog_bg": "#141414",
+      "popover_bg": "#141414",
+      "border": "rgba(255, 255, 255, 0.12)"
+    },
+    "kde": {
+      "muted": "#8a8a8a",
+      "tooltip": "#111111",
+      "selectionInactive": "#5c5c5c"
+    },
+    "qt": {
+      "tooltip_bg": "#111111",
+      "border": "#222222"
+    },
+    "terminal": {
+      "foreground": "#e5e5e5",
+      "selection_background": "#e5e5e5",
+      "selection_foreground": "#000000",
+      "url_color": "#d4d4d4"
+    },
+    "shellAnsi": {
+      "color0": "#404040",
+      "color1": "#e06c75",
+      "color2": "#7ec794",
+      "color3": "#deb06c",
+      "color4": "#6cb6eb",
+      "color5": "#c678dd",
+      "color6": "#56b6c2",
+      "color7": "#dcdcdc",
+      "color8": "#8e8e8e",
+      "color9": "#f08080",
+      "color10": "#8ae6a4",
+      "color11": "#e5c07b",
+      "color12": "#80c8ff",
+      "color13": "#d896ec",
+      "color14": "#70d4e0",
+      "color15": "#ffffff"
+    }
+  },
+  "source": {
+    "url": "https://github.com/DeloNest/DeloWay",
+    "note": "DeloWay's own neutral palette"
+  },
+  "material": {
+    "kind": "glass",
+    "capsuleBase": "#1e1e1e",
+    "capsuleAlpha": 0.38,
+    "windowAlpha": 0.6,
+    "terminalOpacity": 0.85
+  }
+}
