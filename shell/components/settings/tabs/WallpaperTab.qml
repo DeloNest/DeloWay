@@ -297,6 +297,7 @@ Item {
                                 color: Theme.captionScrim   // light scrim in light mode: its text stays readable
 
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.fill: parent
                                     anchors.leftMargin: Theme.space8
                                     anchors.rightMargin: Theme.space8

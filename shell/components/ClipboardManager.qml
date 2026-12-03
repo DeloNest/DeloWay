@@ -279,6 +279,7 @@ PanelWindow {
                                 border.color: Theme.hairline
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: clip.isColor ? clip.modelData.text.trim() : ""
                                 font.family: Theme.typography.fontFamily

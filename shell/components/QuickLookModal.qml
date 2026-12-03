@@ -176,6 +176,7 @@ PanelWindow {
                         spacing: 2
 
                         Text {
+                            textFormat: Text.PlainText
                             text: root.fileName
                             font.family: Theme.typography.fontFamily
                             font.pixelSize: Theme.fontSize(14)
@@ -375,6 +376,7 @@ PanelWindow {
                     }
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: root.fileName
                         font.family: Theme.typography.fontFamily

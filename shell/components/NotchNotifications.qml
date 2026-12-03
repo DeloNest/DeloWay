@@ -340,6 +340,7 @@ Item {
                                     }
 
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: I18n.isolate(row.modelData.appName)
                                         font.family: Theme.typography.fontFamily
                                         font.pixelSize: Theme.fontSize(12)

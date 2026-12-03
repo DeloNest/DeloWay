@@ -65,6 +65,7 @@ Rectangle {
                     spacing: 1
 
                     Text {
+                        textFormat: Text.PlainText
                         horizontalAlignment: Text.AlignLeft   // reading start (mirrored in Arabic)
                         text: root.title
                         font.family: Theme.typography.fontFamily

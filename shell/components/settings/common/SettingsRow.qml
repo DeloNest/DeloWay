@@ -82,6 +82,7 @@ Rectangle {
             LayoutMirroring.childrenInherit: true
 
             Text {
+                textFormat: Text.PlainText
                 text: root.title
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(13)

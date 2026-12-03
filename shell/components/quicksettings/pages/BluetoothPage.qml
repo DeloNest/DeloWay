@@ -81,6 +81,7 @@ ColumnLayout {
                     visible: modelData.items.length > 0
 
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.topMargin: 6
                         Layout.bottomMargin: 2

@@ -107,6 +107,7 @@ DashCard {
                         renderType: Theme.renderType
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignLeft
                         text: evRow.modelData.title

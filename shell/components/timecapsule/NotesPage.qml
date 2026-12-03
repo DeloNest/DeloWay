@@ -264,6 +264,7 @@ DashCard {
 
                     // Task title
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: rowItem.modelData.title
                         font.family: Theme.typography.fontFamily

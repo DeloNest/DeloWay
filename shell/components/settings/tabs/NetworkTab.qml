@@ -315,6 +315,7 @@ Item {
                                         border.width: 1
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             id: connBtnText
                                             anchors.centerIn: parent
                                             text: NetworkService.connectingSsid === netDelegate.modelData.ssid
