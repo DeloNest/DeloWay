@@ -5,104 +5,91 @@ Scans system and user directories for wallpaper images and prints a JSON list.
 """
 
 import os
+import sys
 import json
 import glob
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-SEARCH_DIRS = [
-    (str(PROJECT_ROOT / "assets" / "wallpapers"), "Deloway Wallpapers"),
-    (str(PROJECT_ROOT / "Wallpapers"), "Deloway Wallpapers"),
-    (os.path.expanduser("~/Wallpapers"), "Wallpapers"),
-    (os.path.expanduser("~/Pictures/Wallpapers"), "Wallpapers"),
-    ("/usr/share/backgrounds", "System Backgrounds"),
-    (os.path.expanduser("~/Pictures"), "Pictures"),
-    (os.path.expanduser("~/Downloads"), "Downloads"),
-]
-
 VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".jxl"}
 
+# The wallpapers that ship with DeloWay (file name → English, Arabic).
 PRESET_TITLES = {
-    "01-noir-gradient.jpeg": ("Noir Gradient", "تدرج أسود"),
-    "02-monochrome-mesh.jpeg": ("Monochrome Mesh", "شبكة أحادية"),
-    "03-silk-flow.jpeg": ("Silk Flow", "تموج الحرير"),
-    "04-fluid-dunes.jpeg": ("Fluid Dunes", "كثبان انسيابية"),
-    "05-midnight-curve.jpeg": ("Midnight Curve", "منحنى منتصف الليل"),
-    "06-night-horizon.jpeg": ("Night Horizon", "أفق ليلي"),
-    "_.jpeg": ("Noir Gradient", "تدرج أسود"),
-    "_ (1).jpeg": ("Monochrome Mesh", "شبكة أحادية"),
-    "_ (2).jpeg": ("Silk Flow", "تموج الحرير"),
-    "_ (3).jpeg": ("Fluid Dunes", "كثبان انسيابية"),
-    "_ (4).jpeg": ("Midnight Curve", "منحنى منتصف الليل"),
-    "_ (5).jpeg": ("Night Horizon", "أفق ليلي"),
+    "01-noir-gradient.png": ("Noir Gradient", "تدرج أسود"),
+    "02-monochrome-mesh.png": ("Monochrome Mesh", "شبكة أحادية"),
+    "03-silk-flow.png": ("Silk Flow", "تموج الحرير"),
+    "04-fluid-dunes.png": ("Fluid Dunes", "كثبان انسيابية"),
+    "05-midnight-curve.png": ("Midnight Curve", "منحنى منتصف الليل"),
+    "06-night-horizon.png": ("Night Horizon", "أفق ليلي"),
 }
 
-def scan():
-    results = []
-    seen_paths = set()
-    seen_real_paths = set()
+BUNDLED_DIR = PROJECT_ROOT / "assets" / "wallpapers"
+MAX_ITEMS = 200
 
-    for dir_path, category in SEARCH_DIRS:
-        if not os.path.exists(dir_path):
-            continue
-        try:
-            entries = sorted(os.scandir(dir_path), key=lambda e: e.name)
-            for entry in entries:
-                if entry.is_file():
-                    ext = Path(entry.name).suffix.lower()
-                    if ext in VALID_EXTS:
-                        # Skip raw download aliases (e.g. _.jpeg) in favor of clean named files
-                        if entry.name.startswith("_"):
-                            continue
 
-                        full_path = os.path.abspath(entry.path)
-                        real_path = os.path.realpath(entry.path)
+def parse_args(argv):
+    """--folder <dir> (the user's wallpaper folder) and --current <file> (the wallpaper
+    in use, listed even when it lives elsewhere)."""
+    opts = {"folder": "", "current": ""}
+    i = 0
+    while i < len(argv):
+        if argv[i] in ("--folder", "--current") and i + 1 < len(argv):
+            opts[argv[i][2:]] = argv[i + 1]
+            i += 2
+        else:
+            i += 1
+    return opts
 
-                        if full_path in seen_paths or real_path in seen_real_paths:
-                            continue
 
-                        try:
-                            st = entry.stat()
-                            is_wallpaper_dir = "Wallpapers" in dir_path or "assets/wallpapers" in full_path
-                            min_size = 5 * 1024 if is_wallpaper_dir else 50 * 1024
-                            if st.st_size < min_size:
-                                continue
-                        except Exception:
-                            continue
+def item_for(path, category):
+    p = Path(path)
+    if p.name in PRESET_TITLES:
+        name, name_ar = PRESET_TITLES[p.name]
+    else:
+        stem = p.stem
+        if len(stem) > 3 and stem[:2].isdigit() and stem[2] in "-_ ":
+            stem = stem[3:]
+        name = " ".join(stem.replace("_", " ").replace("-", " ").split()) or p.name
+        name_ar = ""
+    return {"name": name, "name_ar": name_ar, "path": str(p), "category": category, "filename": p.name}
 
-                        seen_paths.add(full_path)
-                        seen_real_paths.add(real_path)
 
-                        if entry.name in PRESET_TITLES:
-                            name, name_ar = PRESET_TITLES[entry.name]
-                        else:
-                            raw_stem = Path(entry.name).stem
-                            # Clean leading numbers like 01- or 01_
-                            if len(raw_stem) > 3 and raw_stem[:2].isdigit() and raw_stem[2] in "-_ ":
-                                raw_stem = raw_stem[3:]
-                            raw_name = raw_stem.replace("_", " ").replace("-", " ").strip().title()
-                            name = raw_name if raw_name else Path(entry.name).name
-                            name_ar = ""
+def images_in(folder):
+    try:
+        entries = sorted(os.scandir(folder), key=lambda e: e.name.lower())
+    except OSError:
+        return []
+    return [os.path.abspath(e.path) for e in entries
+            if e.is_file() and Path(e.name).suffix.lower() in VALID_EXTS and not e.name.startswith(".")]
 
-                        results.append({
-                            "name": name,
-                            "name_ar": name_ar,
-                            "path": full_path,
-                            "category": category,
-                            "filename": entry.name
-                        })
-        except Exception:
-            continue
 
-    # Sort Deloway presets first in clean order, then user wallpapers by name
-    def sort_key(item):
-        is_deloway = 0 if ("Deloway" in item.get("category", "") or "assets/wallpapers" in item["path"]) else 1
-        fn = item.get("filename", "")
-        return (is_deloway, fn if is_deloway == 0 else item["name"])
+def scan(argv=None):
+    """DeloWay's own wallpapers first, then the user's folder (Settings → Wallpaper), then
+    the wallpaper in use if it is somewhere else. Nothing else is scanned: Pictures and
+    Downloads used to fill the list with unrelated images."""
+    opts = parse_args(sys.argv[1:] if argv is None else argv)
+    results, seen = [], set()
 
-    results.sort(key=sort_key)
-    print(json.dumps(results[:30], ensure_ascii=False))
+    def add(path, category):
+        real = os.path.realpath(path)
+        if real in seen:
+            return
+        seen.add(real)
+        results.append(item_for(path, category))
+
+    for f in images_in(BUNDLED_DIR):
+        add(f, "Deloway Wallpapers")
+    folder = os.path.expanduser(opts["folder"]) if opts["folder"] else ""
+    if folder and os.path.isdir(folder):
+        for f in images_in(folder):
+            add(f, "My Wallpapers")
+    cur = opts["current"].removeprefix("file://")
+    if cur and os.path.isfile(cur) and Path(cur).suffix.lower() in VALID_EXTS:
+        add(os.path.abspath(cur), "Current")
+
+    print(json.dumps(results[:MAX_ITEMS], ensure_ascii=False))
+
 
 if __name__ == "__main__":
     scan()

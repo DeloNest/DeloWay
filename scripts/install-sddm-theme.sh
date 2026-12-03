@@ -37,7 +37,7 @@ except (OSError, ValueError):
 theme, system, top = cfg.get("theme", {}), cfg.get("system", {}), cfg.get("topBar", {})
 wall = str(theme.get("wallpaper") or "").removeprefix("file://")
 if not os.path.isfile(wall):
-    wall = os.path.join(repo, "assets/wallpapers/01-noir-gradient.jpeg")
+    wall = os.path.join(repo, "assets/wallpapers/01-noir-gradient.png")
 ext = os.path.splitext(wall)[1].lower() or ".jpg"
 shutil.copyfile(wall, os.path.join(stage, "background" + ext))
 with open(os.path.join(stage, "theme.conf"), "w", encoding="utf-8") as f:

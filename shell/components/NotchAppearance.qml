@@ -64,6 +64,11 @@ Item {
         target: Theme
         function onThemeNameChanged() { if (root.onThemes) root.syncSelection(); }
     }
+    // A new wallpaper folder (Settings) lists again next time the page is shown.
+    Connections {
+        target: ConfigManager
+        function onWallpaperFolderChanged() { wallpaperModel.clear(); if (root.isTabActive) listProc.running = true; }
+    }
 
     // ── Selection & actions ─────────────────────────────────────────────────
     readonly property var activeGrid: onThemes ? themeGrid : wallGrid
@@ -144,7 +149,8 @@ Item {
     Process {
         id: listProc
         command: ["setpriv", "--pdeathsig", "TERM", "python3",
-                  ConfigManager.projectDir + "/scripts/deloway-wallpaper-cache.py", "--list"]
+                  ConfigManager.projectDir + "/scripts/deloway-wallpaper-cache.py", "--list",
+                  "--folder", ConfigManager.wallpaperFolder, "--current", ConfigManager.wallpaper]
         stdout: SplitParser {
             onRead: data => {
                 try {

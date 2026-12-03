@@ -63,7 +63,7 @@ def list_wallpapers():
     project_dir = Path(__file__).resolve().parent.parent
     scanner = project_dir / "scripts" / "deloway-wallpapers-list.py"
     try:
-        res = subprocess.run(["python3", str(scanner)], capture_output=True, text=True, check=True)
+        res = subprocess.run(["python3", str(scanner)] + sys.argv[2:], capture_output=True, text=True, check=True)
         items = json.loads(res.stdout.strip())
     except Exception:
         items = []

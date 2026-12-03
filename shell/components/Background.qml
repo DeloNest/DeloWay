@@ -34,7 +34,7 @@ PanelWindow {
         id: wallpaperCrossfade
         anchors.fill: parent
 
-        readonly property string bundled: "file://" + ConfigManager.projectDir + "/assets/wallpapers/01-noir-gradient.jpeg"
+        readonly property string bundled: "file://" + ConfigManager.projectDir + "/assets/wallpapers/01-noir-gradient.png"
         readonly property string configured: (ConfigManager.wallpaper && ConfigManager.wallpaper.length > 0)
                 ? ConfigManager.fileUrl(ConfigManager.wallpaper)
                 : ""

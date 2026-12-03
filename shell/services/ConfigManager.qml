@@ -42,7 +42,9 @@ Item {
     readonly property bool moreThemes: true
     readonly property string hyprThemeConfigPath: userConfigDir + "/hypr-theme.conf"
     readonly property color accentColor: Theme.colors.accent
-    property string wallpaper: projectDir + "/assets/wallpapers/01-noir-gradient.jpeg"
+    property string wallpaper: projectDir + "/assets/wallpapers/01-noir-gradient.png"
+    // The user's own wallpaper folder (Settings → Wallpaper); "" = DeloWay's wallpapers only.
+    property string wallpaperFolder: ""
     property real fontSizeScale: 1.0
     property string fontFamily: "Cairo"
     property int transparencyLevel: 85
@@ -478,7 +480,10 @@ Item {
                     root.themeName = cfg.theme.mode === "light" ? "light" : "dark";
                 }
                 // Legacy accentColor compatibility: safely ignored in strict monochrome identity
-                if (cfg.theme.wallpaper !== undefined && String(cfg.theme.wallpaper).trim().length > 0) root.wallpaper = cfg.theme.wallpaper;
+                if (cfg.theme.wallpaper !== undefined && String(cfg.theme.wallpaper).trim().length > 0)
+                    // The bundled wallpapers became PNGs (same names): follow the move.
+                    root.wallpaper = String(cfg.theme.wallpaper).replace(/(\/assets\/wallpapers\/0[1-6]-[a-z-]+)\.jpeg$/, "$1.png");
+                if (cfg.theme.wallpaperFolder !== undefined) root.wallpaperFolder = String(cfg.theme.wallpaperFolder || "");
                 if (cfg.theme.fontSizeScale !== undefined) root.fontSizeScale = cfg.theme.fontSizeScale;
                 if (cfg.theme.fontFamily !== undefined) root.fontFamily = cfg.theme.fontFamily;
                 if (cfg.theme.transparencyLevel !== undefined) root.transparencyLevel = cfg.theme.transparencyLevel;
@@ -980,6 +985,11 @@ Item {
         return root.enabledWidgets.includes(widgetId);
     }
 
+    function setWallpaperFolder(path) {
+        root.wallpaperFolder = String(path || "").replace(/^file:\/\//, "").trim();
+        saveConfig();
+    }
+
     function setWallpaper(path) {
         if (!path || String(path).trim().length === 0) return;
         var cleanPath = String(path).trim();
@@ -1406,6 +1416,7 @@ Item {
                 themeName: root.themeName,
                 mode: root.themeMode,
                 wallpaper: root.wallpaper,
+                wallpaperFolder: root.wallpaperFolder,
                 fontSizeScale: root.fontSizeScale,
                 fontFamily: root.fontFamily,
                 transparencyLevel: root.transparencyLevel,

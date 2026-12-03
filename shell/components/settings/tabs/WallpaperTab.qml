@@ -31,7 +31,8 @@ Item {
     // Process to scan real wallpapers from disk
     Process {
         id: wallpapersScanProc
-        command: ["python3", ConfigManager.projectDir + "/scripts/deloway-wallpapers-list.py"]
+        command: ["python3", ConfigManager.projectDir + "/scripts/deloway-wallpapers-list.py",
+                  "--folder", ConfigManager.wallpaperFolder, "--current", ConfigManager.wallpaper]
         stdout: SplitParser {
             onRead: data => {
                 try {
@@ -40,6 +41,21 @@ Item {
                         root.wallpapersList = arr;
                     }
                 } catch (e) {}
+            }
+        }
+    }
+
+    // Folder chooser for "Your wallpaper folder"
+    Process {
+        id: folderPickProc
+        command: ["python3", ConfigManager.projectDir + "/scripts/deloway-wallpaper.py", "--pick-folder"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = this.text.trim();
+                if (path.length > 0) {
+                    ConfigManager.setWallpaperFolder(path);
+                    wallpapersScanProc.running = true;
+                }
             }
         }
     }
@@ -155,9 +171,80 @@ Item {
         SettingsSection {
             title: I18n.tr("wallpaper_title")
 
+            // Your own folder: its pictures are listed after DeloWay's wallpapers.
             SettingsRow {
-                title: I18n.isRTL ? "خلفية مخصصة" : "Custom Wallpaper"
-                subtitle: I18n.isRTL ? "استعراض واختيار صورة من جهازك" : "Browse and choose an image from storage"
+                title: I18n.isRTL ? "مجلد خلفياتك" : "Your wallpaper folder"
+                subtitle: ConfigManager.wallpaperFolder.length > 0
+                          ? ConfigManager.wallpaperFolder
+                          : (I18n.isRTL ? "اختر مجلداً لتظهر صوره مع خلفيات DeloWay" : "Pick a folder to list its pictures with DeloWay's wallpapers")
+                icon: "folder-pictures-symbolic"
+                showDivider: true
+
+                RowLayout {
+                    spacing: Theme.space8
+
+                    Rectangle {
+                        visible: ConfigManager.wallpaperFolder.length > 0
+                        height: 32
+                        implicitWidth: clearLabel.implicitWidth + Theme.space24
+                        radius: 16
+                        color: clearMa.containsMouse ? Theme.notchSurfaceHover : "transparent"
+                        border.color: Theme.notchBorder
+                        border.width: 1
+                        Text {
+                            id: clearLabel
+                            anchors.centerIn: parent
+                            text: I18n.isRTL ? "إزالة" : "Remove"
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            renderType: Theme.renderType
+                            color: Theme.notchText
+                        }
+                        MouseArea {
+                            id: clearMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ConfigManager.setWallpaperFolder("");
+                                wallpapersScanProc.running = true;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        height: 32
+                        implicitWidth: folderLabel.implicitWidth + Theme.space24
+                        radius: 16
+                        color: folderMa.pressed ? Theme.notchSurfaceActive : (folderMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+                        border.color: Theme.notchBorder
+                        border.width: 1
+                        Text {
+                            id: folderLabel
+                            anchors.centerIn: parent
+                            text: ConfigManager.wallpaperFolder.length > 0
+                                  ? (I18n.isRTL ? "تغيير" : "Change")
+                                  : (I18n.isRTL ? "اختيار مجلد" : "Choose folder")
+                            font.family: Theme.typography.fontFamily
+                            font.pixelSize: Theme.fontSize(12)
+                            font.weight: Font.Medium
+                            renderType: Theme.renderType
+                            color: Theme.notchText
+                        }
+                        MouseArea {
+                            id: folderMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: folderPickProc.running = true
+                        }
+                    }
+                }
+            }
+
+            SettingsRow {
+                title: I18n.isRTL ? "صورة واحدة" : "A single picture"
+                subtitle: I18n.isRTL ? "اختر أي صورة من جهازك لتكون الخلفية" : "Choose any picture on your computer as the wallpaper"
                 icon: "view-app-grid-symbolic"
                 showDivider: true
 

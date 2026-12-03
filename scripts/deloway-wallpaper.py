@@ -173,6 +173,23 @@ def main():
         print("")
         sys.exit(0)
         
+    if arg == "--pick-folder":
+        # Folder chooser for Settings → Wallpaper → "Your wallpaper folder"; prints the path.
+        start_dir = os.path.expanduser("~/Pictures")
+        for cmd in (["zenity", "--file-selection", "--directory", f"--filename={start_dir}/",
+                     "--title=" + tr("Wallpaper folder", "مجلد الخلفيات")],
+                    ["kdialog", "--getexistingdirectory", start_dir]):
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            except FileNotFoundError:
+                continue
+            path = r.stdout.strip()
+            if r.returncode == 0 and path and os.path.isdir(path):
+                print(path)
+            sys.exit(0)
+        print("[deloway-wallpaper] Neither zenity nor kdialog is installed.", file=sys.stderr)
+        sys.exit(1)
+
     if arg == "--browse":
         chosen = open_file_dialog()
         if chosen:
