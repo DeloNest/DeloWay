@@ -227,11 +227,19 @@ Item {
                             readonly property bool isPicture: !deskItemWrapper.itemData.isDir
                                 && /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(String(deskItemWrapper.itemData.path || ""))
 
+                            // Folders: the theme-coloured DeloWay folder; everything else
+                            // (files, apps) its own icon.
+                            FolderIcon {
+                                anchors.fill: parent
+                                size: 48
+                                iconName: deskItemWrapper.itemData.icon || "folder"
+                                visible: !!deskItemWrapper.itemData.isDir
+                            }
                             AppIcon {
                                 anchors.fill: parent
                                 iconSize: 48
                                 source: deskItemWrapper.itemData.icon
-                                visible: !parent.isPicture || thumb.status !== Image.Ready
+                                visible: !deskItemWrapper.itemData.isDir && (!parent.isPicture || thumb.status !== Image.Ready)
                             }
 
                             Image {
