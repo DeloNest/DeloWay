@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "rose-pine",
+  "group": "pack",
+  "family": "rose-pine",
+  "name": {
+    "ar": "روز باين",
+    "en": "Rosé Pine"
+  },
+  "isDark": true,
+  "source": {
+    "url": "https://github.com/rose-pine/palette/blob/main/palette.json",
+    "commit": "92af52b465ab",
+    "retrieved": "2026-12-03",
+    "license": "MIT",
+    "notes": "Terminal colours from https://github.com/rose-pine/kitty (MIT). Accent: iris."
+  },
+  "surface": {
+    "base": "#191724",
+    "alt": "#191724",
+    "layer1": "#1f1d2e",
+    "layer2": "#26233a",
+    "hover": "#1f1d2e",
+    "active": "#26233a"
+  },
+  "border": {
+    "subtle": "#1f1d2e",
+    "normal": "#26233a",
+    "strong": "#6e6a86"
+  },
+  "text": {
+    "primary": "#e0def4",
+    "secondary": "#908caa",
+    "tertiary": "#87849e"
+  },
+  "accent": {
+    "color": "#c4a7e7",
+    "on": "#191724"
+  },
+  "semantic": {
+    "danger": "#eb6f92",
+    "warning": "#f6c177",
+    "success": "#9ccfd8"
+  },
+  "ansi": [
+    "#26233a",
+    "#eb6f92",
+    "#31748f",
+    "#f6c177",
+    "#9ccfd8",
+    "#c4a7e7",
+    "#ebbcba",
+    "#e0def4",
+    "#6e6a86",
+    "#eb6f92",
+    "#31748f",
+    "#f6c177",
+    "#9ccfd8",
+    "#c4a7e7",
+    "#ebbcba",
+    "#e0def4"
+  ],
+  "overrides": {
+    "terminal": {
+      "selection_background": "#403d52",
+      "selection_foreground": "#e0def4",
+      "cursor": "#524f67",
+      "cursor_text_color": "#e0def4"
+    },
+    "window": {
+      "inactiveBorder": "#26233a"
+    }
+  },
+  "adjusted": [
+    {
+      "token": "text.tertiary",
+      "official": "#6e6a86",
+      "shipped": "#87849e",
+      "reason": "WCAG AA on every surface level"
+    }
+  ]
+}
