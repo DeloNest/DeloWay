@@ -114,6 +114,9 @@ Item {
     // Two canonical durations only. Standardized cubic curves.
     // -------------------------------------------------------------------------
     readonly property int motionFast: 120
+    // Top-bar capsules (Notch, Time, Quick Settings) open and close with the same timing.
+    readonly property int motionCapsuleOpen: 200
+    readonly property int motionCapsuleClose: 160
     readonly property int motionBase: (performanceTier === 0) ? 140 : 220
     readonly property int motionLong: (performanceTier === 0) ? 0 : 360
     readonly property int motionStagger: (performanceTier === 0) ? 0 : 40

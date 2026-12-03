@@ -62,7 +62,7 @@ Item {
     property real expandedHeight: baseExpandedHeight
     Behavior on expandedHeight {
         NumberAnimation {
-            duration: root.isExpanded ? 200 : 160
+            duration: root.isExpanded ? Theme.motionCapsuleOpen : Theme.motionCapsuleClose
             easing.type: root.isExpanded ? Easing.OutCubic : Easing.OutQuad
         }
     }
@@ -78,7 +78,7 @@ Item {
     property real expandProgress: root.isExpanded ? 1.0 : 0.0
     Behavior on expandProgress {
         NumberAnimation {
-            duration: root.isExpanded ? 200 : 160
+            duration: root.isExpanded ? Theme.motionCapsuleOpen : Theme.motionCapsuleClose
             easing.type: root.isExpanded ? Easing.OutCubic : Easing.OutQuad
         }
     }
@@ -129,7 +129,7 @@ Item {
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
-        bottomRadius: 26
+        bottomRadius: Theme.notchRadiusWindow
         clipContent: true
 
         // ──────────────────────────────────────────────────────────────────

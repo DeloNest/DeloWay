@@ -10,7 +10,7 @@ Item {
     property real currentWidth: 200
     property real currentHeight: 44
     property real earRadius: 18
-    property real bottomRadius: 26
+    property real bottomRadius: Theme.notchRadiusWindow
     property bool clipContent: true
 
     readonly property alias body: notchBody

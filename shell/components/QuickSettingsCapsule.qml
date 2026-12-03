@@ -25,7 +25,7 @@ Item {
     // Exposed to TopBar for the unified input mask.
     readonly property alias maskItem: capsuleContainer
     readonly property real earRadius: Theme.notchEarRadius
-    readonly property real bottomRadius: 26
+    readonly property real bottomRadius: Theme.notchRadiusWindow
     readonly property real capsuleGap: Theme.capsuleGap
     // Distance from the screen centre to the capsule body's leading edge. Tracks the
     // Notch's live outer width every animation frame, clamped to the screen edge.
@@ -1072,7 +1072,7 @@ Item {
 
     Behavior on expandProgress {
         NumberAnimation {
-            duration: root.isExpanded ? 200 : 160
+            duration: root.isExpanded ? Theme.motionCapsuleOpen : Theme.motionCapsuleClose
             easing.type: root.isExpanded ? Easing.OutCubic : Easing.OutQuad
         }
 
