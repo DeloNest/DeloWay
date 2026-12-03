@@ -1194,45 +1194,65 @@ PanelWindow {
             Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
             Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
-            ColumnLayout {
+            // A folder at a glance: its first four apps in a 2×2 tile (32 px icons, the size
+            // they are drawn for), and its name. It used to be a row of small icons with
+            // most of the card empty.
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 0
+                anchors.margins: 10
+                spacing: 12
 
-                // Icon preview
-                Row {
-                    spacing: 6
-                    Repeater {
-                        model: fc.group ? fc.group.apps.slice(0, fc.shown) : []
-                        delegate: Item {
-                            required property var modelData
-                            width: 30
-                            height: 30
-                            AppIcon { anchors.fill: parent; iconSize: 30; source: parent.modelData ? parent.modelData.icon : "" }
+                Rectangle {
+                    id: fcTile
+                    Layout.alignment: Qt.AlignVCenter
+                    readonly property int icon: 32
+                    readonly property int gap: 6
+                    readonly property int pad: 8
+                    implicitWidth: icon * 2 + gap + pad * 2
+                    implicitHeight: implicitWidth
+                    radius: Theme.notchRadiusCard
+                    color: Theme.notchSurfaceElevated
+                    border.color: Theme.notchBorderSubtle
+                    border.width: 1
+
+                    Grid {
+                        x: fcTile.pad
+                        y: fcTile.pad
+                        columns: 2
+                        spacing: fcTile.gap
+                        LayoutMirroring.enabled: I18n.isRTL
+                        Repeater {
+                            model: fc.group ? fc.group.apps.slice(0, fc.shown) : []
+                            delegate: AppIcon {
+                                required property var modelData
+                                width: fcTile.icon
+                                height: fcTile.icon
+                                iconSize: fcTile.icon
+                                source: modelData ? modelData.icon : ""
+                            }
                         }
                     }
 
-                    // Placeholder icon for empty folders
-                    Item {
+                    // Empty folder: its own symbol in the middle of the tile.
+                    SymbolicIcon {
+                        anchors.centerIn: parent
                         visible: fc.total === 0
-                        width: 30
-                        height: 30
-                        SymbolicIcon {
-                            anchors.centerIn: parent
-                            iconSize: 22
-                            source: (fc.group && fc.group.icon) ? fc.group.icon : "folder-symbolic"
-                            iconColor: Theme.notchTextTertiary
-                        }
+                        iconSize: Theme.iconLg
+                        source: (fc.group && fc.group.icon) ? fc.group.icon : "folder-symbolic"
+                        iconColor: Theme.notchTextTertiary
                     }
                 }
 
-                Item { Layout.fillHeight: true }
-
                 Text {
                     Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
                     text: fc.group ? (fc.group.name || FolderManager.folderNameOf(fc.group.id)) : ""
+                    textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignLeft
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
+                    lineHeight: Theme.multilineHeight
                     font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(15)
                     font.weight: Font.DemiBold
