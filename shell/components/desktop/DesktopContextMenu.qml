@@ -32,11 +32,14 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    // Escape closes, like every other menu
+    // Escape closes, like every other menu; arrows, Home/End and Enter drive the rows.
+    MenuKeyNav { id: keyNav; rows: menuCol }
+    onShownChanged: keyNav.reset()
     Item {
         anchors.fill: parent
         focus: root.shown
         Keys.onEscapePressed: DesktopManager.closeContextMenu()
+        Keys.onPressed: (event) => keyNav.handle(event)
     }
 
     // Dismiss on any click outside the card (either button), over windows too

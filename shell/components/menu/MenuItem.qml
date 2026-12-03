@@ -18,7 +18,9 @@ Rectangle {
     property bool checked: false
     signal triggered()
 
-    readonly property bool hovered: rowMa.containsMouse && root.enabled
+    objectName: "deloMenuItem"       // found by MenuKeyNav
+    property bool keyCurrent: false  // highlighted from the keyboard (MenuKeyNav)
+    readonly property bool hovered: (rowMa.containsMouse || root.keyCurrent) && root.enabled
 
     Layout.fillWidth: true
     implicitHeight: Math.max(32, rowLayout.implicitHeight + 8)
@@ -73,8 +75,8 @@ Rectangle {
             implicitWidth: 28
             implicitHeight: 16
             radius: 8
-            color: root.checked ? Theme.inverseSurface : Theme.notchSurfaceHover
-            border.color: root.checked ? Theme.inverseSurface : Theme.notchBorder
+            color: root.checked ? Theme.toggleOn : Theme.notchSurfaceHover
+            border.color: root.checked ? Theme.toggleOn : Theme.notchBorder
             border.width: 1
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
@@ -85,7 +87,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 // x is not mirrored by LayoutMirroring: "on" sits at the reading end.
                 x: (root.checked !== I18n.isRTL) ? parent.width - width - 3 : 3
-                color: root.checked ? Theme.inverseText : Theme.notchTextSecondary
+                color: root.checked ? Theme.toggleOnKnob : Theme.notchTextSecondary
                 Behavior on x { NumberAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
             }
         }
