@@ -22,11 +22,12 @@ Item {
     FileView { id: darkFile; path: root.themeDir + "themes/dark.json"; blockLoading: true }
     FileView { id: glassFile; path: root.themeDir + "themes/glass.json"; blockLoading: true }
     FileView { id: lightFile; path: root.themeDir + "themes/light.json"; blockLoading: true }
-    FileView {
-        id: packFile
-        path: root.requestedPackId ? root.themeDir + "pack/" + root.requestedPackId + ".json" : ""
-        blockLoading: true
-        printErrors: false
+    // Pack files are read with a fresh FileView each time: Quickshell 0.3.1's FileView reads
+    // synchronously only its first path; after a path change text() still returned the first
+    // file, so switching from one pack theme to another fell back to the default theme.
+    Component {
+        id: packReader
+        FileView { blockLoading: true; printErrors: false }
     }
 
     function _parse(view) {
@@ -53,14 +54,23 @@ Item {
                                           ? ConfigManager.themeName : defaultTheme
     readonly property bool packEnabled: typeof ConfigManager !== "undefined" && ConfigManager.moreThemes === true
     readonly property string requestedPackId: (packEnabled && builtinIds.indexOf(requestedId) < 0) ? requestedId : ""
-    readonly property var packRaw: {
-        if (!requestedPackId) return null;
-        const t = _parse(packFile);
-        return (t && t.id === requestedPackId && t.group === "pack") ? t : null;
+    property var packRaw: null
+    onRequestedPackIdChanged: loadPack()
+    Component.onCompleted: loadPack()
+    function loadPack() {
+        const id = root.requestedPackId;
+        if (!id) {
+            root.packRaw = null;
+            return;
+        }
+        const view = packReader.createObject(null, { "path": root.themeDir + "pack/" + id + ".json" });
+        const t = root._parse(view);
+        view.destroy();
+        root.packRaw = (t && t.id === id && t.group === "pack") ? t : null;
     }
 
     readonly property string themeName: builtinIds.indexOf(requestedId) >= 0 ? requestedId
-                                        : (packRaw ? requestedId : defaultTheme)
+                                        : ((packRaw && packRaw.id === requestedId) ? requestedId : defaultTheme)
     readonly property bool isBuiltin: builtinIds.indexOf(themeName) >= 0
     readonly property var themeRaw: isBuiltin ? builtinRaw[themeName] : packRaw
     readonly property var themeData: isBuiltin ? builtinData[themeName] : ThemeData.expand(tokens, packRaw)
