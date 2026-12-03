@@ -43,7 +43,18 @@ shutil.copyfile(wall, os.path.join(stage, "background" + ext))
 with open(os.path.join(stage, "theme.conf"), "w", encoding="utf-8") as f:
     f.write("[General]\n")
     f.write(f"background=background{ext}\n")
-    f.write(f"mode={'light' if theme.get('mode') == 'light' else 'dark'}\n")
+    # The active DeloWay theme's own colours (Dark, Glass, Light or a colour theme).
+    sys.path.insert(0, os.path.join(repo, "scripts"))
+    import deloway_themes
+    tid = deloway_themes.resolve_id(str(theme.get("themeName") or deloway_themes.default_theme()), True)
+    t = deloway_themes.load(tid)
+    f.write(f"mode={'dark' if t['isDark'] else 'light'}\n")
+    f.write(f"themeId={tid}\n")
+    f.write(f"background={t['shell']['surface']}\n".replace("background=", "backgroundColor=", 1))
+    f.write(f"ink={t['shell']['ink']}\ntext={t['shell']['text']}\n")
+    f.write(f"text2={t['text']['secondary']}\ntext3={t['text']['tertiary']}\n")
+    if t.get("accent"):
+        f.write(f"focus={t['accent']['color']}\n")
     f.write(f"language={'ar' if system.get('uiLanguage', 'ar') == 'ar' else 'en'}\n")
     f.write(f"font={theme.get('fontFamily') or 'Cairo'}\n")
     f.write(f"clock24={'true' if top.get('clockFormat') == '24h' else 'false'}\n")

@@ -771,6 +771,27 @@ ShellRoot {
         id: lockScreen
     }
 
+    // ── Login screen ────────────────────────────────────────────────────────
+    // With SDDM autologin (scripts/install-login.sh), the DeloWay lock screen IS the login
+    // screen: on the first shell start of a session it locks before anything else is
+    // usable. A shell restart in the same session (Ctrl+Super+R) does not lock again: the
+    // marker lives in $XDG_RUNTIME_DIR, which is per boot and cleared at logout, keyed by
+    // the Hyprland instance. Without the autologin file nothing changes.
+    readonly property string autologinConf: Quickshell.env("DELOWAY_AUTOLOGIN_CONF") || "/etc/sddm.conf.d/20-deloway-autologin.conf"
+    readonly property string loginMarker: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/deloway/login-"
+                                          + (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "session")
+    Process {
+        id: loginGate
+        running: true
+        // Prints "lock" once per session when autologin is configured for this user.
+        command: ["sh", "-c", "c=\"$1\"; m=\"$2\"; [ -f \"$c\" ] && grep -qx \"User=$(id -un)\" \"$c\" || exit 0; "
+                  + "[ -e \"$m\" ] && exit 0; mkdir -p \"$(dirname \"$m\")\" && : > \"$m\" && echo lock",
+                  "deloway-login", root.autologinConf, root.loginMarker]
+        stdout: StdioCollector {
+            onStreamFinished: if (this.text.trim() === "lock") lockScreen.lockSession()
+        }
+    }
+
     // Bridge: if anything sets `ShellState.lockScreenActive`, perform the lock.
     Connections {
         function onLockScreenActiveChanged() {

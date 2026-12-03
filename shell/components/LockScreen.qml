@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -201,7 +202,11 @@ WlSessionLock {
                             border.color: Theme.colors.borderSubtle
                             border.width: 1
 
+                            // Your picture (~/.face, as other greeters use) or your initial.
+                            // The generic avatar icon is missing from the icon theme and drew
+                            // an unrelated glyph.
                             Rectangle {
+                                id: avatarDisc
                                 anchors.centerIn: parent
                                 width: 64
                                 height: 64
@@ -209,12 +214,39 @@ WlSessionLock {
                                 color: Theme.colors.surfaceElevated
                                 border.color: Theme.colors.borderSubtle
                                 border.width: 1
-
-                                SymbolicIcon {
+                                Image {
+                                    id: faceImage
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    source: "file://" + (Quickshell.env("HOME") || "") + "/.face"
+                                    sourceSize.width: 128
+                                    sourceSize.height: 128
+                                    fillMode: Image.PreserveAspectCrop
+                                    visible: false
+                                    asynchronous: true
+                                }
+                                Rectangle {
+                                    id: faceMask
+                                    anchors.fill: faceImage
+                                    radius: width / 2
+                                    visible: false
+                                }
+                                // Drawn only while the lock screen shows and a picture exists.
+                                OpacityMask {
+                                    anchors.fill: faceImage
+                                    source: faceImage
+                                    maskSource: faceMask
+                                    visible: faceImage.status === Image.Ready
+                                }
+                                Text {
                                     anchors.centerIn: parent
-                                    iconSize: 32
-                                    source: "avatar-default-symbolic"
-                                    iconColor: Theme.colors.text
+                                    visible: faceImage.status !== Image.Ready
+                                    text: (root.currentUser.charAt(0) || "?").toUpperCase()
+                                    font.family: Theme.typography.fontFamily
+                                    font.pixelSize: 28
+                                    font.weight: Font.DemiBold
+                                    color: Theme.colors.text
+                                    renderType: Theme.renderType
                                 }
                             }
                         }
@@ -238,7 +270,7 @@ WlSessionLock {
                         Layout.preferredHeight: 44
                         radius: Theme.radiusMedium
                         color: Theme.colors.surface
-                        border.color: pwdInput.activeFocus ? Theme.colors.borderHighlight : Theme.hairline
+                        border.color: pwdInput.activeFocus ? Theme.focusRing : Theme.hairline
                         border.width: 1
 
                         RowLayout {
@@ -281,7 +313,9 @@ WlSessionLock {
                                     font.pixelSize: Theme.typography.scaleBody.size
                                     renderType: Theme.renderType
                                     color: Theme.colors.textTertiary
-                                    visible: !pwdInput.text && !pwdInput.activeFocus
+                                    // Shown until you type (the field always has focus here,
+                                    // so hiding it on focus meant it never showed).
+                                    visible: !pwdInput.text
                                 }
 
                                 Keys.onReturnPressed: {

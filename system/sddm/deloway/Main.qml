@@ -17,14 +17,18 @@ Rectangle {
     readonly property string fontFamily: config.font || "Cairo"
 
     // Monochrome palette (Theme.qml's deloos-dark / deloos-light values).
-    readonly property color cBackground: dark ? "#000000" : "#f5f5f5"
-    readonly property color cSurface: dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(0, 0, 0, 0.05)
-    readonly property color cSurfaceHover: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09)
-    readonly property color cHairline: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.12)
-    readonly property color cBorderFocus: dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45)
-    readonly property color cText: dark ? "#ffffff" : "#0f172a"
-    readonly property color cText2: dark ? "#a3a3a3" : "#64748b"
-    readonly property color cText3: dark ? "#5c5c5c" : "#94a3b8"
+    // Colours of the active DeloWay theme (any of the nine), baked into theme.conf by
+    // scripts/install-sddm-theme.sh from shell/theme; the built-in values are the fallback.
+    function cfgColor(key, fallback) { return (config[key] && String(config[key]).length > 0) ? config[key] : fallback; }
+    readonly property color cInk: cfgColor("ink", dark ? "#ffffff" : "#000000")
+    readonly property color cBackground: cfgColor("backgroundColor", dark ? "#000000" : "#f5f5f5")
+    readonly property color cSurface: Qt.alpha(cInk, dark ? 0.06 : 0.05)
+    readonly property color cSurfaceHover: Qt.alpha(cInk, dark ? 0.12 : 0.09)
+    readonly property color cHairline: Qt.alpha(cInk, 0.12)
+    readonly property color cBorderFocus: cfgColor("focus", dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.45))
+    readonly property color cText: cfgColor("text", dark ? "#ffffff" : "#0f172a")
+    readonly property color cText2: cfgColor("text2", dark ? "#a3a3a3" : "#64748b")
+    readonly property color cText3: cfgColor("text3", dark ? "#5c5c5c" : "#94a3b8")
     readonly property color cDanger: "#ef4444"
     readonly property color cWarning: "#f59e0b"
 
