@@ -66,7 +66,7 @@ Item {
 
     // Slot size — the ONLY thing the row layout sees.
     readonly property int slotW: {
-        if (isEmptyActive) return Theme.wsActiveEmptyW + 4;
+        if (isEmptyActive) return Theme.wsEmptySlot;
         if (isActive) return pillW;
         if (!hasTops) return Theme.wsEmptySlot;
         if (style === "numbers_icons") return pillW;
