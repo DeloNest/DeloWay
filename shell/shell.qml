@@ -480,7 +480,7 @@ ShellRoot {
         }
 
         // Theme selection: `qs ipc call deloway setTheme <dark|glass|light|pack id>`
-        // (a "More themes" id needs `setSetting moreThemes true` first). Returns the theme
+        // (any colour theme id from shell/theme/pack). Returns the theme
         // actually shown.
         function setTheme(theme: string) : string {
             if (!theme)

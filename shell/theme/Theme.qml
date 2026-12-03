@@ -52,7 +52,7 @@ Item {
 
     readonly property string requestedId: (typeof ConfigManager !== "undefined" && ThemeData.isValidId(ConfigManager.themeName))
                                           ? ConfigManager.themeName : defaultTheme
-    readonly property bool packEnabled: typeof ConfigManager !== "undefined" && ConfigManager.moreThemes === true
+    readonly property bool packEnabled: true      // colour themes are always available
     readonly property string requestedPackId: (packEnabled && builtinIds.indexOf(requestedId) < 0) ? requestedId : ""
     property var packRaw: null
     onRequestedPackIdChanged: loadPack()

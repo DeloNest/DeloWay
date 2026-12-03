@@ -33,12 +33,13 @@ Item {
     }
 
     // Theme Settings. themeName is the user's choice: "dark", "glass", "light", or a
-    // "More themes" id (shell/theme/pack/<id>.json) while moreThemes is on. Theme.qml falls
+    // colour theme id (shell/theme/pack/<id>.json); all are always available. Theme.qml falls
     // back to the default (shell/theme/tokens.json → defaultTheme) for anything it cannot
     // show; themeMode follows the theme actually shown.
     property string themeName: Theme.defaultTheme
     readonly property string themeMode: Theme.isDark ? "dark" : "light"
-    property bool moreThemes: false
+    // The colour themes are part of DeloWay: always on (kept as a property for the IPC/UI).
+    readonly property bool moreThemes: true
     readonly property string hyprThemeConfigPath: userConfigDir + "/hypr-theme.conf"
     readonly property color accentColor: Theme.colors.accent
     property string wallpaper: projectDir + "/assets/wallpapers/01-noir-gradient.jpeg"
@@ -470,8 +471,6 @@ Item {
         try {
             const cfg = JSON.parse(raw);
             if (cfg.theme) {
-                // Missing key (configs from before the pack existed) = pack off.
-                root.moreThemes = cfg.theme.moreThemes === true;
                 if (cfg.theme.themeName) {
                     const tn = String(cfg.theme.themeName).toLowerCase().trim();
                     if (root.isKnownTheme(tn)) root.themeName = tn;
@@ -640,7 +639,7 @@ Item {
     // (whether its file exists is Theme.qml's call: it falls back to the default).
     function isKnownTheme(id) {
         if (Theme.builtinIds.indexOf(id) >= 0) return true;
-        return root.moreThemes && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id);
+        return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id);
     }
 
     function setTheme(name) {
@@ -673,20 +672,6 @@ Item {
         if (root.applySystemTheme) {
             updateGtkThemes();
         }
-    }
-
-    // "More themes" pack on/off. Turning it off while a pack theme is shown falls back to
-    // the default theme, and the next system theme run removes the pack's generated files.
-    function setMoreThemes(val) {
-        const on = !!val;
-        if (root.moreThemes === on) return;
-        root.moreThemes = on;
-        if (!on && Theme.builtinIds.indexOf(root.themeName) < 0) {
-            root.setTheme(Theme.defaultTheme);
-            return;                               // setTheme saved and re-themed
-        }
-        saveConfig();
-        if (root.applySystemTheme) updateGtkThemes();
     }
 
     function setThemeMode(mode) {
@@ -724,7 +709,7 @@ Item {
         repeat: false
         onTriggered: gtkThemeProcess.exec(["python3", root.projectDir + "/scripts/deloway-theme-apply.py",
                                            "--theme", Theme.themeName,
-                                           "--more-themes", root.moreThemes ? "on" : "off",
+                                           "--more-themes", "on",
                                            "--font-scale", String(root.fontSizeScale),
                                            "--radius", String(root.elementRadius)])
     }
@@ -910,7 +895,6 @@ Item {
     // Factory reset of the options exposed in Settings. Goes through the setters so
     // compositor keywords, GTK theming and theme files are re-applied, not just saved.
     function resetToDefaults() {
-        setMoreThemes(false);
         setTheme(Theme.defaultTheme);
         setFontSizeScale(1.0);
         setElementRadius(8);
@@ -1421,7 +1405,6 @@ Item {
             theme: {
                 themeName: root.themeName,
                 mode: root.themeMode,
-                moreThemes: root.moreThemes,
                 wallpaper: root.wallpaper,
                 fontSizeScale: root.fontSizeScale,
                 fontFamily: root.fontFamily,

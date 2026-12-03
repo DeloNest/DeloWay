@@ -423,45 +423,6 @@ ColumnLayout {
 
     }
 
-    // Optional "More themes" pack (Catppuccin, Nord…), off by default.
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.leftMargin: Theme.space4
-        Layout.rightMargin: Theme.space4
-        spacing: Theme.space12
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 2
-
-            Text {
-                text: I18n.tr("more_themes")
-                font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(14)
-                font.weight: Font.DemiBold
-                renderType: Theme.renderType
-                color: Theme.colors.text
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: I18n.tr("more_themes_desc")
-                font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(12)
-                renderType: Theme.renderType
-                color: Theme.colors.textSecondary
-                wrapMode: Text.WordWrap
-                lineHeight: Theme.multilineHeight
-            }
-        }
-
-        SettingsToggle {
-            Layout.alignment: Qt.AlignVCenter
-            checked: ConfigManager.moreThemes
-            onToggled: (on) => ConfigManager.setMoreThemes(on)
-        }
-    }
-
     Behavior on opacity {
         NumberAnimation { duration: 380; easing.type: Easing.OutCubic }
 

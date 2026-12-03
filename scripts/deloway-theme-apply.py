@@ -2511,7 +2511,7 @@ def main():
     t_cfg = u_cfg.get("theme", {}) if isinstance(u_cfg.get("theme"), dict) else {}
     s_cfg = u_cfg.get("system", {}) if isinstance(u_cfg.get("system"), dict) else {}
     requested = args.theme or (args.mode if args.mode else t_cfg.get("themeName") or deloway_themes.default_theme())
-    pack_on = (args.more_themes == "on") if args.more_themes else bool(t_cfg.get("moreThemes", False))
+    pack_on = (args.more_themes == "on") if args.more_themes else True
     theme_name = deloway_themes.resolve_id(str(requested).lower().strip(), pack_on)
     if theme_name != requested:
         print(f"[deloway-theme] Theme '{requested}' is not available; using '{theme_name}'.", file=sys.stderr)

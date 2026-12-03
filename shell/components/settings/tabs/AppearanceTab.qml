@@ -55,22 +55,15 @@ Item {
 
             }
 
-            // Optional pack of popular palettes. Off: nothing of it is shown or generated.
+            // Colour themes (Catppuccin, Nord…), next to the three built-ins.
             SettingsRow {
                 title: I18n.tr("more_themes")
                 subtitle: I18n.tr("more_themes_desc")
                 icon: "applications-graphics-symbolic"
-                showDivider: ConfigManager.moreThemes
-
-                SettingsToggle {
-                    checked: ConfigManager.moreThemes
-                    onToggled: (on) => ConfigManager.setMoreThemes(on)
-                }
-
+                showDivider: false
             }
 
             Flow {
-                visible: ConfigManager.moreThemes
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.space16
                 Layout.rightMargin: Theme.space16

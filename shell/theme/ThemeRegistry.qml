@@ -6,15 +6,14 @@ import Quickshell.Io
 import "../services"
 import "ThemeData.js" as ThemeData
 
-// The themes the user can pick: the built-ins always, the "More themes" pack only while it
-// is enabled. Pack files are listed and read only then (nothing is read with the pack off);
-// a new theme is a new pack/<id>.json, picked up without code changes. Preview colours for
+// The themes the user can pick: the built-ins and every colour theme in pack/. A new theme is
+// a new pack/<id>.json, picked up without code changes. Preview colours for
 // the Themes view and the setup wizard come from here, so components never read raw theme
 // data themselves.
 Singleton {
     id: root
 
-    readonly property bool packEnabled: ConfigManager.moreThemes === true
+    readonly property bool packEnabled: true      // colour themes are always available
 
     FolderListModel {
         id: packFolder
