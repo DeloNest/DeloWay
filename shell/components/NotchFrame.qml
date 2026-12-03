@@ -7,8 +7,8 @@ import "../services"
 //
 // Every part follows a single number, `progress` (0 = floating pill, 1 = attached panel),
 // so the shape morphs in one piece: the ears grow out of the body, the corners square off
-// at the top, the pill outline hands over to the attached outline and the shadow fades
-// in — all on the same frame. (Before, the ears, outline, border and shadow switched on
+// at the top and the pill outline hands over to the attached outline — all on the same
+// frame. The capsules cast no shadow, folded or open. (Before, the ears, outline, border and shadow switched on
 // a boolean and popped while the size was still animating, and the corner animation ran
 // on a different duration than the size.)
 Item {
@@ -33,24 +33,6 @@ Item {
 
     implicitWidth: Math.round(currentWidth + 2 * ear)
     implicitHeight: Math.round(currentHeight + 8 * p)
-
-    // ── Soft shadow: three stacked, slightly larger rounded layers (no shader, no blur
-    // pass), only while there is something to lift.
-    Repeater {
-        model: (Theme.enableShadows && root.p > 0.01) ? 3 : 0
-        delegate: Rectangle {
-            required property int index
-            readonly property int spread: 2 + index * 3
-            x: notchBody.x - spread / 2
-            y: notchBody.y + 2 + index * 2
-            width: notchBody.width + spread
-            height: notchBody.height + spread / 2
-            radius: notchBody.bottomLeftRadius + spread / 2
-            color: Theme.notchShadow
-            opacity: root.p * [0.45, 0.25, 0.12][index]
-            z: 0
-        }
-    }
 
     // ── Concave ears joining the screen edge; they grow with progress.
     Shape {

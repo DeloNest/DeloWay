@@ -389,7 +389,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // Visual Hierarchy (Capsule Container + Ears + Body + Input Mask)
     // ─────────────────────────────────────────────────────────────────────────
-    // The shared capsule frame (NotchFrame): ears, corners, outline and shadow all follow
+    // The shared capsule frame (NotchFrame): ears, corners and outline all follow
     // expandProgress, exactly as on the Notch and the Time capsule.
     NotchFrame {
         id: capsuleContainer
