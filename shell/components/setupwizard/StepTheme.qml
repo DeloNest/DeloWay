@@ -6,6 +6,7 @@ import Quickshell
 import "../../services"
 import "../../theme"
 import ".."
+import "../settings/common"
 
 ColumnLayout {
     id: step1View
@@ -35,7 +36,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             hoverable: true
-            selected: ConfigManager.themeName === "dark"
+            selected: Theme.themeName === "dark"
             onClicked: ConfigManager.setTheme("dark")
 
             ColumnLayout {
@@ -158,7 +159,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             hoverable: true
-            selected: ConfigManager.themeName === "glass"
+            selected: Theme.themeName === "glass"
             onClicked: ConfigManager.setTheme("glass")
 
             ColumnLayout {
@@ -281,6 +282,18 @@ ColumnLayout {
                     lineHeight: Theme.multilineHeight
                 }
 
+                // Glass costs more: say so where it is chosen.
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.tr("glass_note")
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(12)
+                    renderType: Theme.renderType
+                    color: Theme.colors.textTertiary
+                    wrapMode: Text.WordWrap
+                    lineHeight: Theme.multilineHeight
+                }
+
             }
 
         }
@@ -290,7 +303,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             hoverable: true
-            selected: ConfigManager.themeName === "light"
+            selected: Theme.themeName === "light"
             onClicked: ConfigManager.setTheme("light")
 
             ColumnLayout {
@@ -408,6 +421,45 @@ ColumnLayout {
 
         }
 
+    }
+
+    // Optional "More themes" pack (Catppuccin, Nord…), off by default.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.space4
+        Layout.rightMargin: Theme.space4
+        spacing: Theme.space12
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            Text {
+                text: I18n.tr("more_themes")
+                font.family: Theme.typography.fontFamily
+                font.pixelSize: Theme.fontSize(14)
+                font.weight: Font.DemiBold
+                renderType: Theme.renderType
+                color: Theme.colors.text
+            }
+
+            Text {
+                Layout.fillWidth: true
+                text: I18n.tr("more_themes_desc")
+                font.family: Theme.typography.fontFamily
+                font.pixelSize: Theme.fontSize(12)
+                renderType: Theme.renderType
+                color: Theme.colors.textSecondary
+                wrapMode: Text.WordWrap
+                lineHeight: Theme.multilineHeight
+            }
+        }
+
+        SettingsToggle {
+            Layout.alignment: Qt.AlignVCenter
+            checked: ConfigManager.moreThemes
+            onToggled: (on) => ConfigManager.setMoreThemes(on)
+        }
     }
 
     Behavior on opacity {

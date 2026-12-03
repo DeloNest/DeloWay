@@ -22,12 +22,21 @@ Item {
     readonly property real requiredWidth: Math.max(Theme.notchExpandedWidth - 40, subViewRow.implicitWidth + headerThemeLabel.implicitWidth + 64)
     readonly property real requiredHeight: Math.max(268, Math.ceil(6 + headerRow.height + 8 + root.cardBoxHeight + 36 + 8 + footerRow.height + 8))
 
+    // Themes view: every theme the user can pick (built-ins, plus the "More themes" pack when
+    // it is on), narrowed by what was typed while the view is open.
+    property string themeFilter: ""
+    readonly property var themeIds: ThemeRegistry.ids.filter(id => ThemeRegistry.matches(id, root.themeFilter))
+    readonly property bool canFilter: ThemeRegistry.packEnabled
+    onThemeIdsChanged: if (subView === "themes") Qt.callLater(syncThemeSelection)
+
     property int thumbnailGenVersion: 0
     property real wheelAccumulator: 0
 
     focus: isTabActive
 
     onIsTabActiveChanged: {
+        if (!isTabActive)
+            themeFilter = "";
         if (isTabActive) {
             forceActiveFocus();
             if (subView === "themes") {
@@ -45,6 +54,8 @@ Item {
     }
 
     onSubViewChanged: {
+        if (subView !== "themes")
+            themeFilter = "";
         if (subView === "themes") {
             syncThemeSelection();
         } else {
@@ -108,6 +119,22 @@ Item {
         }
     }
 
+    // Type to filter the Themes view (only with the pack on: three themes need no filter).
+    Keys.onPressed: (event) => {
+        if (root.subView !== "themes" || !root.canFilter) return;
+        if (event.key === Qt.Key_Backspace && root.themeFilter.length > 0) {
+            root.themeFilter = root.themeFilter.slice(0, -1);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape && root.themeFilter.length > 0) {
+            root.themeFilter = "";
+            event.accepted = true;
+        } else if (event.text && event.text.length === 1 && event.text >= " "
+                   && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            root.themeFilter += event.text;
+            event.accepted = true;
+        }
+    }
+
     Keys.onReturnPressed: applyCurrent()
     Keys.onEnterPressed: applyCurrent()
     Keys.onEscapePressed: ShellState.closeSmartNotch()
@@ -168,7 +195,8 @@ Item {
 
     function syncThemeSelection() {
         const cur = Theme.themeName;
-        const idx = ["dark", "glass", "light"].indexOf(cur);
+        let idx = root.themeIds.indexOf(cur);
+        if (idx < 0 && root.themeIds.length > 0) idx = 0;      // filtered out: first match
         if (idx >= 0 && themesView) {
             themesView.currentIndex = idx;
             Qt.callLater(() => {
@@ -348,9 +376,10 @@ Item {
             id: headerThemeLabel
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Theme.themeName === "glass"
-                  ? I18n.tr("theme_glass")
-                  : (Theme.isDark ? I18n.tr("theme_dark") : I18n.tr("theme_light"))
+            text: (root.subView === "themes" && root.themeFilter.length > 0)
+                  ? I18n.tr("theme_filter_hint") + ": " + root.themeFilter
+                  : ThemeRegistry.name(Theme.themeName)
+            textFormat: Text.PlainText
             font.family: Theme.typography.fontFamily
             font.pixelSize: Theme.fontSize(11)
             font.weight: Font.Normal
@@ -387,7 +416,7 @@ Item {
                 highlightMoveDuration: 180
                 spacing: 14
                 clip: true
-                model: ["dark", "glass", "light"]
+                model: root.themeIds
                 keyNavigationEnabled: false
                 reuseItems: false
                 displayMarginBeginning: 250
@@ -409,18 +438,9 @@ Item {
                     height: themesView.height
 
                     readonly property string themeId: modelData
-                    readonly property string themeTitle: {
-                        if (themeId === "dark") return I18n.tr("theme_dark");
-                        if (themeId === "glass") return I18n.tr("theme_glass");
-                        if (themeId === "light") return I18n.tr("theme_light");
-                        return "";
-                    }
-                    readonly property string themeSubtitle: {
-                        if (themeId === "dark") return I18n.tr("theme_dark_desc");
-                        if (themeId === "glass") return I18n.tr("theme_glass_desc");
-                        if (themeId === "light") return I18n.tr("theme_light_desc");
-                        return "";
-                    }
+                    readonly property string themeTitle: ThemeRegistry.name(themeId)
+                    readonly property string themeSubtitle: ThemeRegistry.description(themeId)
+                    readonly property var pv: ThemeRegistry.preview(themeId)
 
                     readonly property bool isSelected: ListView.isCurrentItem
                     readonly property bool isApplied: Theme.themeName === themeId
@@ -455,17 +475,13 @@ Item {
                             // 1. Theme Canvas Base
                             Rectangle {
                                 anchors.fill: parent
-                                color: {
-                                    if (themeDelegate.themeId === "light") return Theme.themeLightBackground;
-                                    if (themeDelegate.themeId === "glass") return Theme.themeGlassBackground;
-                                    return Theme.themeDarkBackground;
-                                }
+                                color: themeDelegate.pv.base
                             }
 
                             // 2. Neutral backing sample (visible through glass transparency)
                             Item {
                                 anchors.fill: parent
-                                visible: themeDelegate.themeId === "glass"
+                                visible: themeDelegate.pv.glass
 
                                 Rectangle {
                                     x: 18
@@ -493,17 +509,9 @@ Item {
                                 width: Math.min(innerThemePreview.width - 16, Math.max(176, miniCardCol.implicitWidth + 32))
                                 height: Math.min(innerThemePreview.height - 16, Math.max(74, miniCardCol.implicitHeight + 22))
                                 radius: Theme.notchRadiusCard
-                                color: {
-                                    if (themeDelegate.themeId === "light") return Theme.themeLightSurface;
-                                    if (themeDelegate.themeId === "glass") return Theme.themeGlassSurface;
-                                    return Theme.themeDarkSurface;
-                                }
+                                color: themeDelegate.pv.surface
                                 border.width: 1
-                                border.color: {
-                                    if (themeDelegate.themeId === "light") return Theme.themeLightBorder;
-                                    if (themeDelegate.themeId === "glass") return Theme.themeGlassBorder;
-                                    return Theme.themeDarkBorder;
-                                }
+                                border.color: themeDelegate.pv.border
 
                                 ColumnLayout {
                                     id: miniCardCol
@@ -518,20 +526,14 @@ Item {
                                             width: 6
                                             height: 6
                                             radius: 3
-                                            color: {
-                                                if (themeDelegate.themeId === "light") return Theme.themeLightTextSecondary;
-                                                return Theme.themeDarkTextSecondary;
-                                            }
+                                            color: themeDelegate.pv.dot
                                         }
 
                                         Rectangle {
                                             width: 30
                                             height: 4
                                             radius: 2
-                                            color: {
-                                                if (themeDelegate.themeId === "light") return Theme.themeLightTextSecondary;
-                                                return Theme.themeDarkTextSecondary;
-                                            }
+                                            color: themeDelegate.pv.textSecondary
                                             opacity: 0.5
                                         }
                                     }
@@ -539,25 +541,21 @@ Item {
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: themeDelegate.themeTitle
+                                        textFormat: Text.PlainText
                                         font.family: Theme.typography.fontFamily
                                         font.pixelSize: Theme.fontSize(13)
                                         font.weight: Font.DemiBold
-                                        color: {
-                                            if (themeDelegate.themeId === "light") return Theme.themeLightText;
-                                            return Theme.themeDarkText;
-                                        }
+                                        color: themeDelegate.pv.text
                                     }
 
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
                                         text: themeDelegate.themeSubtitle
+                                        textFormat: Text.PlainText
                                         font.family: Theme.typography.fontFamily
                                         font.pixelSize: Theme.fontSize(10)
                                         font.weight: Font.Normal
-                                        color: {
-                                            if (themeDelegate.themeId === "light") return Theme.themeLightTextSecondary;
-                                            return Theme.themeDarkTextSecondary;
-                                        }
+                                        color: themeDelegate.pv.textSecondary
                                     }
                                 }
                             }
@@ -797,18 +795,16 @@ Item {
         // Start edge: Name/title of selected item (muted)
         Text {
             id: footerTitleText
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             horizontalAlignment: Text.AlignLeft
             text: {
                 if (root.subView === "themes") {
                     if (themesView.currentIndex >= 0 && themesView.currentIndex < themesView.count) {
-                        var tid = themesView.model[themesView.currentIndex];
-                        if (tid === "dark") return I18n.tr("theme_dark");
-                        if (tid === "glass") return I18n.tr("theme_glass");
-                        if (tid === "light") return I18n.tr("theme_light");
+                        return ThemeRegistry.name(root.themeIds[themesView.currentIndex]);
                     }
-                    return "";
+                    return root.themeIds.length === 0 ? I18n.tr("theme_no_match") : "";
                 }
                 if (carouselView.currentIndex >= 0 && carouselView.currentIndex < wallpaperListModel.count) {
                     var it = wallpaperListModel.get(carouselView.currentIndex);

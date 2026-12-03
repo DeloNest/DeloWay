@@ -479,17 +479,19 @@ ShellRoot {
             TimeKeeperService.removeEvent(id);
         }
 
-        // Theme selection: `qs ipc call deloway setTheme <dark|glass|light>`
+        // Theme selection: `qs ipc call deloway setTheme <dark|glass|light|pack id>`
+        // (a "More themes" id needs `setSetting moreThemes true` first). Returns the theme
+        // actually shown.
         function setTheme(theme: string) : string {
             if (!theme)
                 return "error: missing theme name";
 
             ConfigManager.setTheme(theme);
-            return ConfigManager.themeName;
+            return Theme.themeName;
         }
 
         function getTheme() : string {
-            return ConfigManager.themeName;
+            return Theme.themeName;
         }
 
         // Generic settings hook: `ipc call deloway setSetting performanceTier 0`

@@ -28,17 +28,20 @@ Item {
         LayoutMirroring.enabled: I18n.isRTL
         LayoutMirroring.childrenInherit: true
 
-        // ── 1. Theme Mode (Dark / Light) ──────────────────────────
+        // ── 1. Theme ──────────────────────────────────────────────
         SettingsSection {
             title: I18n.tr("theme_mode")
 
             SettingsRow {
                 title: I18n.isRTL ? "المظهر" : "Appearance"
-                subtitle: ConfigManager.themeName === "dark" ? (I18n.isRTL ? "داكن — أسطح سوداء نقية لشاشات OLED" : "Dark — pure black OLED surfaces") : (ConfigManager.themeName === "glass" ? (I18n.isRTL ? "زجاجي — أسطح زجاجية شبه شفافة مع تمويه عميق" : "Glass — translucent frosted glass with deep blur") : (I18n.isRTL ? "فاتح — أسطح محايدة عالية التباين" : "Light — crisp high-contrast neutrals"))
-                icon: ConfigManager.themeName === "dark" ? "weather-clear-night-symbolic" : (ConfigManager.themeName === "glass" ? "applications-graphics-symbolic" : "weather-sunny-symbolic")
-                showDivider: false
+                subtitle: Theme.themeName === "dark" ? (I18n.isRTL ? "داكن — أسطح سوداء نقية لشاشات OLED" : "Dark — pure black OLED surfaces")
+                        : Theme.themeName === "glass" ? (I18n.isRTL ? "زجاجي — أسطح زجاجية شبه شفافة مع تمويه عميق" : "Glass — translucent frosted glass with deep blur")
+                        : Theme.themeName === "light" ? (I18n.isRTL ? "فاتح — أسطح محايدة عالية التباين" : "Light — crisp high-contrast neutrals")
+                        : ThemeRegistry.name(Theme.themeName) + " — " + I18n.tr("more_themes")
+                icon: Theme.isGlass ? "applications-graphics-symbolic" : (Theme.isDark ? "weather-clear-night-symbolic" : "weather-sunny-symbolic")
+                showDivider: true
 
-                // Dark | Glass | Light — the three theme choices; everything else (GTK, icons,
+                // Dark | Glass | Light — the built-in themes; everything else (GTK, icons,
                 // kitty, window borders) follows it via ConfigManager.setTheme.
                 SettingsChoice {
                     options: [
@@ -46,8 +49,43 @@ Item {
                         { "value": "glass", "label": I18n.isRTL ? "زجاجي" : "Glass" },
                         { "value": "light", "label": I18n.isRTL ? "فاتح" : "Light" }
                     ]
-                    current: ConfigManager.themeName
+                    current: Theme.themeName
                     onChosen: (v) => ConfigManager.setTheme(v)
+                }
+
+            }
+
+            // Optional pack of popular palettes. Off: nothing of it is shown or generated.
+            SettingsRow {
+                title: I18n.tr("more_themes")
+                subtitle: I18n.tr("more_themes_desc")
+                icon: "applications-graphics-symbolic"
+                showDivider: ConfigManager.moreThemes
+
+                SettingsToggle {
+                    checked: ConfigManager.moreThemes
+                    onToggled: (on) => ConfigManager.setMoreThemes(on)
+                }
+
+            }
+
+            Flow {
+                visible: ConfigManager.moreThemes
+                Layout.fillWidth: true
+                Layout.leftMargin: Theme.space16
+                Layout.rightMargin: Theme.space16
+                Layout.bottomMargin: Theme.space12
+                spacing: Theme.space8
+                LayoutMirroring.enabled: I18n.isRTL
+
+                Repeater {
+                    model: ThemeRegistry.packIds
+
+                    ThemeTile {
+                        required property string modelData
+                        themeId: modelData
+                    }
+
                 }
 
             }

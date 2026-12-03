@@ -6,9 +6,11 @@ Item {
     id: root
 
     property bool checked: false
-    property color onColor: Theme.inverseSurface
+    // A switched-on toggle is one of the four functional uses of a pack theme's accent; the
+    // built-in themes resolve these to the neutral inverse surface.
+    property color onColor: Theme.toggleOn
     property color offColor: Theme.notchSurfaceElevated
-    property color knobColor: root.checked ? Theme.inverseText : Theme.toggleKnobOff
+    property color knobColor: root.checked ? Theme.toggleOnKnob : Theme.toggleKnobOff
     signal toggled(bool checked)
 
     implicitWidth: 44

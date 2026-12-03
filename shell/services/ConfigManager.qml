@@ -908,7 +908,8 @@ Item {
     // Factory reset of the options exposed in Settings. Goes through the setters so
     // compositor keywords, GTK theming and theme files are re-applied, not just saved.
     function resetToDefaults() {
-        setThemeMode("dark");
+        setMoreThemes(false);
+        setTheme(Theme.defaultTheme);
         setFontSizeScale(1.0);
         setElementRadius(8);
         setPerformanceTier(1);

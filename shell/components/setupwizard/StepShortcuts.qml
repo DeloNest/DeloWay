@@ -137,7 +137,8 @@ ColumnLayout {
                     id: summaryTheme
 
                     anchors.centerIn: parent
-                    text: ConfigManager.themeName.toUpperCase()
+                    text: ThemeRegistry.name(Theme.themeName)
+                    textFormat: Text.PlainText
                     font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.Bold
