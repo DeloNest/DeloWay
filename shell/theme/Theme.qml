@@ -368,14 +368,8 @@ Item {
     // Workspace Indicator Tokens (collapsed Notch)
     // Every state has a FIXED slot width that never depends on hover, so hovering can
     // never change the row width (and therefore never resizes the Notch).
-    readonly property int wsDotSize:            7     // (legacy) empty workspace dot
-    // Empty workspaces are small bubbles; the one you are on grows into a wider bubble,
-    // still smaller than an occupied workspace's pill.
-    readonly property int wsEmptyW:             14
-    readonly property int wsEmptyH:             8
-    readonly property int wsActiveEmptyW:       26
-    readonly property int wsActiveEmptyH:       12
-    readonly property int wsEmptySlot:          18    // fixed slot around an empty bubble (hit target)
+    readonly property int wsDotSize:            7     // empty workspace dot
+    readonly property int wsEmptySlot:          12    // fixed slot around the dot (hit target)
     readonly property int wsCircleSize:         32    // occupied workspace (as tall as the active pill)
     readonly property int wsPillHeight:         32    // active workspace
     readonly property int wsPillBase:           32    // pill width: number only (active, no icons)

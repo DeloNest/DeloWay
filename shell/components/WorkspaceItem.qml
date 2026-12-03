@@ -58,7 +58,7 @@ Item {
         }
         // style === "icons"
         if (shownIcons === 0)
-            return Theme.wsActiveEmptyW;
+            return Theme.wsDotSize;
         if (shownIcons === 1)
             return Theme.wsCircleSize;
         return clusterW + 14;
@@ -66,23 +66,23 @@ Item {
 
     // Slot size — the ONLY thing the row layout sees.
     readonly property int slotW: {
-        if (isEmptyActive) return Theme.wsActiveEmptyW + 4;
+        if (isEmptyActive) return Theme.wsEmptySlot;
         if (isActive) return pillW;
         if (!hasTops) return Theme.wsEmptySlot;
         if (style === "numbers_icons") return pillW;
         return shownIcons >= 2 ? (clusterW + 14) : Theme.wsCircleSize;
     }
     readonly property int shapeW: {
-        if (isEmptyActive) return Theme.wsActiveEmptyW;
+        if (isEmptyActive) return Theme.wsDotSize;
         if (isActive) return pillW;
-        if (!hasTops) return Theme.wsEmptyW;
+        if (!hasTops) return Theme.wsDotSize;
         if (style === "numbers_icons") return pillW;
         return shownIcons >= 2 ? (clusterW + 14) : Theme.wsCircleSize;
     }
     readonly property int shapeH: {
-        if (isEmptyActive) return Theme.wsActiveEmptyH;
-        if (isActive) return (shownIcons === 0 && style === "icons") ? Theme.wsActiveEmptyH : Theme.wsPillHeight;
-        if (!hasTops) return Theme.wsEmptyH;
+        if (isEmptyActive) return Theme.wsDotSize;
+        if (isActive) return (shownIcons === 0 && style === "icons") ? Theme.wsDotSize : Theme.wsPillHeight;
+        if (!hasTops) return Theme.wsDotSize;
         return Theme.wsCircleSize;
     }
 
