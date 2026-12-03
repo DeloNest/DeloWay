@@ -35,7 +35,7 @@ Item {
             border.color: UpdateService.hasUpdate ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
             border.width: 1
 
-            Behavior on border.color { ColorAnimation { duration: Theme.motionNormal } }
+            Behavior on border.color { ColorAnimation { duration: Theme.motionFast } }
 
             RowLayout {
                 id: heroLayout

@@ -123,7 +123,7 @@ PanelWindow {
         }
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(Theme.colors.background, Theme.isLight ? 0.55 : 0.62)
+            color: Qt.alpha(Theme.colors.background, !Theme.isDark ? 0.55 : 0.62)
         }
 
         MouseArea {                                   // swallow clicks on the backdrop

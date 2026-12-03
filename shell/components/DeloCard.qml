@@ -15,9 +15,9 @@ Rectangle {
     readonly property bool hovered: root.hoverable && mouseArea.containsMouse
 
     radius: root.cardRadius
-    color: root.selected ? Qt.alpha(Theme.colors.text, Theme.isLight ? 0.10 : 0.12)
-         : root.hovered ? Qt.alpha(Theme.colors.text, Theme.isLight ? 0.07 : 0.08)
-         : Qt.alpha(Theme.colors.text, Theme.isLight ? 0.04 : 0.045)
+    color: root.selected ? Qt.alpha(Theme.colors.text, !Theme.isDark ? 0.10 : 0.12)
+         : root.hovered ? Qt.alpha(Theme.colors.text, !Theme.isDark ? 0.07 : 0.08)
+         : Qt.alpha(Theme.colors.text, !Theme.isDark ? 0.04 : 0.045)
     border.width: 1
     border.color: root.selected ? Qt.alpha(Theme.colors.text, 0.55)
                 : Qt.alpha(Theme.colors.text, root.hovered ? 0.14 : 0.07)
