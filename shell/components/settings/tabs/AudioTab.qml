@@ -26,9 +26,11 @@ Item {
     readonly property var inputs: allNodes.filter(n => n && n.audio && !n.isSink && !n.isStream
                                                         && !(n.name || "").endsWith(".monitor"))
 
-    function label(n) {
-        if (!n) return "—";
-        return n.description || n.nickname || n.name || "—";
+    // Device names without PipeWire's translated profile words (see AudioNames).
+    function label(n) { return AudioNames.name(n); }
+    function detail(n, active, activeText) {
+        const k = AudioNames.kind(n);
+        return active ? (k ? activeText + " · " + k : activeText) : k;
     }
 
     function outputIcon(n) {
@@ -63,11 +65,11 @@ Item {
 
         // ── 1. Output (Sound & Speakers) ────────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "مكبرات الصوت والإخراج" : "Output & Speakers"
+            title: I18n.isRTL ? "السماعات ومخرج الصوت" : "Output & Speakers"
 
             // Master Output Volume
             SettingsRow {
-                title: I18n.isRTL ? "مستوى صوت الإخراج" : "Master Output Volume"
+                title: I18n.isRTL ? "مستوى الصوت" : "Master Output Volume"
                 subtitle: Pipewire.defaultAudioSink ? root.label(Pipewire.defaultAudioSink) : (I18n.isRTL ? "لا يوجد جهاز إخراج متصل" : "No output device connected")
                 icon: (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio && Pipewire.defaultAudioSink.audio.muted)
                     ? "audio-volume-muted-symbolic"
@@ -137,7 +139,7 @@ Item {
                     readonly property bool isActive: Pipewire.defaultAudioSink === modelData
 
                     title: root.label(modelData)
-                    subtitle: isActive ? (I18n.isRTL ? "جهاز الإخراج الافتراضي النشط" : "Active output device") : ""
+                    subtitle: root.detail(modelData, isActive, I18n.isRTL ? "الجهاز المستخدم الآن" : "In use")
                     icon: root.outputIcon(modelData)
                     showDivider: index < root.outputs.length - 1
                     clickable: !isActive
@@ -172,11 +174,11 @@ Item {
 
         // ── 2. Input & Microphone (اعدادات المايك) ───────────────────
         SettingsSection {
-            title: I18n.isRTL ? "الميكروفون والإدخال" : "Microphone & Input"
+            title: I18n.isRTL ? "الميكروفون" : "Microphone & Input"
 
             // Master Microphone Volume / Sensitivity
             SettingsRow {
-                title: I18n.isRTL ? "مستوى حساسية الميكروفون" : "Microphone Volume & Sensitivity"
+                title: I18n.isRTL ? "مستوى الميكروفون" : "Microphone Volume & Sensitivity"
                 subtitle: Pipewire.defaultAudioSource ? root.label(Pipewire.defaultAudioSource) : (I18n.isRTL ? "لا يوجد ميكروفون متصل" : "No microphone connected")
                 icon: (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio && Pipewire.defaultAudioSource.audio.muted)
                     ? "microphone-sensitivity-muted-symbolic"
@@ -243,7 +245,7 @@ Item {
                     readonly property bool isActive: Pipewire.defaultAudioSource === modelData
 
                     title: root.label(modelData)
-                    subtitle: isActive ? (I18n.isRTL ? "جهاز الإدخال (الميكروفون) الافتراضي النشط" : "Active microphone device") : ""
+                    subtitle: root.detail(modelData, isActive, I18n.isRTL ? "الميكروفون المستخدم الآن" : "In use")
                     icon: root.inputIcon(modelData)
                     showDivider: true
                     clickable: !isActive
@@ -278,10 +280,10 @@ Item {
             // Live Microphone Test (اختبار المايك)
             SettingsRow {
                 id: micRow
-                title: I18n.isRTL ? "اختبار إشارة الميكروفون" : "Test Microphone Input"
+                title: I18n.isRTL ? "اختبار الميكروفون" : "Test Microphone Input"
                 subtitle: micRow.micTesting
-                    ? (I18n.isRTL ? "تحدث في الميكروفون للتحقق من وصول الصوت..." : "Speak into the microphone to verify audio input...")
-                    : (I18n.isRTL ? "اضغط على زر الاختبار للتحقق من التقاط الصوت" : "Click test to monitor live input signal")
+                    ? (I18n.isRTL ? "تكلّم الآن… يتحرك الشريط إذا وصل صوتك" : "Speak into the microphone to verify audio input...")
+                    : (I18n.isRTL ? "اضغط اختبار وتكلّم لترى إن كان يلتقط صوتك" : "Click test to monitor live input signal")
                 icon: "audio-input-microphone-symbolic"
                 showDivider: false
 
@@ -358,11 +360,11 @@ Item {
 
         // ── 3. System Alerts & Sound Effects ────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "تنبيهات وأصوات النظام" : "System Sounds & Alerts"
+            title: I18n.isRTL ? "أصوات النظام" : "System Sounds & Alerts"
 
             SettingsRow {
-                title: I18n.isRTL ? "أصوات تنبيهات الإشعارات" : "Notification Alert Sounds"
-                subtitle: I18n.isRTL ? "تشغيل نغمة تنبيه صوتية خفيفة عند وصول إشعار جديد" : "Play an acoustic alert sound on incoming notifications"
+                title: I18n.isRTL ? "صوت الإشعارات" : "Notification Alert Sounds"
+                subtitle: I18n.isRTL ? "صوت خفيف عند وصول إشعار جديد" : "Play an acoustic alert sound on incoming notifications"
                 icon: "preferences-system-notifications-symbolic"
                 showDivider: true
                 clickable: true
@@ -375,8 +377,8 @@ Item {
             }
 
             SettingsRow {
-                title: I18n.isRTL ? "وضع عدم الإزعاج (كتم التنبيهات)" : "Do Not Disturb"
-                subtitle: I18n.isRTL ? "كتم كل أصوات التنبيهات واللافتات المنبثقة تلقائياً" : "Silence all notification sounds and banner popups"
+                title: I18n.isRTL ? "عدم الإزعاج" : "Do Not Disturb"
+                subtitle: I18n.isRTL ? "إخفاء الإشعارات المنبثقة وكتم أصواتها" : "Silence all notification sounds and banner popups"
                 icon: "notifications-disabled-symbolic"
                 showDivider: false
                 clickable: true

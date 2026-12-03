@@ -311,7 +311,7 @@ Item {
             }
 
             SettingsRow {
-                title: I18n.isRTL ? "مسار التحديث والمستودع" : "Repository Source"
+                title: I18n.isRTL ? "مصدر التحديثات" : "Repository Source"
                 subtitle: UpdateService.repositoryUrl || "https://github.com/DeloNest/DeloWay-releases.git"
                 icon: "emblem-synchronizing-symbolic"
                 showDivider: false

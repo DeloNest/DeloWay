@@ -50,12 +50,12 @@ Item {
 
         // ── 2. Keyboard Input Layouts (لغات الكيبورد) ───────────────
         SettingsSection {
-            title: I18n.isRTL ? "تخطيطات لوحة المفاتيح والإدخال" : "Keyboard Layouts & Input"
+            title: I18n.isRTL ? "لغات لوحة المفاتيح" : "Keyboard Layouts & Input"
 
             // Active Layouts List
             SettingsRow {
-                title: I18n.isRTL ? "اللغات والتخطيطات النشطة" : "Active Input Layouts"
-                subtitle: I18n.isRTL ? "تخطيطات لوحة المفاتيح المتاحة للتبديل السريع" : "Configured keyboard layouts available for quick switching"
+                title: I18n.isRTL ? "اللغات المفعّلة" : "Active Input Layouts"
+                subtitle: I18n.isRTL ? "اللغات التي تبدّل بينها أثناء الكتابة" : "Configured keyboard layouts available for quick switching"
                 icon: "input-keyboard-symbolic"
                 showDivider: true
 
@@ -139,8 +139,8 @@ Item {
 
             // Add Keyboard Language
             SettingsRow {
-                title: I18n.isRTL ? "إضافة لغة إدخال جديدة" : "Add Input Language"
-                subtitle: I18n.isRTL ? "اختر لغة لإضافتها إلى قائمة التبديل" : "Select a language to add to the input layout switcher"
+                title: I18n.isRTL ? "إضافة لغة كتابة" : "Add Input Language"
+                subtitle: I18n.isRTL ? "اختر لغة تضيفها إلى لوحة المفاتيح" : "Select a language to add to the input layout switcher"
                 icon: "list-add-symbolic"
                 showDivider: false
 
@@ -206,7 +206,7 @@ Item {
             // Timezone Preset Selector
             SettingsRow {
                 title: I18n.isRTL ? "المنطقة الزمنية" : "Time Zone"
-                subtitle: I18n.isRTL ? "تحديد النطاق الزمني والتوقيت المحلي للجهاز" : "Local time zone and UTC offset"
+                subtitle: I18n.isRTL ? "توقيت مدينتك" : "Local time zone and UTC offset"
                 icon: "preferences-system-time-symbolic"
                 showDivider: false
 
@@ -255,7 +255,7 @@ Item {
             // Calendar Week Start
             SettingsRow {
                 title: I18n.isRTL ? "بداية الأسبوع في التقويم" : "Calendar Week Start"
-                subtitle: I18n.isRTL ? "اليوم الأول في شبكة تقويم الشهر الموسعة" : "First day of the week displayed in the monthly calendar grid"
+                subtitle: I18n.isRTL ? "أول يوم في الأسبوع في التقويم" : "First day of the week displayed in the monthly calendar grid"
                 icon: "view-calendar-symbolic"
                 showDivider: true
 
@@ -273,7 +273,7 @@ Item {
             // Show Hijri Date (Umm al-Qura)
             SettingsRow {
                 title: I18n.isRTL ? "إظهار التاريخ الهجري (أم القرى)" : "Show Hijri Date (Umm al-Qura)"
-                subtitle: I18n.isRTL ? "عرض التاريخ الهجري بدقة فلكية في ترويسة الكبسولة" : "Display astronomical Umm al-Qura Hijri date in expanded header"
+                subtitle: I18n.isRTL ? "يظهر التاريخ الهجري (تقويم أم القرى) أعلى كبسولة الوقت" : "Display astronomical Umm al-Qura Hijri date in expanded header"
                 icon: "weather-clear-night-symbolic"
                 showDivider: false
                 clickable: true

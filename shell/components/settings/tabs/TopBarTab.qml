@@ -53,7 +53,7 @@ Item {
             SettingsRow {
                 title: I18n.isRTL ? "موضع الساعة والإعدادات السريعة" : "Clock and Quick Settings position"
                 subtitle: I18n.isRTL
-                    ? "على جانبي النوتش؛ الكبسولة الأخرى تأخذ الجانب المقابل، ولا يتغير الترتيب مع اللغة"
+                    ? "على جانبي الكبسولة الوسطى؛ الأخرى تأخذ الجانب المقابل، والترتيب لا يتغير مع اللغة"
                     : "On either side of the Notch; the other capsule takes the opposite side, in every language"
                 icon: "view-dual-symbolic"
                 showDivider: false
@@ -71,12 +71,12 @@ Item {
         }
 
         SettingsSection {
-            title: I18n.isRTL ? "النوتش الذكي" : "Smart Notch"
+            title: I18n.isRTL ? "الكبسولة الوسطى" : "Smart Notch"
 
             // Show Workspaces Indicator
             SettingsRow {
                 title: I18n.isRTL ? "إظهار مؤشر مساحات العمل" : "Show Workspaces Indicator"
-                subtitle: I18n.isRTL ? "عرض قسم مساحات العمل في النوتش والشريط العلوي" : "Display workspace indicator in the smart notch and top bar"
+                subtitle: I18n.isRTL ? "عرض مساحات العمل في الكبسولة الوسطى" : "Display workspace indicator in the smart notch and top bar"
                 icon: "view-visible-symbolic"
                 showDivider: false
                 clickable: true
@@ -94,7 +94,7 @@ Item {
             SettingsRow {
                 title: I18n.isRTL ? "نمط مؤشر مساحات العمل" : "Workspace Indicator Style"
                 subtitle: I18n.isRTL
-                    ? "اختر أسلوب عرض مساحات العمل في النوتش (أيقونات التطبيقات فقط، أو أرقام مع الأيقونات)"
+                    ? "كيف تظهر مساحات العمل في الكبسولة الوسطى: أيقونات التطبيقات فقط، أو أرقام معها"
                     : "Choose how workspaces appear in the smart notch (app icons only, or numbers with icons)"
                 icon: "view-app-grid-symbolic"
                 showDivider: true
@@ -115,9 +115,9 @@ Item {
 
             // Show Time & Date Capsule
             SettingsRow {
-                title: I18n.isRTL ? "إظهار كبسولة الوقت في النوتش" : "Show Time & Date Capsule in Notch"
+                title: I18n.isRTL ? "إظهار كبسولة الوقت" : "Show Time & Date Capsule in Notch"
                 subtitle: I18n.isRTL
-                    ? "عرض كبسولة الوقت في الشريط العلوي مع التقويم وقراءات الهاردوير عند التوسع"
+                    ? "كبسولة الساعة في الشريط العلوي، وعند فتحها: المنبه والتقويم والملاحظات ومعلومات الجهاز"
                     : "Display time capsule in the top bar with calendar and hardware info on expand"
                 icon: "preferences-system-time-symbolic"
                 showDivider: true
@@ -132,8 +132,8 @@ Item {
 
             // Show Seconds in Expanded Clock
             SettingsRow {
-                title: I18n.isRTL ? "إظهار الثواني في الساعة الموسعة" : "Show Seconds in Expanded Clock"
-                subtitle: I18n.isRTL ? "عرض عداد الثواني مع الساعات والدقائق" : "Display seconds counter alongside hours and minutes"
+                title: I18n.isRTL ? "إظهار الثواني عند فتح كبسولة الوقت" : "Show Seconds in Expanded Clock"
+                subtitle: I18n.isRTL ? "تظهر الثواني بجانب الساعات والدقائق" : "Display seconds counter alongside hours and minutes"
                 icon: "appointment-soon-symbolic"
                 showDivider: true
                 clickable: true
@@ -147,8 +147,8 @@ Item {
 
             // Show Short Date in Compact Capsule
             SettingsRow {
-                title: I18n.isRTL ? "إظهار التاريخ في الكبسولة المصغّرة" : "Show Date in Compact Capsule"
-                subtitle: I18n.isRTL ? "عرض اليوم والشهر المختصر بجانب الوقت في النوتش" : "Display short day and month next to time in notch"
+                title: I18n.isRTL ? "إظهار التاريخ بجانب الساعة" : "Show Date in Compact Capsule"
+                subtitle: I18n.isRTL ? "يظهر اليوم والتاريخ بجانب الساعة في الشريط العلوي" : "Display short day and month next to time in notch"
                 icon: "x-office-calendar-symbolic"
                 showDivider: false
                 clickable: true

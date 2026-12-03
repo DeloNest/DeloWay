@@ -24,3 +24,4 @@ singleton DisplayService 1.0 DisplayService.qml
 singleton BrightnessService 1.0 BrightnessService.qml
 singleton AudioMixerService 1.0 AudioMixerService.qml
 singleton FolderManager 1.0 FolderManager.qml
+singleton AudioNames 1.0 AudioNames.qml

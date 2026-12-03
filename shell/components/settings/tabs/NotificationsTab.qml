@@ -27,16 +27,16 @@ Item {
 
         // ── 1. General Notification Behavior ─────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "سلوك التنبيهات العامة" : "General Notifications"
+            title: I18n.isRTL ? "الإشعارات" : "General Notifications"
 
             // Do Not Disturb
             SettingsRow {
                 title: I18n.isRTL ? "عدم الإزعاج" : "Do Not Disturb"
                 subtitle: {
                     if (!ConfigManager.notificationsDnd)
-                        return I18n.isRTL ? "معطّل — استقبال التنبيهات بشكل طبيعي" : "Disabled — Receive all notifications normally";
+                        return I18n.isRTL ? "متوقف — تصلك الإشعارات كالمعتاد" : "Disabled — Receive all notifications normally";
                     if (ConfigManager.dndManual)
-                        return I18n.isRTL ? "مفعّل — كتم كافة التنبيهات المنبثقة والأصوات" : "Enabled — Silence all popups and sounds";
+                        return I18n.isRTL ? "يعمل — الإشعارات مخفية وصامتة" : "Enabled — Silence all popups and sounds";
                     if (ConfigManager.dndUntil > ConfigManager.dndNow) {
                         const t = I18n.clockText(new Date(ConfigManager.dndUntil), false);
                         return I18n.isRTL ? "مفعّل حتى " + t : "On until " + t;
@@ -58,7 +58,7 @@ Item {
             // Timed DND
             SettingsRow {
                 title: I18n.isRTL ? "كتم مؤقت" : "Silence for"
-                subtitle: I18n.isRTL ? "يرجع وضع الإشعارات تلقائياً بعد انتهاء المدة" : "Notifications come back on their own afterwards"
+                subtitle: I18n.isRTL ? "ترجع الإشعارات وحدها بعد انتهاء المدة" : "Notifications come back on their own afterwards"
                 icon: "preferences-system-time-symbolic"
                 showDivider: true
 
@@ -121,7 +121,7 @@ Item {
             // Notification Sounds
             SettingsRow {
                 title: I18n.isRTL ? "أصوات الإشعارات" : "Notification Sounds"
-                subtitle: I18n.isRTL ? "تشغيل صوت تنبيه خفيف عند وصول إشعار جديد" : "Play subtle sound chime when a notification arrives"
+                subtitle: I18n.isRTL ? "صوت خفيف عند وصول إشعار جديد" : "Play subtle sound chime when a notification arrives"
                 icon: "audio-volume-high-symbolic"
                 showDivider: true
                 clickable: true
@@ -135,8 +135,8 @@ Item {
 
             // Notification Timeout
             SettingsRow {
-                title: I18n.isRTL ? "مهلة بقاء الإشعار" : "Notification Timeout"
-                subtitle: I18n.isRTL ? "المدة الزمنية قبل اختفاء بطاقة التنبيه المنبثقة تلقائياً" : "Time before a popup toast banner dismisses automatically"
+                title: I18n.isRTL ? "مدة ظهور الإشعار" : "Notification Timeout"
+                subtitle: I18n.isRTL ? "كم يبقى الإشعار المنبثق ظاهراً قبل أن يختفي" : "Time before a popup toast banner dismisses automatically"
                 icon: "preferences-system-time-symbolic"
                 showDivider: false
 
@@ -154,13 +154,13 @@ Item {
 
         // ── 2. Shell & Notch Integration ─────────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "تكامل شل DeloWay والنوتش الذكي" : "Shell & Notch Integration"
+            title: I18n.isRTL ? "الكبسولة الوسطى" : "Shell & Notch Integration"
 
             // Notch Notifications Integration
             SettingsRow {
-                title: I18n.isRTL ? "تكامل إشعارات النوتش الذكي" : "Smart Notch Notifications"
+                title: I18n.isRTL ? "عرض الإشعارات في الكبسولة الوسطى" : "Smart Notch Notifications"
                 subtitle: I18n.isRTL
-                    ? "إدراج الإشعارات وتنبيهاتها ضمن مركز إشعارات النوتش العلوي"
+                    ? "تظهر الإشعارات وتُحفظ في قائمة الإشعارات أعلى الشاشة"
                     : "Integrate incoming toasts into the smart notch notification center"
                 icon: "preferences-system-notifications-symbolic"
                 showDivider: false
@@ -181,8 +181,8 @@ Item {
             title: I18n.isRTL ? "أذونات التطبيقات" : "App Permissions"
 
             SettingsRow {
-                title: I18n.isRTL ? "إدارة إشعارات التطبيقات الفردية" : "Manage Per-App Notifications"
-                subtitle: I18n.isRTL ? "تحديد التطبيقات المسموح لها بعرض الإشعارات والتنبيهات" : "Control which installed apps can send desktop notifications"
+                title: I18n.isRTL ? "إشعارات كل تطبيق" : "Manage Per-App Notifications"
+                subtitle: I18n.isRTL ? "اختر التطبيقات المسموح لها بإرسال إشعارات" : "Control which installed apps can send desktop notifications"
                 icon: "preferences-system-notifications-symbolic"
                 showDivider: false
                 clickable: true

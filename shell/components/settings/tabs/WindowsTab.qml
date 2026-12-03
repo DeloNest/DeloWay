@@ -34,7 +34,7 @@ Item {
             // Window Gaps
             SettingsRow {
                 title: I18n.isRTL ? "تباعد النوافذ" : "Window Gaps"
-                subtitle: I18n.isRTL ? "المسافة بين النوافذ وعلى جانبي الشاشة؛ البعد عن الكبسولات وشريط المهام ثابت" : "Space between windows and at the screen sides; the distance to the capsules and dock stays fixed"
+                subtitle: I18n.isRTL ? "المسافة بين النوافذ وحول حواف الشاشة؛ المسافة عن الكبسولات وشريط المهام ثابتة" : "Space between windows and at the screen sides; the distance to the capsules and dock stays fixed"
                 icon: "view-fullscreen-symbolic"
                 showDivider: true
 

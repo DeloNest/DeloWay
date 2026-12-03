@@ -24,7 +24,7 @@ ColumnLayout {
     readonly property var inputs: allNodes.filter(n => n && n.audio && !n.isSink && !n.isStream
                                                         && !(n.name || "").endsWith(".monitor"))
 
-    function label(n) { return n.description || n.nickname || n.name || "—"; }
+    function label(n) { return AudioNames.name(n); }
     function outputIcon(n) {
         const s = ((n.name || "") + " " + (n.description || "")).toLowerCase();
         if (s.indexOf("headphone") >= 0 || s.indexOf("headset") >= 0 || s.indexOf("earphone") >= 0 || s.indexOf("airpod") >= 0 || s.indexOf("bud") >= 0 || s.indexOf("bluez") >= 0) return "audio-headphones-symbolic";
@@ -89,7 +89,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     iconName: root.outputIcon(modelData)
                     title: root.label(modelData)
-                    subtitle: Pipewire.defaultAudioSink === modelData ? root.t("الافتراضي نشط", "Active output") : ""
+                    subtitle: Pipewire.defaultAudioSink === modelData ? root.t("المستخدم الآن", "In use") : ""
                     selected: Pipewire.defaultAudioSink === modelData
                     onClicked: Pipewire.preferredDefaultAudioSink = modelData
                 }
@@ -113,7 +113,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     iconName: "audio-input-microphone-symbolic"
                     title: root.label(modelData)
-                    subtitle: Pipewire.defaultAudioSource === modelData ? root.t("الافتراضي نشط", "Active input") : ""
+                    subtitle: Pipewire.defaultAudioSource === modelData ? root.t("المستخدم الآن", "In use") : ""
                     selected: Pipewire.defaultAudioSource === modelData
                     onClicked: Pipewire.preferredDefaultAudioSource = modelData
                 }

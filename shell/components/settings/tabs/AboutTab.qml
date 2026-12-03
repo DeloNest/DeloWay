@@ -212,7 +212,7 @@ Item {
             SettingsRow {
                 title: I18n.tr("about_shell_title")
                 subtitle: I18n.isRTL
-                    ? "واجهة مكتبية أحادية اللون لشاشات OLED مبنية على Quickshell"
+                    ? "واجهة سطح مكتب بسيطة وواضحة، مصممة لشاشات OLED"
                     : "OLED-first monochrome desktop shell built with Quickshell"
                 icon: "applications-system-symbolic"
                 showDivider: true
@@ -389,8 +389,8 @@ Item {
             SettingsRow {
                 title: I18n.isRTL ? "إعادة ضبط إعدادات DeloWay" : "Reset DeloWay Settings"
                 subtitle: root.confirmReset
-                    ? (I18n.isRTL ? "هل أنت متأكد؟ سيتم استعادة كافة الإعدادات إلى قيم المصنع" : "Are you sure? All user settings will be reverted to defaults")
-                    : (I18n.isRTL ? "استعادة كافة خيارات السمة والشريط والنوافذ للافتراضي" : "Revert all theme, dock, and window options to defaults")
+                    ? (I18n.isRTL ? "هل أنت متأكد؟ سترجع كل الإعدادات كما كانت أول مرة" : "Are you sure? All user settings will be reverted to defaults")
+                    : (I18n.isRTL ? "إرجاع خيارات المظهر والشريط والنوافذ إلى وضعها الأصلي" : "Revert all theme, dock, and window options to defaults")
                 icon: "dialog-warning-symbolic"
                 iconColor: Theme.colors.urgent
                 showDivider: false

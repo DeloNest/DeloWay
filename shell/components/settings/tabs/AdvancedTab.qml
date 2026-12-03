@@ -93,7 +93,7 @@ Item {
 
             // Default Gateway
             SettingsRow {
-                title: I18n.isRTL ? "البوابة الافتراضية" : "Default Gateway"
+                title: I18n.isRTL ? "عنوان الراوتر (البوابة)" : "Default Gateway"
                 subtitle: NetworkService.ipDetails.gateway || (I18n.isRTL ? "غير محددة" : "None")
                 icon: "network-server-symbolic"
                 showDivider: true
@@ -101,7 +101,7 @@ Item {
 
             // DNS Servers
             SettingsRow {
-                title: I18n.isRTL ? "خوادم الـ DNS" : "DNS Servers"
+                title: I18n.isRTL ? "خوادم أسماء المواقع (DNS)" : "DNS Servers"
                 subtitle: (NetworkService.ipDetails.dns && NetworkService.ipDetails.dns.length > 0)
                     ? NetworkService.ipDetails.dns.join(" • ")
                     : (I18n.isRTL ? "تلقائي من الشبكة" : "Automatic DHCP")
@@ -111,7 +111,7 @@ Item {
 
             // MAC & Interface
             SettingsRow {
-                title: I18n.isRTL ? "منفذ الشبكة والـ MAC" : "Hardware Interface & MAC"
+                title: I18n.isRTL ? "منفذ الشبكة وعنوان الجهاز (MAC)" : "Hardware Interface & MAC"
                 subtitle: (NetworkService.ipDetails.interface || "wlan0") + " • " + (NetworkService.ipDetails.mac || "00:00:00:00:00:00")
                 icon: "drive-harddisk-symbolic"
                 showDivider: false
@@ -123,7 +123,7 @@ Item {
 
             // Focus Follows Mouse
             SettingsRow {
-                title: I18n.isRTL ? "تتبع مؤشر الفأرة" : "Focus Follows Mouse"
+                title: I18n.isRTL ? "التركيز يتبع الماوس" : "Focus Follows Mouse"
                 subtitle: I18n.isRTL ? "نقل التركيز تلقائياً للنافذة بمجرد تحريك المؤشر فوقها" : "Automatically focus window when moving cursor over it"
                 icon: "system-search-symbolic"
                 showDivider: true
@@ -153,8 +153,8 @@ Item {
 
             // Fixed Workspaces Count
             SettingsRow {
-                title: I18n.isRTL ? "عدد مساحات العمل الثابتة" : "Fixed Workspaces Count"
-                subtitle: I18n.isRTL ? "الحد الأدنى لمساحات العمل المعروضة دائماً دون إخفاء" : "Minimum workspace slots shown permanently"
+                title: I18n.isRTL ? "عدد مساحات العمل الظاهرة دائماً" : "Fixed Workspaces Count"
+                subtitle: I18n.isRTL ? "تبقى هذه المساحات ظاهرة حتى وهي فارغة" : "Minimum workspace slots shown permanently"
                 icon: "view-paged-symbolic"
                 showDivider: false
 
@@ -176,8 +176,8 @@ Item {
 
             // Performance Tier
             SettingsRow {
-                title: I18n.isRTL ? "مستوى التأثيرات الرسومية" : "Graphics & Visual Effects"
-                subtitle: I18n.isRTL ? "التحكم بتأثيرات الزجاج والبلور والظلال وسلاسة الحركة" : "Control blur, acrylic glass, and layered shadow fidelity"
+                title: I18n.isRTL ? "التأثيرات المرئية" : "Graphics & Visual Effects"
+                subtitle: I18n.isRTL ? "التمويه والظلال ونعومة الحركة؛ الأخف يوفّر جهد بطاقة الرسوميات والبطارية" : "Control blur, acrylic glass, and layered shadow fidelity"
                 icon: "power-profile-balanced-symbolic"
                 showDivider: true
 
@@ -200,8 +200,8 @@ Item {
 
             // Keyboard Layout Switching Shortcut
             SettingsRow {
-                title: I18n.isRTL ? "اختصار تبديل لغة الكيبورد" : "Switch Layout Shortcut"
-                subtitle: I18n.isRTL ? "مفتاح التبديل السريع بين لغات الإدخال" : "Keyboard shortcut to toggle between configured languages"
+                title: I18n.isRTL ? "اختصار تغيير لغة الكتابة" : "Switch Layout Shortcut"
+                subtitle: I18n.isRTL ? "المفاتيح التي تبدّل بين لغات لوحة المفاتيح" : "Keyboard shortcut to toggle between configured languages"
                 icon: "preferences-desktop-keyboard-shortcuts-symbolic"
                 showDivider: true
 
@@ -230,7 +230,7 @@ Item {
             // Auto-sync NTP
             SettingsRow {
                 title: I18n.isRTL ? "ضبط الوقت تلقائياً" : "Set Time Automatically (NTP)"
-                subtitle: I18n.isRTL ? "مزامنة وقت وتاريخ النظام عبر خوادم الوقت بالإنترنت" : "Synchronize system clock with network time protocol servers"
+                subtitle: I18n.isRTL ? "يأخذ الوقت والتاريخ الصحيحين من الإنترنت" : "Synchronize system clock with network time protocol servers"
                 icon: "network-wireless-symbolic"
                 showDivider: false
 
@@ -248,8 +248,8 @@ Item {
 
             // Quick Music Launch Target
             SettingsRow {
-                title: I18n.isRTL ? "هدف تشغيل الموسيقى" : "Music Launch Target"
-                subtitle: I18n.isRTL ? "التطبيق أو الخدمة التي تفتح عند النقر على كبسولة الموسيقى وهي خاملة" : "App or service launched when clicking idle music capsule"
+                title: I18n.isRTL ? "ما يفتح عند الضغط على الموسيقى" : "Music Launch Target"
+                subtitle: I18n.isRTL ? "التطبيق أو الموقع الذي يفتح عند الضغط على الموسيقى وهي متوقفة" : "App or service launched when clicking idle music capsule"
                 icon: "media-optical-audio-symbolic"
                 showDivider: true
 
@@ -312,8 +312,8 @@ Item {
 
             // Advanced Music Launch Target
             SettingsRow {
-                title: I18n.isRTL ? "تخصيص رابط أو أمر تشغيل الموسيقى" : "Custom Music Target & Flag"
-                subtitle: I18n.isRTL ? "تحديد رابط URL يدوي أو تشغيل كنافذة تطبيق مستقلة (" + I18n.ltr("--app") + ")" : "Define a custom URL or standalone app mode (--app)"
+                title: I18n.isRTL ? "رابط موسيقى مخصص" : "Custom Music Target & Flag"
+                subtitle: I18n.isRTL ? "اكتب رابط موقع الموسيقى، أو افتحه كتطبيق في نافذة مستقلة (" + I18n.ltr("--app") + ")" : "Define a custom URL or standalone app mode (--app)"
                 icon: "media-optical-audio-symbolic"
                 showDivider: false
 

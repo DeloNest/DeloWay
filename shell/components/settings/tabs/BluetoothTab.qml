@@ -31,7 +31,7 @@ Item {
         // 3. BLUETOOTH MANAGEMENT SECTION
         // ═════════════════════════════════════════════════════════════
         SettingsSection {
-            title: I18n.isRTL ? "البلوتوث وإدارة الأجهزة" : "Bluetooth & Devices"
+            title: I18n.isRTL ? "البلوتوث" : "Bluetooth & Devices"
 
             // Bluetooth Master Toggle
             SettingsRow {
@@ -40,7 +40,7 @@ Item {
                     ? (I18n.isRTL ? "البلوتوث معطل" : "Bluetooth is turned off")
                     : (BluetoothService.connectedDeviceName.length > 0
                         ? (I18n.isRTL ? ("متصل بجهاز: " + I18n.isolate(BluetoothService.connectedDeviceName)) : ("Connected to: " + I18n.isolate(BluetoothService.connectedDeviceName)))
-                        : (I18n.isRTL ? "مفعّل — جاهز للاقتران" : "Enabled — Ready to pair"))
+                        : (I18n.isRTL ? "يعمل — جاهز لربط جهاز" : "Enabled — Ready to pair"))
                 icon: BluetoothService.powered ? "bluetooth-active-symbolic" : "bluetooth-symbolic"
                 showDivider: BluetoothService.powered
                 clickable: true
@@ -103,7 +103,7 @@ Item {
                         Layout.rightMargin: Theme.space16
 
                         Text {
-                            text: I18n.isRTL ? "الأجهزة المقترنة والمعروفة" : "Paired & Known Devices"
+                            text: I18n.isRTL ? "أجهزتي" : "Paired & Known Devices"
                             font.family: Theme.typography.fontFamily
                             font.pixelSize: Theme.fontSize(11)
                             font.weight: Font.DemiBold
@@ -173,7 +173,7 @@ Item {
                             title: modelData.name || modelData.address
                             subtitle: modelData.connected
                                 ? (I18n.isRTL ? "متصل حالياً" : "Connected")
-                                : (I18n.isRTL ? "مقترن — غير متصل" : "Paired — Disconnected")
+                                : (I18n.isRTL ? "مربوط سابقاً — غير متصل" : "Paired — Disconnected")
                             icon: modelData.icon || (modelData.connected ? "bluetooth-active-symbolic" : "bluetooth-symbolic")
                             showDivider: true
 
@@ -254,7 +254,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space16
                         Layout.bottomMargin: Theme.space8
-                        text: I18n.isRTL ? "لا توجد أجهزة مقترنة حالياً." : "No paired devices found."
+                        text: I18n.isRTL ? "لم تربط أي جهاز بعد." : "No paired devices found."
                         font.family: Theme.typography.fontFamily
                         font.pixelSize: Theme.fontSize(11)
                         color: Theme.notchTextTertiary
@@ -275,7 +275,7 @@ Item {
                             LayoutMirroring.childrenInherit: true
 
                             Text {
-                                text: I18n.isRTL ? "الأجهزة المتاحة للاكتشاف والاقتران" : "Available to Pair"
+                                text: I18n.isRTL ? "أجهزة قريبة يمكن ربطها" : "Available to Pair"
                                 font.family: Theme.typography.fontFamily
                                 font.pixelSize: Theme.fontSize(11)
                                 font.weight: Font.DemiBold
@@ -292,7 +292,7 @@ Item {
                                     required property int index
 
                                     title: modelData.name || modelData.address
-                                    subtitle: I18n.isRTL ? "جاهز للاقتران" : "Ready to pair"
+                                    subtitle: I18n.isRTL ? "جاهز للربط" : "Ready to pair"
                                     icon: modelData.icon || "bluetooth-symbolic"
                                     showDivider: index < (BluetoothService.availableDevices.length - 1)
 

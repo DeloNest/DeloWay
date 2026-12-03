@@ -55,7 +55,7 @@ Item {
         // ═════════════════════════════════════════════════════════════
         SettingsSection {
             visible: NetworkService.wifiAvailable          // only with a Wi-Fi adapter
-            title: I18n.isRTL ? "شبكة Wi-Fi والاتصال اللاسلكي" : "Wi-Fi & Wireless Network"
+            title: I18n.isRTL ? "الواي فاي" : "Wi-Fi & Wireless Network"
 
             // Wi-Fi Master Toggle
             SettingsRow {
@@ -64,7 +64,7 @@ Item {
                     ? (I18n.isRTL ? "الواي فاي معطل" : "Wi-Fi is turned off")
                     : (NetworkService.wifiSsid.length > 0
                         ? (I18n.isRTL ? ("متصل بشبكة: " + I18n.isolate(NetworkService.wifiSsid)) : ("Connected to: " + I18n.isolate(NetworkService.wifiSsid)))
-                        : (I18n.isRTL ? "مفعّل — غير متصل بأي شبكة" : "Enabled — Not connected"))
+                        : (I18n.isRTL ? "يعمل — غير متصل بأي شبكة" : "Enabled — Not connected"))
                 icon: NetworkService.wifiEnabled ? "network-wireless-symbolic" : "network-wireless-offline-symbolic"
                 showDivider: NetworkService.wifiEnabled
                 clickable: true
@@ -349,7 +349,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space16
                         Layout.bottomMargin: Theme.space8
-                        text: I18n.isRTL ? "لا توجد شبكات متاحة حالياً. اضغط تحديث للمسح." : "No networks detected. Click refresh to scan."
+                        text: I18n.isRTL ? "لا توجد شبكات قريبة الآن. اضغط تحديث للبحث مرة أخرى." : "No networks detected. Click refresh to scan."
                         font.family: Theme.typography.fontFamily
                         font.pixelSize: Theme.fontSize(11)
                         color: Theme.notchTextTertiary
@@ -374,7 +374,7 @@ Item {
                     : (NetworkService.hotspotEnabled
                         ? ((I18n.isRTL ? "مفعّلة — متصل بها " : "Enabled — connected: ")
                            + I18n.devicesCount(NetworkService.hotspotClients ? NetworkService.hotspotClients.length : 0))
-                        : (I18n.isRTL ? "معطلة — مشاركة الاتصال متوقفة" : "Disabled — Connection sharing is off"))
+                        : (I18n.isRTL ? "متوقفة — لا تشارك اتصالك مع أجهزة أخرى" : "Disabled — Connection sharing is off"))
                 icon: "network-wireless-hotspot-symbolic"
                 showDivider: NetworkService.hotspotEnabled
                 clickable: NetworkService.hotspotAvailable && !NetworkService.hotspotActionRunning
@@ -451,7 +451,7 @@ Item {
                             spacing: Theme.space8
 
                             Text {
-                                text: I18n.isRTL ? "إعدادات شبكة البث" : "Hotspot Credentials"
+                                text: I18n.isRTL ? "اسم نقطة الاتصال وكلمة مرورها" : "Hotspot Credentials"
                                 font.family: Theme.typography.fontFamily
                                 font.pixelSize: Theme.fontSize(11)
                                 font.weight: Font.DemiBold
@@ -642,7 +642,7 @@ Item {
             // Section Header: Saved Networks
             SettingsRow {
                 title: (I18n.isRTL ? "إدارة الشبكات المحفوظة (" : "Saved Networks (") + NetworkService.savedConnections.length + ")"
-                subtitle: I18n.isRTL ? "الشبكات التي تم الاتصال بها مسبقاً وتخزين مفاتيحها" : "Previously connected wireless access points"
+                subtitle: I18n.isRTL ? "شبكات اتصلت بها سابقاً وحُفظت كلمات مرورها" : "Previously connected wireless access points"
                 icon: "network-wireless-symbolic"
                 showDivider: true
             }
@@ -656,7 +656,7 @@ Item {
 
                     title: modelData.name
                     subtitle: modelData.autoconnect
-                        ? (I18n.isRTL ? "اتصال تلقائي عند الاقتراب" : "Auto-connect enabled")
+                        ? (I18n.isRTL ? "يتصل تلقائياً عندما تكون قريباً" : "Auto-connect enabled")
                         : (I18n.isRTL ? "اتصال يدوي" : "Manual connect")
                     icon: "network-wireless-symbolic"
                     showDivider: true

@@ -79,7 +79,7 @@ Item {
             // Power Profile
             SettingsRow {
                 title: I18n.isRTL ? "وضع استهلاك الطاقة" : "Power Management Profile"
-                subtitle: ControlCenterService.powerProfilesAvailable ? (I18n.isRTL ? "الموازنة بين أداء المعالج وسرعة النظام وعمر البطارية" : "Balance CPU throughput, system responsiveness, and battery life") : (I18n.isRTL ? "غير متاح: ثبّت power-profiles-daemon لتفعيل هذا الخيار" : "Unavailable: install power-profiles-daemon to enable this")
+                subtitle: ControlCenterService.powerProfilesAvailable ? (I18n.isRTL ? "السرعة مقابل توفير الطاقة وعمر البطارية" : "Balance CPU throughput, system responsiveness, and battery life") : (I18n.isRTL ? "غير متاح: ثبّت power-profiles-daemon لتفعيل هذا الخيار" : "Unavailable: install power-profiles-daemon to enable this")
                 icon: "power-profile-balanced-symbolic"
                 showDivider: true
 
@@ -99,8 +99,8 @@ Item {
 
             // Screen Sleep Timeout
             SettingsRow {
-                title: I18n.isRTL ? "مهلة سكون الشاشة" : "Screen Sleep Timeout"
-                subtitle: I18n.isRTL ? "إيقاف تشغيل الشاشات تلقائياً عند انعدام النشاط" : "Automatically turn off displays when idle"
+                title: I18n.isRTL ? "إطفاء الشاشة بعد" : "Screen Sleep Timeout"
+                subtitle: I18n.isRTL ? "تنطفئ الشاشة إذا لم تستخدم الجهاز هذه المدة" : "Automatically turn off displays when idle"
                 icon: "preferences-system-time-symbolic"
                 showDivider: true
 
@@ -119,8 +119,8 @@ Item {
 
             // System Suspend Timeout
             SettingsRow {
-                title: I18n.isRTL ? "مهلة السكون" : "System Suspend Timeout"
-                subtitle: I18n.isRTL ? "تعليق النظام في الذاكرة لتوفير الطاقة عند عدم الاستخدام" : "Suspend machine to RAM to conserve power when idle"
+                title: I18n.isRTL ? "السكون بعد" : "System Suspend Timeout"
+                subtitle: I18n.isRTL ? "يدخل الجهاز في وضع السكون إذا لم تستخدمه هذه المدة" : "Suspend machine to RAM to conserve power when idle"
                 icon: "preferences-system-time-symbolic"
                 showDivider: false
 
@@ -145,8 +145,8 @@ Item {
 
             // Laptop Lid Close Action
             SettingsRow {
-                title: I18n.isRTL ? "إجراء إغلاق غطاء اللابتوب" : "Laptop Lid Close Action"
-                subtitle: I18n.isRTL ? "السلوك المتخذ عند إغلاق غطاء الجهاز المحمول" : "Action performed when closing the laptop lid"
+                title: I18n.isRTL ? "عند إغلاق غطاء اللابتوب" : "Laptop Lid Close Action"
+                subtitle: I18n.isRTL ? "ماذا يحدث عند إغلاق الغطاء" : "Action performed when closing the laptop lid"
                 icon: "computer-symbolic"
                 showDivider: true
 
@@ -163,8 +163,8 @@ Item {
 
             // Power Button Action
             SettingsRow {
-                title: I18n.isRTL ? "سلوك زر الطاقة" : "Power Button Action"
-                subtitle: I18n.isRTL ? "الإجراء المتخذ عند الضغط على زر التشغيل الفعلي" : "Action performed when pressing the physical power button"
+                title: I18n.isRTL ? "عند الضغط على زر التشغيل" : "Power Button Action"
+                subtitle: I18n.isRTL ? "ماذا يحدث عند الضغط على زر تشغيل الجهاز" : "Action performed when pressing the physical power button"
                 icon: "system-shutdown-symbolic"
                 showDivider: false
 

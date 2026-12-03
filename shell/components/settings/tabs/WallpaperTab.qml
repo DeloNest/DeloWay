@@ -69,7 +69,7 @@ Item {
 
             SettingsRow {
                 title: I18n.isRTL ? "إظهار عناصر سطح المكتب" : "Show Desktop Items"
-                subtitle: I18n.isRTL ? "عند الإيقاف يبقى سطح المكتب فارغاً، الخلفية وحدها"
+                subtitle: I18n.isRTL ? "عند إيقافه يبقى سطح المكتب فارغاً إلا من الخلفية"
                                      : "When off, the desktop stays empty — just the wallpaper"
                 icon: ConfigManager.showDesktopContent ? "view-reveal-symbolic" : "view-conceal-symbolic"
                 showDivider: true
@@ -136,8 +136,8 @@ Item {
 
             SettingsRow {
                 visible: ConfigManager.desktopMode === "traditional"
-                title: I18n.isRTL ? "المحاذاة للشبكة" : "Align to Grid"
-                subtitle: I18n.isRTL ? "تستقر الأيقونات على شبكة منتظمة عند إفلاتها"
+                title: I18n.isRTL ? "ترتيب الأيقونات تلقائياً" : "Align to Grid"
+                subtitle: I18n.isRTL ? "تصطف الأيقونات في صفوف منتظمة عند تحريكها"
                                      : "Icons settle on an even grid when dropped"
                 icon: "snap-symbolic"
                 showDivider: false

@@ -849,11 +849,11 @@ Item {
                 title: I18n.isRTL ? "سطوع الشاشة" : "Display Brightness"
                 subtitle: {
                     if (BrightnessService.brightnessBackend === "ddc") {
-                        return I18n.isRTL ? "يُضبط عبر كابل الشاشة" : "Hardware DDC/CI control via DisplayPort / HDMI";
+                        return I18n.isRTL ? "تتحكم بإضاءة الشاشة نفسها عبر الكابل" : "Hardware DDC/CI control via DisplayPort / HDMI";
                     } else if (BrightnessService.brightnessBackend === "kernel") {
                         return I18n.isRTL ? "يُضبط عبر إضاءة الشاشة" : "Native display hardware backlight";
                     } else {
-                        return I18n.isRTL ? "ضبط شدة إضاءة شاشة العرض الحالية" : "Adjust display backlight and luminance";
+                        return I18n.isRTL ? "سطوع الشاشة الحالية" : "Adjust display backlight and luminance";
                     }
                 }
                 icon: "display-brightness-symbolic"

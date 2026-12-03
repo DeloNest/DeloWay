@@ -29,7 +29,7 @@ Item {
 
         // ── 1. Live Interactive Dock Preview ─────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "المعاينة الحية لشريط المهام" : "Live Dock Preview"
+            title: I18n.isRTL ? "معاينة شريط المهام" : "Live Dock Preview"
 
             Item {
                 Layout.fillWidth: true
@@ -361,7 +361,7 @@ Item {
             // Restore Defaults Action Row
             SettingsRow {
                 title: I18n.isRTL ? "استعادة التطبيقات الافتراضية" : "Restore Default Pinned Apps"
-                subtitle: I18n.isRTL ? "إعادة ضبط قائمة التطبيقات المثبتة إلى الإعدادات الأساسية" : "Reset pinned apps list to factory defaults"
+                subtitle: I18n.isRTL ? "إرجاع التطبيقات المثبتة في الشريط كما كانت أول مرة" : "Reset pinned apps list to factory defaults"
                 icon: "dialog-warning-symbolic"
                 showDivider: ApplicationManager.pinnedAppIds && ApplicationManager.pinnedAppIds.length > 0
 

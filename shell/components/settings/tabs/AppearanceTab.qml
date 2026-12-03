@@ -186,7 +186,7 @@ Item {
             // Font Scale
             SettingsRow {
                 title: I18n.isRTL ? "حجم الخط" : "Font Size"
-                subtitle: I18n.isRTL ? "ضبط مقياس حجم الخطوط في الواجهة" : "Adjust user interface text scaling"
+                subtitle: I18n.isRTL ? "تكبير أو تصغير كل النصوص" : "Adjust user interface text scaling"
                 icon: "preferences-desktop-font-symbolic"
                 showDivider: true
 
@@ -227,8 +227,8 @@ Item {
 
             // Corner Radius (Shell Elements)
             SettingsRow {
-                title: I18n.isRTL ? "استدارة حواف الواجهة" : "Shell Corner Radius"
-                subtitle: I18n.isRTL ? "نصف قطر زوايا بطاقات وكبسولات وأزرار شل DeloWay" : "Corner radius of DeloWay shell cards, capsules, and buttons"
+                title: I18n.isRTL ? "استدارة الزوايا" : "Shell Corner Radius"
+                subtitle: I18n.isRTL ? "مدى استدارة زوايا البطاقات والأزرار في DeloWay" : "Corner radius of DeloWay shell cards, capsules, and buttons"
                 icon: "view-fullscreen-symbolic"
                 showDivider: false
 

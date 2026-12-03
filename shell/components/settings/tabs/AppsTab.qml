@@ -230,7 +230,7 @@ Item {
             // Preferred Music Player
             SettingsRow {
                 title: I18n.isRTL ? "مشغّل الموسيقى المفضّل" : "Preferred Music Player"
-                subtitle: I18n.isRTL ? "المشغّل المعروض عند تعدد المشغّلات النشطة (افتراضي: الأحدث)" : "Player prioritized when multiple players are active (default: latest)"
+                subtitle: I18n.isRTL ? "إذا كان أكثر من مشغّل يعمل، أيّها يظهر (الافتراضي: آخر واحد بدأ)" : "Player prioritized when multiple players are active (default: latest)"
                 icon: "applications-multimedia-symbolic"
                 showDivider: false
 
@@ -241,7 +241,7 @@ Item {
 
                     Repeater {
                         model: {
-                            var list = [{ id: "auto", label: I18n.isRTL ? "تلقائي (الأحدث)" : "Auto (Latest)" }];
+                            var list = [{ id: "auto", label: I18n.isRTL ? "تلقائي (آخر مشغّل)" : "Auto (Latest)" }];
                             var seen = new Set(["auto"]);
                             var current = ConfigManager.musicPreferredPlayer || "auto";
 
@@ -312,7 +312,7 @@ Item {
             // Microphone Access
             SettingsRow {
                 title: I18n.isRTL ? "الوصول إلى الميكروفون" : "Microphone Access"
-                subtitle: I18n.isRTL ? "السماح للتطبيقات باستخدام وتسجيل أجهزة الصوت" : "Allow applications to access audio input devices"
+                subtitle: I18n.isRTL ? "السماح للتطبيقات باستخدام الميكروفون" : "Allow applications to access audio input devices"
                 icon: "audio-volume-high-symbolic"
                 showDivider: true
                 clickable: true
@@ -327,7 +327,7 @@ Item {
             // Camera Access
             SettingsRow {
                 title: I18n.isRTL ? "الوصول إلى الكاميرا" : "Camera Access"
-                subtitle: I18n.isRTL ? "السماح للتطبيقات باستخدام كاميرا الويب وأجهزة التقاط الفيديو" : "Allow applications to capture video and access webcams"
+                subtitle: I18n.isRTL ? "السماح للتطبيقات باستخدام الكاميرا" : "Allow applications to capture video and access webcams"
                 icon: "video-x-generic-symbolic"
                 showDivider: true
                 clickable: true
@@ -342,7 +342,7 @@ Item {
             // Screen Recording & Sharing
             SettingsRow {
                 title: I18n.isRTL ? "تسجيل ومشاركة الشاشة" : "Screen Recording & Sharing"
-                subtitle: I18n.isRTL ? "السماح بطلبات بث الشاشة والنوافذ عبر Wayland Portals" : "Allow desktop and window capture via Wayland portal"
+                subtitle: I18n.isRTL ? "السماح للتطبيقات بتسجيل الشاشة أو مشاركتها (مثل الاجتماعات)" : "Allow desktop and window capture via Wayland portal"
                 icon: "video-display-symbolic"
                 showDivider: true
                 clickable: true
@@ -357,7 +357,7 @@ Item {
             // Location Services
             SettingsRow {
                 title: I18n.isRTL ? "خدمات تحديد الموقع" : "Location Services"
-                subtitle: I18n.isRTL ? "تزويد التطبيقات بالموقع الجغرافي للخرائط والطقس" : "Allow applications to query geographic location"
+                subtitle: I18n.isRTL ? "يعرف الطقس والخرائط موقعك" : "Allow applications to query geographic location"
                 icon: "weather-sunny-symbolic"
                 showDivider: true
                 clickable: true
@@ -372,7 +372,7 @@ Item {
             // Background Apps & Startup
             SettingsRow {
                 title: I18n.isRTL ? "التطبيقات في الخلفية وبدء التشغيل" : "Background Apps & Startup"
-                subtitle: I18n.isRTL ? "السماح للخدمات والتطبيقات بالعمل التلقائي في الخلفية" : "Allow registered applications to run in the background"
+                subtitle: I18n.isRTL ? "السماح للتطبيقات بالعمل في الخلفية وعند بدء التشغيل" : "Allow registered applications to run in the background"
                 icon: "preferences-system-symbolic"
                 showDivider: false
                 clickable: true
