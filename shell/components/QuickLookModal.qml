@@ -85,7 +85,7 @@ PanelWindow {
         id: pdfGenProc
         onExited: function(code) {
             if (code === 0) {
-                root.pdfPreviewPath = "/tmp/deloway_ql_pdf-1.png";
+                root.pdfPreviewPath = ConfigManager.runtimeDir + "/ql_pdf-1.png";
             }
         }
     }
@@ -110,12 +110,12 @@ PanelWindow {
             if (!ShellState.quickLookPath) return;
 
             // Fetch human readable size
-            fileInfoProc.exec(["sh", "-c", "ls -lh '" + ShellState.quickLookPath.replace(/'/g, "'\\''") + "' | awk '{print $5}'"]);
+            fileInfoProc.exec(["sh", "-c", 'ls -lh -- "$1" | awk \'{print $5}\'', "sh", ShellState.quickLookPath]);
 
             if (root.isText) {
                 textReaderProc.exec(["head", "-c", "32768", ShellState.quickLookPath]);
             } else if (root.isPdf) {
-                pdfGenProc.exec(["pdftoppm", "-png", "-f", "1", "-l", "1", "-scale-to", "900", ShellState.quickLookPath, "/tmp/deloway_ql_pdf"]);
+                pdfGenProc.exec(["pdftoppm", "-png", "-f", "1", "-l", "1", "-scale-to", "900", ShellState.quickLookPath, ConfigManager.runtimeDir + "/ql_pdf"]);
             }
         }
     }

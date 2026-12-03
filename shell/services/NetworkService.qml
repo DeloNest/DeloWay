@@ -425,13 +425,12 @@ Item {
     function _startConnect(ssid, password) {
         root.connectingSsid = ssid;
         root.networkError = "";
-        const cmd = ["python3", ConfigManager.projectDir + "/scripts/deloway-network.py", "connect", ssid];
-        if (password && password.length > 0) {
-            cmd.push(password);
-        }
         wifiConnectProc.targetSsid = ssid;
         root.passwordRequiredSsid = "";
-        wifiConnectProc.command = cmd;
+        // The password goes in the environment, not argv: /proc/<pid>/cmdline is readable by
+        // every user on the machine, /proc/<pid>/environ only by this one.
+        wifiConnectProc.environment = { "DELOWAY_SECRET": password || "" };
+        wifiConnectProc.command = ["python3", ConfigManager.projectDir + "/scripts/deloway-network.py", "connect", ssid];
         wifiConnectProc.running = true;
     }
 
@@ -475,7 +474,8 @@ Item {
             root.hotspotError = I18n.isRTL ? "كلمة المرور يجب ألا تقل عن 8 خانات" : "Password must be at least 8 characters";
             return;
         }
-        hotspotConfigureProc.command = ["python3", ConfigManager.projectDir + "/scripts/deloway-network.py", "hotspot-configure", ssid.trim(), password];
+        hotspotConfigureProc.environment = { "DELOWAY_SECRET": password };   // not argv: see _startConnect
+        hotspotConfigureProc.command = ["python3", ConfigManager.projectDir + "/scripts/deloway-network.py", "hotspot-configure", ssid.trim()];
         hotspotConfigureProc.running = true;
     }
 

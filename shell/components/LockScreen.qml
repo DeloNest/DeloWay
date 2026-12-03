@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.Pam
+import Quickshell.Hyprland
 import "../theme"
 import "../services"
 
@@ -33,6 +34,84 @@ WlSessionLock {
     }
     property var now: new Date()
 
+    // ── Keyboard state ──────────────────────────────────────────────────────
+    // Typing the password in the wrong layout (or with Caps Lock) burns faillock attempts
+    // and ends in a 10-minute lockout. So: switch to the first Latin layout on lock,
+    // show the active layout and Caps Lock, and switch back on unlock.
+    property var layoutCodes: []          // e.g. ["us", "ara"] from the main keyboard
+    property int layoutIndex: 0
+    property bool capsLock: false
+    readonly property string layoutCode: layoutCodes[layoutIndex] || ""
+    readonly property bool layoutIsLatin: !root.isNonLatin(root.layoutCode)
+    property int layoutIndexBeforeLock: -1
+    property bool pendingLatinSwitch: false
+
+    function isNonLatin(code) {
+        return ["ara", "ir", "af", "pk", "il", "ru", "ua", "by", "bg", "mk", "rs",
+                "gr", "th", "ge", "am", "kz", "kg", "mn", "in", "bd", "np", "lk"].indexOf(code) >= 0;
+    }
+
+    function applyKeyboardState(raw) {
+        let kbs = [];
+        try { kbs = JSON.parse(raw).keyboards || []; } catch (e) { return; }
+        const kb = kbs.find(k => k.main) || kbs[0];
+        if (!kb) return;
+        root.layoutCodes = String(kb.layout || "").split(",").map(c => c.trim());
+        root.layoutIndex = kb.active_layout_index || 0;
+        root.capsLock = !!kb.capsLock;
+        if (root.pendingLatinSwitch) {
+            root.pendingLatinSwitch = false;
+            const latin = root.layoutCodes.findIndex(c => c && !root.isNonLatin(c));
+            if (latin >= 0 && latin !== root.layoutIndex) {
+                root.layoutIndexBeforeLock = root.layoutIndex;
+                Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(latin)]);
+                root.layoutIndex = latin;
+            }
+        }
+    }
+
+    // Driven from lockSession() and the PAM success path, the only ways in and out:
+    // setting `locked` from QML does not reliably emit lockStateChanged (Quickshell 0.3.1).
+    property bool keyboardWatch: false
+
+    function beginKeyboardWatch() {
+        root.pendingLatinSwitch = true;
+        root.layoutIndexBeforeLock = -1;
+        root.keyboardWatch = true;
+    }
+
+    function endKeyboardWatch() {
+        root.keyboardWatch = false;
+        root.pendingLatinSwitch = false;
+        if (root.layoutIndexBeforeLock >= 0) {
+            Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(root.layoutIndexBeforeLock)]);
+            root.layoutIndexBeforeLock = -1;
+        }
+    }
+
+    property Process keyboardProbe: Process {
+        command: ["hyprctl", "devices", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: root.applyKeyboardState(this.text)
+        }
+    }
+    // Hyprland sends no event for Caps Lock, so poll, but only while locked.
+    property Timer keyboardPoll: Timer {
+        interval: 400
+        repeat: true
+        running: root.keyboardWatch
+        triggeredOnStart: true
+        onTriggered: if (!root.keyboardProbe.running) root.keyboardProbe.running = true
+    }
+    // Alt+Shift: update the badge at once instead of on the next poll.
+    property Connections layoutEvents: Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (root.keyboardWatch && event && event.name === "activelayout" && !root.keyboardProbe.running)
+                root.keyboardProbe.running = true;
+        }
+    }
+
     surface: Component {
         WlSessionLockSurface {
             id: surface
@@ -59,7 +138,7 @@ WlSessionLock {
                 id: centerCard
                 anchors.centerIn: parent
                 width: 360
-                height: 480
+                height: 520
 
                 LayoutMirroring.enabled: I18n.isRTL
                 LayoutMirroring.childrenInherit: true
@@ -185,6 +264,13 @@ WlSessionLock {
                                 selectByMouse: true
                                 focus: true
 
+                                readonly property bool hasArabic: /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)
+                                property bool arabicConfirmed: false
+                                onTextChanged: {
+                                    arabicConfirmed = false;
+                                    if (errorMsg.text === I18n.tr("lock_confirm_arabic")) errorMsg.text = "";
+                                }
+
                                 Text {
                                     anchors.fill: parent
                                     verticalAlignment: Text.AlignVCenter
@@ -216,7 +302,103 @@ WlSessionLock {
                         }
                     }
 
-                    // 4. ERROR MESSAGE / STATUS — neutral text; the 6px dot marks real errors
+                    // 4. KEYBOARD HINTS — active layout (click to switch), Caps Lock, Arabic letters
+                    Row {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 8
+
+                        Rectangle {
+                            id: layoutChip
+                            height: 28
+                            width: layoutRow.implicitWidth + 20
+                            radius: height / 2
+                            color: layoutMa.containsMouse ? Theme.colors.surfaceElevated : Theme.colors.surface
+                            border.color: Theme.hairline
+                            border.width: 1
+
+                            Row {
+                                id: layoutRow
+                                anchors.centerIn: parent
+                                spacing: 6
+                                SymbolicIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    iconSize: 14
+                                    source: "input-keyboard-symbolic"
+                                    iconColor: Theme.colors.textSecondary
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.layoutCode === "ara" ? "ع"
+                                        : root.layoutCode.slice(0, 2).toUpperCase()
+                                    font.family: Theme.typography.fontFamily
+                                    font.pixelSize: Theme.fontSize(12)
+                                    font.weight: Font.DemiBold
+                                    color: Theme.colors.text
+                                    renderType: Theme.renderType
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.layoutCode === "ara" ? I18n.tr("lock_layout_ar")
+                                        : root.layoutIsLatin && root.layoutCode.startsWith("us") ? I18n.tr("lock_layout_en")
+                                        : root.layoutCode
+                                    font.family: Theme.typography.fontFamily
+                                    font.pixelSize: Theme.fontSize(12)
+                                    color: Theme.colors.textSecondary
+                                    renderType: Theme.renderType
+                                }
+                            }
+
+                            MouseArea {
+                                id: layoutMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                enabled: root.layoutCodes.length > 1
+                                Accessible.name: I18n.tr("lock_switch_layout")
+                                onClicked: {
+                                    Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]);
+                                    pwdInput.forceActiveFocus();
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: [
+                                { show: root.capsLock, text: I18n.tr("lock_caps_on") },
+                                { show: pwdInput.hasArabic, text: I18n.tr("lock_typing_arabic") }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                visible: modelData.show
+                                height: 28
+                                width: warnRow.implicitWidth + 20
+                                radius: height / 2
+                                color: Theme.colors.surface
+                                border.color: Theme.hairline
+                                border.width: 1
+                                Row {
+                                    id: warnRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    Rectangle {
+                                        width: 6; height: 6; radius: 3
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: Theme.warning
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: modelData.text
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(12)
+                                        color: Theme.colors.text
+                                        renderType: Theme.renderType
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 5. ERROR MESSAGE / STATUS — neutral text; the 6px dot marks real errors
                     Row {
                         Layout.alignment: Qt.AlignHCenter
                         spacing: 8
@@ -224,12 +406,16 @@ WlSessionLock {
                         Rectangle {
                             width: 6; height: 6; radius: 3
                             anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.danger
+                            color: errorMsg.text === I18n.tr("lock_confirm_arabic") ? Theme.warning : Theme.danger
                             visible: errorMsg.text !== I18n.tr("lock_verifying")
                         }
                         Text {
                             id: errorMsg
                             text: ""
+                            width: Math.min(implicitWidth, 300)
+                            wrapMode: Text.WordWrap
+                            lineHeight: Theme.multilineHeight
+                            horizontalAlignment: Text.AlignHCenter
                             font.family: Theme.typography.fontFamily
                             font.pixelSize: Theme.fontSize(12)
                             color: Theme.colors.textSecondary
@@ -259,6 +445,7 @@ WlSessionLock {
                         errorMsg.text = "";
                         pwdInput.text = "";
                         root.locked = false;
+                        root.endKeyboardWatch();
                         return;
                     }
                     // PAM's own text wins when it explains why (e.g. faillock:
@@ -281,6 +468,14 @@ WlSessionLock {
 
             function tryUnlock() {
                 if (pam.active) return;                 // one conversation at a time
+                // Arabic letters in the password are almost always the wrong layout. Ask once
+                // before spending one of the few attempts faillock allows.
+                if (pwdInput.hasArabic && !pwdInput.arabicConfirmed) {
+                    pwdInput.arabicConfirmed = true;
+                    errorMsg.text = I18n.tr("lock_confirm_arabic");
+                    shakeAnim.restart();
+                    return;
+                }
                 errorMsg.text = I18n.tr("lock_verifying");
                 // start() returns false when the conversation cannot begin (missing PAM
                 // file, unknown user): no signal follows, so report it here instead of
@@ -297,11 +492,9 @@ WlSessionLock {
         }
     }
 
+    // No unlockSession(): the only way out is a successful PAM conversation above.
     function lockSession() {
         root.locked = true;
-    }
-
-    function unlockSession() {
-        root.locked = false;
+        root.beginKeyboardWatch();
     }
 }

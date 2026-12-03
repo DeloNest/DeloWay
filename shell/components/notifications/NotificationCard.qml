@@ -271,6 +271,7 @@ Item {
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.Wrap
+                    lineHeight: Theme.multilineHeight
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     font.family: Theme.typography.fontFamily
@@ -287,6 +288,7 @@ Item {
                     textFormat: Text.PlainText
                     horizontalAlignment: Text.AlignLeft
                     wrapMode: Text.Wrap
+                    lineHeight: Theme.multilineHeight
                     maximumLineCount: root.maxBodyLines
                     elide: Text.ElideRight
                     font.family: Theme.typography.fontFamily

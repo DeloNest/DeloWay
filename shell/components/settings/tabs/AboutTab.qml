@@ -28,13 +28,136 @@ Item {
     property string osHyprland: ""
     property bool confirmReset: false
 
-    Component.onCompleted: sysInfoProc.running = true
+    // ── Profiles (scripts/deloway-profile.py) ─────────────────────────
+    property var profiles: []
+    property string profileStatus: ""
+    property string confirmImportPath: ""
+    readonly property string profileScript: ConfigManager.projectDir + "/scripts/deloway-profile.py"
+
+    function refreshProfiles() { profileListProc.running = true; }
+
+    Process {
+        id: profileListProc
+        command: ["python3", root.profileScript, "list"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.profiles = (JSON.parse(this.text).profiles || []).slice(0, 6); } catch (e) { root.profiles = []; }
+            }
+        }
+    }
+    Process {
+        id: profileExportProc
+        command: ["python3", root.profileScript, "export"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = {};
+                try { r = JSON.parse(this.text); } catch (e) {}
+                root.profileStatus = r.success
+                    ? (I18n.isRTL ? "تم الحفظ في " : "Saved to ") + r.path
+                    : (I18n.isRTL ? "تعذّر التصدير: " : "Export failed: ") + (r.error || "");
+                root.refreshProfiles();
+            }
+        }
+    }
+    Process {
+        id: profileImportProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let r = {};
+                try { r = JSON.parse(this.text); } catch (e) {}
+                if (r.success) {
+                    // Restart from Hyprland, not as our child: the restart kills this process.
+                    Quickshell.execDetached(["hyprctl", "dispatch", "exec", ConfigManager.projectDir + "/scripts/restart-shell.sh"]);
+                } else {
+                    root.profileStatus = (I18n.isRTL ? "تعذّر الاستيراد: " : "Import failed: ") + (r.error || "");
+                }
+            }
+        }
+    }
+
+    component PillButton: Rectangle {
+        id: pill
+        property string label: ""
+        property bool strong: false
+        signal clicked()
+        height: 28
+        implicitWidth: pillText.implicitWidth + Theme.space24
+        radius: 14
+        color: pill.strong ? Theme.inverseSurface
+             : (pillMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
+        border.color: pill.strong ? Theme.inverseSurface : Theme.notchBorderSubtle
+        border.width: 1
+        Text {
+            id: pillText
+            anchors.centerIn: parent
+            text: pill.label
+            font.family: Theme.typography.fontFamily
+            font.pixelSize: Theme.fontSize(11)
+            font.weight: Font.DemiBold
+            color: pill.strong ? Theme.inverseText : Theme.notchText
+        }
+        MouseArea {
+            id: pillMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: pill.clicked()
+        }
+    }
+
+    Component.onCompleted: { sysInfoProc.running = true; refreshProfiles(); }
 
     onVisibleChanged: {
         if (visible) {
             sysInfoProc.running = true;
             root.confirmReset = false;
+            root.confirmImportPath = "";
+            root.refreshProfiles();
         }
+    }
+
+    // ── Human-readable hardware text ──────────────────────────────────
+    // "Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz" → "Intel Core i9-9900K"
+    function cleanCpu(s) {
+        return String(s || "").replace(/\((R|TM|tm|r)\)/g, "").replace(/\bCPU\b/g, "")
+            .replace(/@.*$/, "").replace(/\b\d+-Core Processor\b/i, "")
+            .replace(/with Radeon.*$/i, "").replace(/\s+/g, " ").trim();
+    }
+    // "NVIDIA Corporation TU116 [GeForce GTX 1660 Ti] (rev a1)" → "NVIDIA GeForce GTX 1660 Ti"
+    function cleanGpu(s) {
+        s = String(s || "").replace(/\(rev [^)]*\)/g, "").trim();
+        const vendor = /nvidia/i.test(s) ? "NVIDIA" : /amd|ati\b|advanced micro/i.test(s) ? "AMD"
+                     : /intel/i.test(s) ? "Intel" : "";
+        const m = /\[([^\]]+)\]\s*$/.exec(s);                     // the marketing name
+        let name = m ? m[1].split("/")[0].trim() : s.replace(/Corporation|Inc\.?|\[AMD\/ATI\]/g, "");
+        if (vendor && name.toLowerCase().indexOf(vendor.toLowerCase()) !== 0) name = vendor + " " + name;
+        return name.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+    }
+    // kB from /proc/meminfo → installed size ("32 GB"): MemTotal is a little under it.
+    function ramText(kb) {
+        const gib = Number(kb) / 1048576;
+        if (!gib) return "";
+        return I18n.digits(String(Math.ceil(gib))) + (I18n.isRTL ? " غيغابايت" : " GB");
+    }
+    // seconds → "3 ساعات و12 دقيقة" / "3 h 12 min"
+    function uptimeText(sec) {
+        sec = Number(sec) || 0;
+        if (sec < 60) return I18n.isRTL ? "أقل من دقيقة" : "less than a minute";
+        const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+        const parts = [];
+        if (I18n.isRTL) {
+            // Arabic counting: 1 and 2 are the bare noun (ساعة / ساعتين), 3–10 plural, 11+ singular.
+            const ar = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two
+                       : I18n.digits(String(n)) + " " + (n <= 10 ? few : many);
+            if (d) parts.push(ar(d, "يوم", "يومين", "أيام", "يوماً"));
+            if (h) parts.push(ar(h, "ساعة", "ساعتين", "ساعات", "ساعة"));
+            if (m || !parts.length) parts.push(ar(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة"));
+            return parts.join(" و");
+        }
+        if (d) parts.push(d + " d");
+        if (h) parts.push(h + " h");
+        if (m || !parts.length) parts.push(m + " min");
+        return parts.join(" ");
     }
 
     // Process to fetch comprehensive system & hardware info
@@ -47,9 +170,10 @@ Item {
             "kernel=$(uname -r); " +
             "host=$(uname -n); " +
             "cpu=$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | xargs); " +
-            "ram=$(free -h 2>/dev/null | awk '/^Mem:/ {print $2}'); " +
-            "gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | cut -d: -f3 | sed 's/([^)]*)//g' | xargs); " +
-            "uptime=$(uptime -p 2>/dev/null); " +
+            // Plain numbers and names; formatting (units, language) happens in QML.
+            "ram=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null); " +
+            "gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | cut -d: -f3- | xargs); " +
+            "uptime=$(cut -d. -f1 /proc/uptime 2>/dev/null); " +
             "hypr=$(hyprctl version 2>/dev/null | head -1 | awk '{print $1, $2}'); " +
             "echo \"$distro|$kernel|$host|$cpu|$ram|$gpu|$uptime|$hypr\""
         ]
@@ -60,10 +184,10 @@ Item {
                     root.osDistro = parts[0];
                     root.osKernel = parts[1];
                     root.osHostname = parts[2];
-                    root.osCpu = parts[3];
-                    root.osRam = parts[4];
-                    root.osGpu = parts[5];
-                    root.osUptime = parts[6];
+                    root.osCpu = root.cleanCpu(parts[3]);
+                    root.osRam = root.ramText(parts[4]);
+                    root.osGpu = root.cleanGpu(parts[5]);
+                    root.osUptime = root.uptimeText(parts[6]);
                     root.osHyprland = parts[7];
                 }
             }
@@ -142,7 +266,7 @@ Item {
 
             // Linux Kernel
             SettingsRow {
-                title: I18n.isRTL ? "نواة لينكس (Kernel)" : "Linux Kernel"
+                title: I18n.isRTL ? "نواة لينكس" : "Linux Kernel"
                 subtitle: I18n.ltr(root.osKernel || "Linux")
                 icon: "utilities-terminal-symbolic"
                 showDivider: true
@@ -150,7 +274,7 @@ Item {
 
             // Compositor / Window Manager
             SettingsRow {
-                title: I18n.isRTL ? "مدير النوافذ (Compositor)" : "Window Compositor"
+                title: I18n.isRTL ? "مدير النوافذ" : "Window Compositor"
                 subtitle: I18n.ltr(root.osHyprland || "Hyprland Wayland Compositor")
                 icon: "preferences-system-symbolic"
                 showDivider: true
@@ -158,7 +282,7 @@ Item {
 
             // Hostname
             SettingsRow {
-                title: I18n.isRTL ? "اسم الجهاز (Hostname)" : "Device Name"
+                title: I18n.isRTL ? "اسم الجهاز" : "Device Name"
                 subtitle: I18n.ltr(root.osHostname || "localhost")
                 icon: "network-server-symbolic"
                 showDivider: false
@@ -171,24 +295,24 @@ Item {
 
             // Processor (CPU)
             SettingsRow {
-                title: I18n.isRTL ? "المعالج (CPU)" : "Processor (CPU)"
-                subtitle: I18n.ltr(root.osCpu || "Multi-core Processor")
+                title: I18n.isRTL ? "المعالج" : "Processor (CPU)"
+                subtitle: I18n.ltr(root.osCpu)
                 icon: "computer-symbolic"
                 showDivider: true
             }
 
             // Memory (RAM)
             SettingsRow {
-                title: I18n.isRTL ? "الذاكرة العشوائية (RAM)" : "Memory (RAM)"
-                subtitle: I18n.ltr(root.osRam ? (root.osRam + " Total") : "System Memory")
+                title: I18n.isRTL ? "الذاكرة" : "Memory (RAM)"
+                subtitle: root.osRam
                 icon: "device-symbolic"
                 showDivider: true
             }
 
             // Graphics (GPU)
             SettingsRow {
-                title: I18n.isRTL ? "بطاقة الرسوميات (GPU)" : "Graphics (GPU)"
-                subtitle: I18n.ltr(root.osGpu || "Integrated / Dedicated Graphics")
+                title: I18n.isRTL ? "بطاقة الرسوميات" : "Graphics (GPU)"
+                subtitle: I18n.ltr(root.osGpu)
                 icon: "video-display-symbolic"
                 showDivider: true
             }
@@ -196,9 +320,64 @@ Item {
             // System Uptime
             SettingsRow {
                 title: I18n.isRTL ? "مدة التشغيل" : "System Uptime"
-                subtitle: I18n.ltr(root.osUptime || "Running")
+                subtitle: root.osUptime
                 icon: "preferences-system-time-symbolic"
                 showDivider: false
+            }
+        }
+
+        // ── Profiles: export / import ────────────────────────────────
+        SettingsSection {
+            title: I18n.isRTL ? "النسخ الاحتياطي والنقل" : "Backup & Transfer"
+
+            SettingsRow {
+                title: I18n.isRTL ? "تصدير الإعدادات" : "Export settings"
+                subtitle: root.profileStatus
+                    || (I18n.isRTL ? "ملف واحد فيه المظهر والشريط والمجلدات والمنبهات والملاحظات والخلفية"
+                                   : "One file with appearance, dock, folders, alarms, notes and wallpaper")
+                icon: "document-save-symbolic"
+                showDivider: root.profiles.length > 0
+
+                PillButton {
+                    label: profileExportProc.running ? "…" : (I18n.isRTL ? "تصدير" : "Export")
+                    onClicked: if (!profileExportProc.running) profileExportProc.running = true
+                }
+            }
+
+            Repeater {
+                model: root.profiles
+                delegate: SettingsRow {
+                    required property var modelData
+                    required property int index
+                    readonly property bool confirming: root.confirmImportPath === modelData.path
+                    title: modelData.name
+                    subtitle: confirming
+                        ? (I18n.isRTL ? "ستُستبدل إعداداتك الحالية (تُحفظ نسخة منها تلقائياً) ثم تُعاد تشغيل الواجهة"
+                                      : "Your current settings are replaced (a copy is kept) and the shell restarts")
+                        : I18n.fullDateText(new Date(modelData.mtime * 1000)) + "  ·  " + I18n.fileSize(modelData.size)
+                          + (modelData.backup ? (I18n.isRTL ? "  ·  نسخة تلقائية" : "  ·  automatic backup") : "")
+                    icon: modelData.backup ? "document-revert-symbolic" : "document-open-symbolic"
+                    showDivider: index < root.profiles.length - 1
+
+                    RowLayout {
+                        spacing: Theme.space8
+                        PillButton {
+                            visible: confirming
+                            label: I18n.isRTL ? "إلغاء" : "Cancel"
+                            onClicked: root.confirmImportPath = ""
+                        }
+                        PillButton {
+                            strong: confirming
+                            label: confirming ? (I18n.isRTL ? "تأكيد الاستيراد" : "Confirm import") : (I18n.isRTL ? "استيراد" : "Import")
+                            onClicked: {
+                                if (!confirming) { root.confirmImportPath = modelData.path; return; }
+                                root.confirmImportPath = "";
+                                profileImportProc.command = ["python3", root.profileScript, "import", modelData.path];
+                                profileImportProc.running = true;
+                            }
+                        }
+                    }
+                }
             }
         }
 

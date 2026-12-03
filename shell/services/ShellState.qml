@@ -47,7 +47,7 @@ QtObject {
         "pages": ["appearance", "wallpaper", "topbar", "dock"]
     }, {
         "id": "system",
-        "pages": ["sound", "display", "windows", "shortcuts", "notifications", "power", "apps", "time_language", "updates", "about"]
+        "pages": ["sound", "display", "windows", "shortcuts", "notifications", "power", "apps", "time_language", "updates", "advanced", "about"]
     }]
     readonly property var settingsPages: ({
         "sound": {
@@ -109,6 +109,10 @@ QtObject {
         "updates": {
             "icon": "software-update-available-symbolic",
             "file": "UpdatesTab.qml"
+        },
+        "advanced": {
+            "icon": "preferences-other-symbolic",
+            "file": "AdvancedTab.qml"
         },
         "about": {
             "icon": "help-about-symbolic",
@@ -443,6 +447,14 @@ QtObject {
     }
 
     property string appsSubSection: "defaults"
+
+    // Set by other pages ("custom keyboard switch…"): the Shortcuts page starts recording
+    // this action as soon as it is shown, then clears it.
+    property string pendingShortcutRecord: ""
+    function recordShortcut(actionId) {
+        root.pendingShortcutRecord = actionId;
+        root.openSettingsTab("shortcuts");
+    }
 
     function openSettingsTab(tabId) {
         if (tabId === "permissions" || tabId === "privacy") {

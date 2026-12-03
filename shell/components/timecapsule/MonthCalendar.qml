@@ -17,8 +17,8 @@ ColumnLayout {
 
     spacing: 4
 
-    readonly property var monthsAr: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-    readonly property var monthsEn: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    readonly property var monthsAr: I18n.arMonths
+    readonly property var monthsEn: I18n.enMonths
     readonly property var daysAr: ["ح", "ن", "ث", "ر", "خ", "ج", "س"]
     readonly property var daysEn: ["S", "M", "T", "W", "T", "F", "S"]
     readonly property int weekStart: ConfigManager.timeCapsuleWeekStart === "sunday" ? 0

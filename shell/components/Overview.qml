@@ -273,15 +273,15 @@ PanelWindow {
                         color: wsCard.isDropTarget
                             ? Theme.notchSurfaceActive
                             : (wsCard.isSelected
-                                ? (Theme.isGlass ? Qt.rgba(0.14, 0.14, 0.14, 0.94) : Theme.notchSurfaceActive)
+                                ? Theme.overviewCardActive
                                 : (wsMouse.containsMouse
-                                    ? (Theme.isGlass ? Qt.rgba(0.11, 0.11, 0.11, 0.92) : Theme.notchSurfaceHover)
-                                    : (Theme.isGlass ? Qt.rgba(0.08, 0.08, 0.08, 0.88) : Theme.notchBackground)))
+                                    ? Theme.overviewCardHover
+                                    : Theme.overviewCard))
                         border.color: (wsCard.isSelected || wsCard.isDropTarget)
                             ? Theme.colors.borderHighlight
                             : (wsCard.isLiveActive
                                 ? Theme.notchTextSecondary
-                                : (Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder))
+                                : Theme.overviewBorder)
                         border.width: (isSelected || isDropTarget) ? 2 : 1
 
                         scale: isDropTarget ? 1.06 : (wsMouse.containsMouse ? 1.02 : 1.0)
@@ -305,7 +305,7 @@ PanelWindow {
                                     height: 24
                                     radius: Theme.radiusSmall
                                     color: wsCard.isSelected ? Theme.notchText : Theme.notchSurface
-                                    border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                                    border.color: Theme.overviewBorder
                                     border.width: 1
 
                                     Text {
@@ -315,7 +315,7 @@ PanelWindow {
                                         font.pixelSize: Theme.fontSize(12)
                                         font.weight: Font.DemiBold
                                         renderType: Text.NativeRendering
-                                        color: wsCard.isSelected ? (Theme.isLight ? "#ffffff" : "#000000") : Theme.notchText
+                                        color: wsCard.isSelected ? Theme.textOnAccent : Theme.notchText
                                     }
                                 }
 
@@ -348,8 +348,8 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 radius: Theme.radiusSmall
-                                color: Theme.isGlass ? Qt.rgba(0.04, 0.04, 0.04, 0.70) : Theme.notchSurface
-                                border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                                color: Theme.overviewWell
+                                border.color: Theme.overviewBorder
                                 border.width: 1
                                 clip: true
 
@@ -447,8 +447,8 @@ PanelWindow {
                         width: 64
                         height: 64
                         radius: 32
-                        color: Theme.isGlass ? Theme.capsuleFill : Theme.notchBackground
-                        border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                        color: Theme.overviewPanel
+                        border.color: Theme.overviewBorder
                         border.width: 1
 
                         SymbolicIcon {
@@ -502,10 +502,10 @@ PanelWindow {
                             height: root.currentWindows.length === 1 ? 420 : (root.currentWindows.length === 2 ? 360 : (root.currentWindows.length <= 4 ? 280 : 240))
                             radius: Theme.radiusLarge
 
-                            color: Theme.isGlass ? Qt.rgba(0.08, 0.08, 0.08, 0.88) : Theme.notchBackground
+                            color: Theme.overviewCard
                             border.color: (cardMouse.containsMouse || isActivated)
                                 ? Theme.colors.borderHighlight
-                                : (Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder)
+                                : Theme.overviewBorder
                             border.width: (cardMouse.containsMouse || isActivated) ? 2 : 1
 
                             opacity: isBeingDragged ? 0.35 : 1.0
@@ -531,7 +531,7 @@ PanelWindow {
                                         height: 28
                                         radius: Theme.radiusSmall
                                         color: Theme.notchSurface
-                                        border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                                        border.color: Theme.overviewBorder
                                         border.width: 1
 
                                         SymbolicIcon {
@@ -561,7 +561,7 @@ PanelWindow {
                                         height: 26
                                         radius: 13
                                         color: closeMouse.containsMouse ? Theme.colors.urgent : Theme.notchSurface
-                                        border.color: closeMouse.containsMouse ? Theme.colors.urgent : (Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder)
+                                        border.color: closeMouse.containsMouse ? Theme.colors.urgent : Theme.overviewBorder
                                         border.width: 1
 
                                         Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -573,7 +573,7 @@ PanelWindow {
                                             font.pixelSize: Theme.fontSize(12)
                                             font.weight: Font.DemiBold
                                             renderType: Text.NativeRendering
-                                            color: closeMouse.containsMouse ? "#ffffff" : Theme.notchText
+                                            color: closeMouse.containsMouse ? Theme.textOnDanger : Theme.notchText
                                         }
 
                                         MouseArea {
@@ -597,7 +597,7 @@ PanelWindow {
                                     Layout.fillHeight: true
                                     radius: Theme.radiusMedium
                                     color: cardMouse.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
-                                    border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                                    border.color: Theme.overviewBorder
                                     border.width: 1
                                     clip: true
 
@@ -614,7 +614,7 @@ PanelWindow {
                                             width: 52
                                             height: 52
                                             radius: Theme.radiusMedium
-                                            color: Theme.isGlass ? Qt.rgba(1, 1, 1, 0.10) : (Theme.isDark ? "#000000" : "#ffffff")
+                                            color: Theme.overviewThumbBase
                                             border.color: Theme.colors.borderHighlight
                                             border.width: 1
 
@@ -734,8 +734,8 @@ PanelWindow {
                 implicitWidth: hintRow.implicitWidth + 32
                 implicitHeight: 40
                 radius: 20
-                color: Theme.isGlass ? Theme.capsuleFill : Theme.notchBackground
-                border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                color: Theme.overviewPanel
+                border.color: Theme.overviewBorder
                 border.width: 1
 
                 RowLayout {
@@ -761,7 +761,7 @@ PanelWindow {
                         height: 20
                         radius: 4
                         color: Theme.notchSurface
-                        border.color: Theme.isGlass ? Theme.capsuleBorder : Theme.notchBorder
+                        border.color: Theme.overviewBorder
                         border.width: 1
 
                         Text {
@@ -787,7 +787,7 @@ PanelWindow {
             width: 220
             height: 120
             radius: Theme.radiusMedium
-            color: Theme.isGlass ? Qt.rgba(0.12, 0.12, 0.12, 0.85) : Theme.notchSurfaceHover
+            color: Theme.overviewHint
             border.color: Theme.colors.borderHighlight
             border.width: 2
             z: 999

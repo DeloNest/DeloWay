@@ -869,7 +869,7 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
                             onClicked: {
-                                Hyprland.dispatch("switchxkblayout all next");
+                                Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]);
                             }
                         }
 

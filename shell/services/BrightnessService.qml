@@ -41,12 +41,17 @@ Item {
         setBrightness(root.screenBrightness - s);
     }
 
+    // argv, not a shell string: the display number never passes through sh.
+    function ddcReadCommand(disp) {
+        return disp.length > 0 ? ["ddcutil", "--display", disp, "getvcp", "10"]
+                               : ["ddcutil", "getvcp", "10"];
+    }
+
     function refresh() {
         if (root.brightnessBackend === "kernel") {
             backlightReadProcess.running = true;
         } else if (root.brightnessBackend === "ddc") {
-            const dispArg = root.ddcDisplayNum.length > 0 ? ("--display " + root.ddcDisplayNum + " ") : "";
-            ddcReadProcess.command = ["sh", "-c", "ddcutil " + dispArg + "getvcp 10 2>/dev/null || true"];
+            ddcReadProcess.command = root.ddcReadCommand(root.ddcDisplayNum);
             ddcReadProcess.running = true;
         } else {
             backlightDetectProcess.running = true;
@@ -114,8 +119,7 @@ Item {
                 if (disp.length > 0 && !isNaN(parseInt(disp, 10))) {
                     root.ddcDisplayNum = disp;
                     root.brightnessBackend = "ddc";
-                    const dispArg = "--display " + disp + " ";
-                    ddcReadProcess.command = ["sh", "-c", "ddcutil " + dispArg + "getvcp 10 2>/dev/null || true"];
+                    ddcReadProcess.command = root.ddcReadCommand(disp);
                     ddcReadProcess.running = true;
                 } else {
                     root.brightnessBackend = "none";
@@ -146,7 +150,7 @@ Item {
     Process {
         id: ddcReadProcess
 
-        command: ["sh", "-c", "ddcutil --display 1 getvcp 10 2>/dev/null || true"]
+        command: root.ddcReadCommand("1")
 
         stdout: SplitParser {
             onRead: (data) => {
@@ -173,7 +177,7 @@ Item {
         interval: 80
         onTriggered: {
             const pct = Math.max(5, Math.min(100, Math.round(root.screenBrightness * 100)));
-            backlightWriteProcess.command = ["sh", "-c", "brightnessctl set " + pct + "% 2>/dev/null || true"];
+            backlightWriteProcess.command = ["brightnessctl", "set", pct + "%"];
             backlightWriteProcess.running = true;
         }
     }

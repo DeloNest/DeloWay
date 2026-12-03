@@ -29,11 +29,11 @@ Item {
 
         // ── 4. Window Management ─────────────────────────────────────
         SettingsSection {
-            title: I18n.isRTL ? "إدارة النوافذ (Hyprland)" : "Window Management"
+            title: I18n.isRTL ? "إدارة النوافذ" : "Window Management"
 
             // Window Gaps
             SettingsRow {
-                title: I18n.isRTL ? "تباعد النوافذ (Gaps)" : "Window Gaps"
+                title: I18n.isRTL ? "تباعد النوافذ" : "Window Gaps"
                 subtitle: I18n.isRTL ? "المسافة بين النوافذ وعلى جانبي الشاشة؛ البعد عن الكبسولات وشريط المهام ثابت" : "Space between windows and at the screen sides; the distance to the capsules and dock stays fixed"
                 icon: "view-fullscreen-symbolic"
                 showDivider: true
@@ -42,12 +42,12 @@ Item {
                 // windows is both their inner gaps). The distance to the capsules and the dock
                 // stays the same with every choice.
                 SettingsChoice {
-                    readonly property var outer: ({ 0: 0, 2: 4, 4: 8, 8: 16 })
+                    readonly property var outer: ({ 0: 0, 1: 2, 2: 4, 4: 8 })
                     options: [
                         { value: 0, label: I18n.isRTL ? "معدومة" : "None" },
-                        { value: 2, label: I18n.isRTL ? "متقاربة" : "Compact" },
-                        { value: 4, label: I18n.isRTL ? "متوازنة" : "Balanced" },
-                        { value: 8, label: I18n.isRTL ? "واسعة" : "Wide" }
+                        { value: 1, label: I18n.isRTL ? "متقاربة" : "Compact" },
+                        { value: 2, label: I18n.isRTL ? "متوازنة" : "Balanced" },
+                        { value: 4, label: I18n.isRTL ? "واسعة" : "Wide" }
                     ]
                     current: ConfigManager.windowGapsIn
                     onChosen: v => ConfigManager.setWindowGaps(v, outer[v])
@@ -56,20 +56,23 @@ Item {
 
             // Window Rounding (Hyprland - Independent from Shell radius)
             SettingsRow {
-                title: I18n.isRTL ? "استدارة حواف النوافذ (Hyprland)" : "Window Rounding (Hyprland)"
-                subtitle: I18n.isRTL ? "نصف قطر زوايا النوافذ العائمة والمصفصفة بالبكسل" : "Corner radius of tiled and floating windows in pixels"
+                title: I18n.isRTL ? "استدارة حواف النوافذ" : "Window Corner Radius"
+                subtitle: ConfigManager.windowRounding === 0
+                    ? (I18n.isRTL ? "زوايا حادة لكل النوافذ" : "Square corners on every window")
+                    : (I18n.isRTL ? "نصف قطر زوايا كل النوافذ: " : "Corner radius of every window: ")
+                      + I18n.digits(ConfigManager.windowRounding) + (I18n.isRTL ? " بكسل" : " px")
                 icon: "view-fullscreen-symbolic"
-                showDivider: true
+                showDivider: false
 
-                SettingsChoice {
-                    options: [
-                        { value: 0,  label: I18n.isRTL ? "حادة" : "Sharp" },
-                        { value: 8,  label: "8px" },
-                        { value: 12, label: "12px" },
-                        { value: 16, label: "16px" }
-                    ]
-                    current: ConfigManager.windowRounding
-                    onChosen: v => ConfigManager.setWindowRounding(v)
+                // 0–24 px, applied live while dragging (setWindowRounding skips repeats).
+                SettingsSlider {
+                    implicitWidth: 180
+                    from: 0
+                    to: ConfigManager.maxWindowRounding
+                    stepSize: 1
+                    valueSuffix: "px"            // the subtitle spells it out; the label has 38px
+                    value: ConfigManager.windowRounding
+                    onMoved: v => ConfigManager.setWindowRounding(v)
                 }
             }
 
@@ -91,59 +94,9 @@ Item {
                 }
             }
 
-            // Focus Follows Mouse
-            SettingsRow {
-                title: I18n.isRTL ? "تتبع مؤشر الفأرة" : "Focus Follows Mouse"
-                subtitle: I18n.isRTL ? "نقل التركيز تلقائياً للنافذة بمجرد تحريك المؤشر فوقها" : "Automatically focus window when moving cursor over it"
-                icon: "system-search-symbolic"
-                showDivider: true
-                clickable: true
-                onClicked: ConfigManager.setFollowMouse(!ConfigManager.followMouse)
 
-                SettingsToggle {
-                    checked: ConfigManager.followMouse
-                    onToggled: ch => ConfigManager.setFollowMouse(ch)
-                }
-            }
-
-            // Dim Inactive Windows
-            SettingsRow {
-                title: I18n.isRTL ? "تعتيم النوافذ الخلفية" : "Dim Inactive Windows"
-                subtitle: I18n.isRTL ? "خفض سطوع النوافذ غير النشطة للتركيز على النافذة الحالية" : "Dim inactive background windows to emphasize current task"
-                icon: "display-brightness-symbolic"
-                showDivider: false
-                clickable: true
-                onClicked: ConfigManager.setDimInactive(!ConfigManager.dimInactive)
-
-                SettingsToggle {
-                    checked: ConfigManager.dimInactive
-                    onToggled: ch => ConfigManager.setDimInactive(ch)
-                }
-            }
         }
 
-        SettingsSection {
-            title: I18n.isRTL ? "مساحات العمل" : "Workspaces"
-
-            // Fixed Workspaces Count
-            SettingsRow {
-                title: I18n.isRTL ? "عدد مساحات العمل الثابتة" : "Fixed Workspaces Count"
-                subtitle: I18n.isRTL ? "الحد الأدنى لمساحات العمل المعروضة دائماً دون إخفاء" : "Minimum workspace slots shown permanently"
-                icon: "view-paged-symbolic"
-                showDivider: false
-
-                SettingsChoice {
-                    options: [
-                        { "value": 3,  "label": "3" },
-                        { "value": 5,  "label": "5" },
-                        { "value": 8,  "label": "8" },
-                        { "value": 10, "label": "10" }
-                    ]
-                    current: ConfigManager.workspacesCount
-                    onChosen: (v) => ConfigManager.setWorkspacesCount(v)
-                }
-            }
-        }
 
         // ── Touchpad & Gestures ─────────────────────────────────────
         SettingsSection {

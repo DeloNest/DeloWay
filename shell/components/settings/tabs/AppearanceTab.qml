@@ -196,10 +196,10 @@ Item {
 
             // Corner Radius (Shell Elements)
             SettingsRow {
-                title: I18n.isRTL ? "استدارة حواف الواجهة (Shell)" : "Shell Corner Radius"
+                title: I18n.isRTL ? "استدارة حواف الواجهة" : "Shell Corner Radius"
                 subtitle: I18n.isRTL ? "نصف قطر زوايا بطاقات وكبسولات وأزرار شل DeloWay" : "Corner radius of DeloWay shell cards, capsules, and buttons"
                 icon: "view-fullscreen-symbolic"
-                showDivider: true
+                showDivider: false
 
                 SettingsChoice {
                     options: [
@@ -213,24 +213,6 @@ Item {
 
             }
 
-            // Performance Tier
-            SettingsRow {
-                title: I18n.isRTL ? "مستوى التأثيرات الرسومية" : "Graphics & Visual Effects"
-                subtitle: I18n.isRTL ? "التحكم بتأثيرات الزجاج والبلور والظلال وسلاسة الحركة" : "Control blur, acrylic glass, and layered shadow fidelity"
-                icon: "power-profile-balanced-symbolic"
-                showDivider: false
-
-                SettingsChoice {
-                    options: [
-                        { "value": 0, "label": I18n.isRTL ? "خفيف" : "Efficient" },
-                        { "value": 1, "label": I18n.isRTL ? "متوازن" : "Balanced" },
-                        { "value": 2, "label": I18n.isRTL ? "فائق" : "High" }
-                    ]
-                    current: ConfigManager.performanceTier
-                    onChosen: (v) => ConfigManager.setPerformanceTier(v)
-                }
-
-            }
 
         }
 

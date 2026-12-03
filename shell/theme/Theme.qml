@@ -356,6 +356,9 @@ Item {
     readonly property color accent: colors.accent || (isDark ? "#ffffff" : "#0f172a")
     readonly property color textOnAccent: isDark ? "#000000" : "#ffffff"
     readonly property color textOnPrimary: isDark ? "#000000" : "#ffffff"
+    readonly property color textOnDanger: "#ffffff"                     // on red hover fills
+    readonly property color pureSurface: isDark ? "#000000" : "#ffffff"  // edge-to-edge black / white cards
+    readonly property color annotationInk: "#ffffff"                     // screenshot markup strokes
     readonly property color urgent: colors.urgent || "#ef4444"
     readonly property color danger: colors.danger || urgent
     readonly property color warning: colors.warning || "#f59e0b"
@@ -383,6 +386,18 @@ Item {
     // Application windows (Settings, Setup Wizard, etc.) use 0.60 opacity in Glass mode
     // combined with deep 4-pass 18px blur to provide a visible frosted glass look while
     // maintaining crisp text contrast across backgrounds.
+    // ── Overview (Mission Control) ─────────────────────────────────────
+    // Glass keeps its own deeper, slightly opaque greys so thumbnails stay legible over
+    // the blur; dark and light reuse the notch surfaces.
+    readonly property color overviewBorder: isGlass ? capsuleBorder : notchBorder
+    readonly property color overviewPanel: isGlass ? capsuleFill : notchBackground
+    readonly property color overviewCard: isGlass ? Qt.rgba(0.08, 0.08, 0.08, 0.88) : notchBackground
+    readonly property color overviewCardHover: isGlass ? Qt.rgba(0.11, 0.11, 0.11, 0.92) : notchSurfaceHover
+    readonly property color overviewCardActive: isGlass ? Qt.rgba(0.14, 0.14, 0.14, 0.94) : notchSurfaceActive
+    readonly property color overviewWell: isGlass ? Qt.rgba(0.04, 0.04, 0.04, 0.70) : notchSurface
+    readonly property color overviewThumbBase: isGlass ? Qt.rgba(1, 1, 1, 0.10) : pureSurface
+    readonly property color overviewHint: isGlass ? Qt.rgba(0.12, 0.12, 0.12, 0.85) : notchSurfaceHover
+
     readonly property real windowAlpha: isGlass ? (glassPalette.backgroundAlpha || 0.60) : 1.0
     readonly property color windowFill: isGlass
         ? Qt.rgba(capsuleBackground.r, capsuleBackground.g, capsuleBackground.b, windowAlpha)
@@ -588,6 +603,15 @@ Item {
 
     // High-fidelity typography rendering helpers
     readonly property int renderType: Text.NativeRendering
+
+    // Line spacing for wrapped text. Cairo's own spacing is 1.87× its size (Latin fonts are
+    // ~1.2×), which spreads paragraphs apart. Bring any font down to 1.5× (still room for
+    // Arabic diacritics); fonts already tighter keep their natural spacing (1.0).
+    // Use as: lineHeight: Theme.multilineHeight on every Text with a wrapMode.
+    readonly property real targetLineSpacing: 1.5
+    property FontMetrics _lineMetrics: FontMetrics { font.family: root.fontFamily; font.pixelSize: 100 }
+    readonly property real multilineHeight: _lineMetrics.lineSpacing > 0
+        ? Math.min(1.0, targetLineSpacing * 100 / _lineMetrics.lineSpacing) : 1.0
     readonly property int hintingPreference: Font.PreferFullHinting
 
     property var baseTypography: ({

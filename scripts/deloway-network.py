@@ -249,7 +249,60 @@ def get_hotspot_status():
 # ("key setting validation failed"). WPA2-PSK without PMF works with every client.
 HOTSPOT_COMPAT = ["802-11-wireless-security.pmf", "disable"]
 
+class _Result:
+    """subprocess.CompletedProcess look-alike for the D-Bus path."""
+    def __init__(self, returncode, stderr=""):
+        self.returncode, self.stderr, self.stdout = returncode, stderr, ""
+
+
+def nm_save_hotspot(ssid, password):
+    """Create or update the Deloway-Hotspot profile over D-Bus, so the passphrase never
+    appears in a process's command line (nmcli takes it as an argument, readable by every
+    user in /proc). None when python-dbus is unavailable: the caller falls back to nmcli."""
+    try:
+        import dbus
+    except ImportError:
+        return None
+    try:
+        bus = dbus.SystemBus()
+        settings = dbus.Interface(bus.get_object("org.freedesktop.NetworkManager",
+                                                 "/org/freedesktop/NetworkManager/Settings"),
+                                  "org.freedesktop.NetworkManager.Settings")
+        for path in settings.ListConnections():
+            conn = dbus.Interface(bus.get_object("org.freedesktop.NetworkManager", path),
+                                  "org.freedesktop.NetworkManager.Settings.Connection")
+            cfg = conn.GetSettings()
+            if cfg.get("connection", {}).get("id") != "Deloway-Hotspot":
+                continue
+            new = dbus.Dictionary({k: dbus.Dictionary(v, signature="sv") for k, v in cfg.items()}, signature="sa{sv}")
+            new["connection"].pop("interface-name", None)      # USB port changes rename the device
+            new["802-11-wireless"]["ssid"] = dbus.ByteArray(ssid.encode())
+            sec = new.setdefault("802-11-wireless-security", dbus.Dictionary({}, signature="sv"))
+            sec["psk"] = password
+            sec["pmf"] = dbus.Int32(1)                         # disable: see HOTSPOT_COMPAT
+            # Deprecated address keys from GetSettings make Update() reject the dict.
+            for ip in ("ipv4", "ipv6"):
+                for key in ("addresses", "routes"):
+                    new.get(ip, {}).pop(key, None)
+            conn.Update(new)
+            return _Result(0)
+        new = {
+            "connection": {"id": "Deloway-Hotspot", "type": "802-11-wireless", "autoconnect": False},
+            "802-11-wireless": {"ssid": dbus.ByteArray(ssid.encode()), "mode": "ap"},
+            "802-11-wireless-security": {"key-mgmt": "wpa-psk", "psk": password, "pmf": dbus.Int32(1)},
+            "ipv4": {"method": "shared"},
+            "ipv6": {"method": "ignore"},
+        }
+        settings.AddConnection(new)
+        return _Result(0)
+    except dbus.DBusException as e:
+        return _Result(1, e.get_dbus_message() or str(e))
+
+
 def create_hotspot_profile(ssid, password, dev):
+    res = nm_save_hotspot(ssid, password)
+    if res is not None:
+        return res
     cmd = [
         "nmcli", "con", "add",
         "type", "wifi",
@@ -323,7 +376,10 @@ def _hotspot_configure(ssid, password):
     dev = get_wifi_device()
     active = is_hotspot_active()
     
-    if hotspot_profile_exists():
+    res = nm_save_hotspot(ssid, password)
+    if res is not None:
+        pass
+    elif hotspot_profile_exists():
         res = subprocess.run([
             "nmcli", "con", "modify", "Deloway-Hotspot",
             "802-11-wireless.ssid", ssid,
@@ -425,6 +481,14 @@ def get_hotspot_clients():
 
     return clients
 
+def secret_arg(index):
+    """A password from $DELOWAY_SECRET (how the shell passes it: argv is world-readable in
+    /proc), else from argv[index] for running the script by hand."""
+    secret = os.environ.pop("DELOWAY_SECRET", "")
+    if secret:
+        return secret
+    return sys.argv[index] if len(sys.argv) > index else None
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     if cmd == "status":
@@ -439,7 +503,7 @@ def main():
         print(json.dumps(hotspot_stop()))
     elif cmd == "hotspot-configure":
         new_ssid = sys.argv[2] if len(sys.argv) > 2 else ""
-        new_pwd = sys.argv[3] if len(sys.argv) > 3 else ""
+        new_pwd = secret_arg(3) or ""
         print(json.dumps(hotspot_configure(new_ssid, new_pwd)))
     elif cmd == "toggle-wifi":
         try:
@@ -458,7 +522,7 @@ def main():
             print(json.dumps({"success": False, "error": str(e)}))
     elif cmd == "connect" and len(sys.argv) > 2:
         ssid = sys.argv[2]
-        pwd = sys.argv[3] if len(sys.argv) > 3 else None
+        pwd = secret_arg(3)
         c_cmd = ["nmcli", "dev", "wifi", "connect", ssid]
         if pwd:
             c_cmd += ["password", pwd]

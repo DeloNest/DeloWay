@@ -579,6 +579,7 @@ PanelWindow {
                                 width: parent.width - 40
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
+                                lineHeight: Theme.multilineHeight
                                 text: I18n.isRTL ? "لا توجد تطبيقات مثبتة. انقر بالزر الأيمن على أي تطبيق ثم «تثبيت في الشريط»."
                                                  : "No pinned apps. Right-click any app and choose “Pin to Dock”."
                                 font.family: Theme.typography.fontFamily

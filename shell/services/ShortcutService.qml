@@ -169,7 +169,12 @@ Item {
     }
 
     // Chips for an action in lists: its first bind, or its family ("Super + 1 … 0").
+    readonly property var keyboardSwitchKeys: ({ "alt_shift": ["Alt", "Shift"], "ctrl_shift": ["Ctrl", "Shift"],
+                                                "caps": ["Caps Lock"] })
     function actionKeys(a) {
+        // The layout switch is an XKB toggle unless a key was recorded: show the toggle.
+        if (a && a.id === "switch_layout" && (!a.binds || a.binds.length === 0))
+            return root.keyboardSwitchKeys[ConfigManager.keyboardSwitch] || [];
         if (!a || !a.binds || a.binds.length === 0) return [];
         if (a.display) {
             const keys = root.comboKeys(a.binds[0]);

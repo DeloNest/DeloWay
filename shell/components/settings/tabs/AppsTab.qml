@@ -232,7 +232,7 @@ Item {
                 title: I18n.isRTL ? "مشغّل الموسيقى المفضّل" : "Preferred Music Player"
                 subtitle: I18n.isRTL ? "المشغّل المعروض عند تعدد المشغّلات النشطة (افتراضي: الأحدث)" : "Player prioritized when multiple players are active (default: latest)"
                 icon: "applications-multimedia-symbolic"
-                showDivider: true
+                showDivider: false
 
                 RowLayout {
                     spacing: Theme.space4
@@ -301,135 +301,7 @@ Item {
                 }
             }
 
-            // Quick Music Launch Target
-            SettingsRow {
-                title: I18n.isRTL ? "هدف تشغيل الموسيقى" : "Music Launch Target"
-                subtitle: I18n.isRTL ? "التطبيق أو الخدمة التي تفتح عند النقر على كبسولة الموسيقى وهي خاملة" : "App or service launched when clicking idle music capsule"
-                icon: "media-optical-audio-symbolic"
-                showDivider: false
 
-                RowLayout {
-                    spacing: Theme.space4
-                    LayoutMirroring.enabled: I18n.isRTL
-                    LayoutMirroring.childrenInherit: true
-
-                    Repeater {
-                        model: [
-                            { id: "spotify", type: "app", label: "Spotify", val: "spotify" },
-                            { id: "ytm",     type: "url", label: "YouTube Music", val: "https://music.youtube.com" },
-                            { id: "celluloid", type: "app", label: "Celluloid", val: "io.github.celluloid_player.Celluloid" },
-                            { id: "mpv",     type: "app", label: "MPV", val: "mpv" }
-                        ]
-                        delegate: Rectangle {
-                            id: targetPill
-                            required property var modelData
-                            readonly property bool isSelected: {
-                                var cur = ConfigManager.musicLaunchTarget;
-                                if (!cur) return modelData.id === "spotify";
-                                if (modelData.type === "url") return cur.type === "url" && cur.value === modelData.val;
-                                return cur.type === "app" && cur.value === modelData.val;
-                            }
-
-                            height: 28
-                            implicitWidth: targetText.implicitWidth + Theme.space16
-                            radius: 14
-                            color: targetPill.isSelected ? Theme.notchSurfaceActive : (targetMa.containsMouse ? Theme.notchSurfaceHover : "transparent")
-                            border.color: targetPill.isSelected ? Theme.notchBorderHighlight : (targetMa.containsMouse ? Theme.notchBorder : Theme.notchBorderSubtle)
-                            border.width: 1
-                            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-
-                            Text {
-                                id: targetText
-                                anchors.centerIn: parent
-                                text: targetPill.modelData.label
-                                font.family: Theme.typography.fontFamily
-                                font.pixelSize: Theme.fontSize(11)
-                                font.weight: targetPill.isSelected ? Font.DemiBold : Font.Normal
-                                color: targetPill.isSelected ? Theme.notchText : Theme.notchTextSecondary
-                            }
-
-                            MouseArea {
-                                id: targetMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var cur = Object.assign({}, ConfigManager.musicLaunchTarget || {});
-                                    cur.type = targetPill.modelData.type;
-                                    cur.value = targetPill.modelData.val;
-                                    ConfigManager.setMusicLaunchTarget(cur);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Advanced Music Launch Target
-            SettingsRow {
-                title: I18n.isRTL ? "تخصيص رابط أو أمر تشغيل الموسيقى" : "Custom Music Target & Flag"
-                subtitle: I18n.isRTL ? "تحديد رابط URL يدوي أو تشغيل كنافذة تطبيق مستقلة (" + I18n.ltr("--app") + ")" : "Define a custom URL or standalone app mode (--app)"
-                icon: "media-optical-audio-symbolic"
-                showDivider: true
-
-                RowLayout {
-                    spacing: Theme.space8
-                    LayoutMirroring.enabled: I18n.isRTL
-                    LayoutMirroring.childrenInherit: true
-
-                    DeloTextField {
-                        id: customUrlInput
-                        implicitWidth: 200
-                        implicitHeight: 28
-                        fontPixelSize: Theme.fontSize(11)
-                        placeholderText: "https://music.youtube.com"
-                        text: (ConfigManager.musicLaunchTarget && ConfigManager.musicLaunchTarget.value) || ""
-                        function saveTarget() {
-                            if (text.trim().length > 0) {
-                                var cur = Object.assign({}, ConfigManager.musicLaunchTarget || {});
-                                cur.type = text.trim().startsWith("http") ? "url" : "app";
-                                cur.value = text.trim();
-                                ConfigManager.setMusicLaunchTarget(cur);
-                            }
-                        }
-                        onAccepted: saveTarget()
-                        onEditingFinished: saveTarget()
-                    }
-
-                    Rectangle {
-                        id: webAppToggle
-                        height: 26
-                        implicitWidth: webAppText.implicitWidth + Theme.space16
-                        radius: 13
-                        readonly property bool isEnabled: (ConfigManager.musicLaunchTarget && ConfigManager.musicLaunchTarget.webApp) === true
-                        color: isEnabled ? Theme.notchSurfaceActive : (webAppMa.containsMouse ? Theme.notchSurfaceHover : "transparent")
-                        border.color: isEnabled ? Theme.notchBorderHighlight : Theme.notchBorderSubtle
-                        border.width: 1
-
-                        Text {
-                            id: webAppText
-                            anchors.centerIn: parent
-                            text: I18n.isRTL ? "تطبيق مستقل (" + I18n.ltr("--app") + ")" : "Web App (--app)"
-                            font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(10)
-                            font.weight: webAppToggle.isEnabled ? Font.DemiBold : Font.Normal
-                            color: webAppToggle.isEnabled ? Theme.notchText : Theme.notchTextSecondary
-                        }
-
-                        MouseArea {
-                            id: webAppMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                var cur = Object.assign({}, ConfigManager.musicLaunchTarget || {});
-                                cur.webApp = !cur.webApp;
-                                ConfigManager.setMusicLaunchTarget(cur);
-                            }
-                        }
-                    }
-                }
-            }
         }
 
         // ── Permissions & Privacy ────────────────────────────────────

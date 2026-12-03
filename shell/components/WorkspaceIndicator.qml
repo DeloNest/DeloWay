@@ -26,6 +26,7 @@ Item {
 
     onActiveWsIdChanged: coalesceTimer.restart()
     onIndicatorStyleChanged: coalesceTimer.restart()
+    onStaticCountChanged: coalesceTimer.restart()
 
     // ── Coalesced state ───────────────────────────────────────────────────
     property var displayIds: [1]
@@ -107,20 +108,15 @@ Item {
             map[wid].push(item);
         }
 
-        // Visible workspaces:
-        // A workspace is shown only if it contains >= 1 window,
-        // EXCEPT the currently active workspace, which is ALWAYS shown even when empty.
+        // Visible workspaces: 1 … staticCount always (Settings → Advanced → number of
+        // workspaces), plus any higher workspace that has windows or is active.
         const act = root.activeWsId;
         const visibleMap = {};
-        if (act > 0) {
-            visibleMap[act] = true;
-        }
-
+        for (let n = 1; n <= root.staticCount; n++) visibleMap[n] = true;
+        if (act > 0) visibleMap[act] = true;
         for (const key of Object.keys(map)) {
             const wid = parseInt(key);
-            if (wid > 0 && map[wid] && map[wid].length > 0) {
-                visibleMap[wid] = true;
-            }
+            if (wid > 0 && map[wid] && map[wid].length > 0) visibleMap[wid] = true;
         }
 
         const ids = [];

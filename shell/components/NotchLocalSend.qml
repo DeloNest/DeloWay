@@ -336,6 +336,7 @@ Item {
                     Layout.fillWidth: true
                     text: I18n.tr("share_no_device_hint")
                     wrapMode: Text.WordWrap
+                    lineHeight: Theme.multilineHeight
                     horizontalAlignment: Text.AlignLeft
                 }
             }
@@ -696,6 +697,7 @@ Item {
                     Layout.fillWidth: true
                     text: I18n.tr("share_app_open_hint")
                     wrapMode: Text.WordWrap
+                    lineHeight: Theme.multilineHeight
                 }
             }
             Pill {
@@ -765,6 +767,7 @@ Item {
                     : sendView.status === "failed" ? LocalSendService.sendErrorText(LocalSendService.sendError)
                     : ""
                 wrapMode: Text.WordWrap
+                lineHeight: Theme.multilineHeight
             }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter

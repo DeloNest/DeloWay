@@ -400,6 +400,7 @@ PopupWindow {
                 text: NotificationManager.bidi(I18n.tr("app_uninstall_confirm").replace("%1", root.app ? (root.app.name || root.app.id) : ""))
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeight: Theme.multilineHeight
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(13)
                 font.weight: Font.DemiBold
@@ -415,6 +416,7 @@ PopupWindow {
                 text: NotificationManager.bidi(AppActions.uninstallSummary(root.info))
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeight: Theme.multilineHeight
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(12)
                 color: Theme.notchTextMeta

@@ -43,7 +43,25 @@ Item {
 
     // Leaving the page (or closing Settings) mid-recording gives the keys back.
     Component.onDestruction: ShortcutService.stopRecording()
-    onVisibleChanged: if (!visible) root.stopRecording()
+    onVisibleChanged: {
+        if (!visible) root.stopRecording();
+        else root.takePendingRecord();
+    }
+
+    // Another page asked to record an action ("custom keyboard switch…"): scroll to it
+    // and start recording once the page is up.
+    function takePendingRecord() {
+        const id = ShellState.pendingShortcutRecord;
+        if (!id || !root.visible) return;
+        ShellState.pendingShortcutRecord = "";
+        root.query = "";
+        Qt.callLater(() => root.startRecording(id));
+    }
+    Connections {
+        target: ShellState
+        function onPendingShortcutRecordChanged() { root.takePendingRecord(); }
+    }
+    Component.onCompleted: takePendingRecord()
 
     function matches(a) {
         const q = root.query.trim().toLowerCase();
@@ -192,7 +210,7 @@ Item {
             }
             if (isRecording) return I18n.tr("sc_recording_hint");
             if (action.fixed) return I18n.tr("sc_fixed");
-            if (action.binds.length === 0) return I18n.tr("sc_none");
+            if (ShortcutService.actionKeys(action).length === 0) return I18n.tr("sc_none");
             if (extra.length > 0)
                 return I18n.tr("sc_also") + " " + extra.map(b => I18n.ltr(ShortcutService.comboKeys(b).join(" + "))).join("  ·  ");
             return action.customized ? I18n.tr("sc_customized") : "";
@@ -256,13 +274,13 @@ Item {
             KeyCombo {
                 id: combo
                 anchors.centerIn: parent
-                visible: !row.isRecording && row.action.binds.length > 0
+                visible: !row.isRecording && keys.length > 0
                 keys: ShortcutService.actionKeys(row.action)
                 dim: !!row.action.fixed
             }
             Text {
                 anchors.centerIn: parent
-                visible: !row.isRecording && row.action.binds.length === 0
+                visible: !row.isRecording && !combo.visible
                 text: I18n.tr("sc_set")
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(11)

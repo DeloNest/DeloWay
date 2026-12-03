@@ -100,6 +100,7 @@ Rectangle {
                 color: Theme.notchTextSecondary
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
+                lineHeight: Theme.multilineHeight
                 horizontalAlignment: Text.AlignLeft
             }
         }

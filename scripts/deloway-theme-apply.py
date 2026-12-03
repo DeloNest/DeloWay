@@ -1854,7 +1854,27 @@ def write_gtk4_modular_themes(gtk4_dir: Path, radius: dict, dry_run: bool = Fals
     atomic_write_if_changed(themes_dir / "nautilus.css", nautilus_content, dry_run=dry_run)
 
 
-def build_gtk4_css(radius: dict, theme_name: str = "dark") -> str:
+TARGET_LINE_SPACING = 1.5   # same as Theme.multilineHeight in the shell
+
+
+def gtk_line_height(font_family: str) -> float:
+    """Pango line-height factor that brings `font_family` to 1.5x its size. Cairo and Noto
+    Kufi Arabic space lines at ~1.9x, which spreads wrapped labels (Nautilus file names,
+    dialogs) apart; fonts already under 1.5x get 1.0 (unchanged)."""
+    try:
+        import gi
+        gi.require_version("Pango", "1.0")
+        gi.require_version("PangoCairo", "1.0")
+        from gi.repository import Pango, PangoCairo
+        ctx = PangoCairo.FontMap.get_default().create_context()
+        metrics = ctx.get_metrics(Pango.FontDescription.from_string(f"{font_family} 100px"), None)
+        natural = metrics.get_height() / Pango.SCALE / 100
+    except (ImportError, ValueError, AttributeError):
+        natural = 1.88 if font_family == "Cairo" else 1.0
+    return round(min(1.0, TARGET_LINE_SPACING / natural), 2) if natural > 0 else 1.0
+
+
+def build_gtk4_css(radius: dict, theme_name: str = "dark", font_family: str = "Cairo") -> str:
     """DeloWay GTK4 / libadwaita root stylesheet.
     Imports active modular theme palette and dedicated Nautilus styling."""
     r = radius
@@ -1881,7 +1901,11 @@ floating-sheet > sheet, bottom-sheet > sheet {{ border-radius: {r["large"]}px; }
 /* Global Selection & Focus */
 selection {{ background-color: alpha(currentColor, 0.18); }}
 *:focus-visible {{ outline-color: alpha(currentColor, 0.55); }}
-"""
+""" + (f"""
+/* Line spacing for {font_family}: 1.5x its size instead of its own ~1.9x (GTK4 only; GTK3
+   has no line-height). Wrapped labels stop drifting apart; diacritics still fit. */
+label {{ line-height: {lh}; }}
+""" if (lh := gtk_line_height(font_family)) < 1.0 else "")
 
 
 def build_gtk3_theme(mode: str, radius: dict, base_url: str) -> str:
@@ -2568,7 +2592,7 @@ def main():
     write_gtk3_themes(radius, dry_run=args.dry_run)
     write_gtk4_modular_themes(gtk4_dir, radius, dry_run=args.dry_run)
     atomic_write_if_changed(gtk3_dir / "gtk.css", GTK3_USER_CSS, dry_run=args.dry_run)
-    atomic_write_if_changed(gtk4_dir / "gtk.css", build_gtk4_css(radius, theme_name), dry_run=args.dry_run)
+    atomic_write_if_changed(gtk4_dir / "gtk.css", build_gtk4_css(radius, theme_name, font_family), dry_run=args.dry_run)
     atomic_write_if_changed(gtk3_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
     atomic_write_if_changed(gtk4_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
     generate_qt6ct_palette(mode, config_home, dry_run=args.dry_run)   # used if qt6ct is installed

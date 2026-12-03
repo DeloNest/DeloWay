@@ -23,10 +23,10 @@ ColumnLayout {
         root._lastToday = k;
     }
 
-    readonly property var daysAr: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
-    readonly property var daysEn: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    readonly property var monthsAr: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
-    readonly property var monthsEn: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    readonly property var daysAr: I18n.arDays
+    readonly property var daysEn: I18n.enDays
+    readonly property var monthsAr: I18n.arMonths
+    readonly property var monthsEn: I18n.enMonths
 
     readonly property date selectedDate: {
         const p = root.selectedKey.split("-");
@@ -44,14 +44,8 @@ ColumnLayout {
         1450: 1701, 1451: 2855, 1452: 2637, 1453: 1197, 1454: 1389, 1455: 2906
     })
 
-    readonly property var hijriMonthsAr: [
-        "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
-        "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
-    ]
-    readonly property var hijriMonthsEn: [
-        "Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
-        "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"
-    ]
+    readonly property var hijriMonthsAr: I18n.hijriMonthsAr
+    readonly property var hijriMonthsEn: I18n.hijriMonthsEn
 
     function calculateHijriDate(d) {
         if (!d) return { day: 1, month: 1, year: 1448 };

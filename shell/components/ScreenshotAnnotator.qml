@@ -99,7 +99,7 @@ PanelWindow {
             }
         }
 
-        const outTarget = copyOnly ? "/tmp/deloway_annotated_copy.png" : root.imagePath;
+        const outTarget = copyOnly ? ConfigManager.runtimeDir + "/annotated_copy.png" : root.imagePath;
         script += "'" + outTarget.replace(/'/g, "'\\''") + "' && wl-copy < '" + outTarget.replace(/'/g, "'\\''") + "'";
 
         saveProc.exec(["sh", "-c", script]);
@@ -148,19 +148,19 @@ PanelWindow {
                     const a = root.annotations[i];
                     ctx.save();
                     if (a.type === "rect") {
-                        ctx.strokeStyle = "#ffffff";
+                        ctx.strokeStyle = Theme.annotationInk;
                         ctx.lineWidth = 3;
                         ctx.strokeRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1));
                     } else if (a.type === "blur") {
                         // In canvas preview, draw a translucent dark mosaic block
                         ctx.fillStyle = Qt.rgba(0, 0, 0, 0.65);
                         ctx.fillRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1));
-                        ctx.strokeStyle = "#ffffff";
+                        ctx.strokeStyle = Theme.annotationInk;
                         ctx.lineWidth = 1;
                         ctx.strokeRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1));
                     } else if (a.type === "arrow") {
-                        ctx.strokeStyle = "#ffffff";
-                        ctx.fillStyle = "#ffffff";
+                        ctx.strokeStyle = Theme.annotationInk;
+                        ctx.fillStyle = Theme.annotationInk;
                         ctx.lineWidth = 3;
                         ctx.beginPath();
                         ctx.moveTo(a.x1, a.y1);
@@ -184,7 +184,7 @@ PanelWindow {
                 if (root.isDrawing) {
                     ctx.save();
                     if (root.activeTool === "rect") {
-                        ctx.strokeStyle = "#ffffff";
+                        ctx.strokeStyle = Theme.annotationInk;
                         ctx.lineWidth = 3;
                         ctx.strokeRect(Math.min(root.startX, root.currentX), Math.min(root.startY, root.currentY),
                                        Math.abs(root.currentX - root.startX), Math.abs(root.currentY - root.startY));
@@ -193,7 +193,7 @@ PanelWindow {
                         ctx.fillRect(Math.min(root.startX, root.currentX), Math.min(root.startY, root.currentY),
                                      Math.abs(root.currentX - root.startX), Math.abs(root.currentY - root.startY));
                     } else if (root.activeTool === "arrow") {
-                        ctx.strokeStyle = "#ffffff";
+                        ctx.strokeStyle = Theme.annotationInk;
                         ctx.lineWidth = 3;
                         ctx.beginPath();
                         ctx.moveTo(root.startX, root.startY);

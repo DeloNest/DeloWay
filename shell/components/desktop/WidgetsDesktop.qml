@@ -578,7 +578,7 @@ Item {
     Process {
         id: loadNotesProc
         property bool isLoaded: false
-        command: ["bash", "-c", "cat " + ConfigManager.userConfigDir + "/notes.txt 2>/dev/null || true"]
+        command: ["sh", "-c", 'cat "$1/notes.txt" 2>/dev/null || true', "sh", ConfigManager.userConfigDir]
         stdout: SplitParser {
             onRead: function(line) {
                 noteArea.text += (noteArea.text.length > 0 ? "\n" : "") + line;

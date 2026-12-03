@@ -16,6 +16,57 @@ Item {
 
     signal toastRequested(var notif)
 
+    // ── History persistence ──────────────────────────────────────────────
+    // The list survives shell restarts in ~/.local/state/deloway/notifications.json.
+    // Restored items have no live Notification behind them: no actions, no reply.
+    readonly property string historyPath: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state"))
+                                          + "/deloway/notifications.json"
+    readonly property int historyDays: 7
+    property bool historyLoaded: false
+
+    FileView {
+        id: historyFile
+        path: root.historyPath
+        preload: true
+        atomicWrites: true
+        printErrors: false
+        onLoaded: root.restoreHistory(text())
+        onLoadFailed: root.historyLoaded = true      // no file yet
+    }
+    Timer {
+        id: historySave
+        interval: 1500
+        onTriggered: root.saveHistory()
+    }
+    onNotificationsChanged: if (historyLoaded) historySave.restart()
+
+    function restoreHistory(raw) {
+        let saved = [];
+        try { saved = JSON.parse(raw); } catch (e) {}
+        const cutoff = Date.now() - root.historyDays * 86400000;
+        const live = root.notifications;                   // anything that arrived while loading
+        const old = (Array.isArray(saved) ? saved : [])
+            .filter(n => n && n.timestamp > cutoff)
+            // The server numbers notifications from 1 again after a restart: a new id must
+            // never match a restored item, or closing it would delete history.
+            .map(n => root.makeItem(Object.assign({}, n, { id: String(n.id).startsWith("h") ? n.id : "h" + n.timestamp + "-" + n.id, restored: true,
+                                                          actions: [], notificationRef: null })));
+        root.notifications = live.concat(old).slice(0, 50);
+        root.historyLoaded = true;
+    }
+
+    function saveHistory() {
+        const keep = ["id", "appName", "iconSource", "summary", "body", "urgency", "imagePath", "isScreenshot", "timestamp"];
+        const out = root.notifications.map(n => {
+            const o = {};
+            for (const k of keep) o[k] = n[k];
+            // In-memory images (image://) do not exist after a restart.
+            if (String(o.iconSource).startsWith("image://")) o.iconSource = "";
+            return o;
+        });
+        historyFile.setText(JSON.stringify(out));
+    }
+
     // Coarse clock for relative timestamps ("now", "5m"). Ticks only while history exists.
     property real now: Date.now()
     Timer {
@@ -101,7 +152,7 @@ Item {
         if (!ConfigManager.notificationsSound || ConfigManager.notificationsDnd) return;
         if (item && item.urgency === 0) return;            // low-urgency stays silent
         if (chimeProc.running) return;                     // bursts → one chime
-        chimeProc.exec(["sh", "-c", "pw-play '" + root.chimePath + "' 2>/dev/null || paplay '" + root.chimePath + "'"]);
+        chimeProc.exec(["sh", "-c", 'pw-play "$1" 2>/dev/null || paplay "$1"', "sh", root.chimePath]);
     }
 
     function push(item) {

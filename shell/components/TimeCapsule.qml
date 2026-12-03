@@ -121,24 +121,12 @@ Item {
     }
 
     // ── Localization & Date Helpers ───────────────────────────────────────
-    readonly property var arDays: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
-    readonly property var arMonths: [
-        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
-    ]
-    readonly property var enDays: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    readonly property var enMonths: [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-    ]
-    readonly property var hijriMonthsAr: [
-        "محرم", "صفر", "ربيع الأول", "ربيع الآخر", "جمادى الأولى", "جمادى الآخرة",
-        "رجب", "شعبان", "رمضان", "شوال", "ذو القعدة", "ذو الحجة"
-    ]
-    readonly property var hijriMonthsEn: [
-        "Muharram", "Safar", "Rabi' I", "Rabi' II", "Jumada I", "Jumada II",
-        "Rajab", "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"
-    ]
+    readonly property var arDays: I18n.arDays
+    readonly property var arMonths: I18n.arMonths
+    readonly property var enDays: I18n.enDays
+    readonly property var enMonths: I18n.enMonths
+    readonly property var hijriMonthsAr: I18n.hijriMonthsAr
+    readonly property var hijriMonthsEn: I18n.hijriMonthsEn
 
     // Umm al-Qura astronomical month length bitmasks (1440-1455 AH)
     readonly property var ummAlQuraTable: ({

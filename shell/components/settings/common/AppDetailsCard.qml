@@ -60,6 +60,7 @@ ColumnLayout {
                 text: NotificationManager.bidi(root.info ? (root.info.description || root.info.comment || "") : "")
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeight: Theme.multilineHeight
                 maximumLineCount: 2
                 elide: Text.ElideRight
                 font.family: Theme.typography.fontFamily
@@ -195,6 +196,7 @@ ColumnLayout {
         text: NotificationManager.bidi(AppActions.uninstallSummary(root.info))
         textFormat: Text.PlainText
         wrapMode: Text.Wrap
+        lineHeight: Theme.multilineHeight
         font.family: Theme.typography.fontFamily
         font.pixelSize: Theme.fontSize(11)
         color: Theme.notchTextMeta
@@ -264,6 +266,7 @@ ColumnLayout {
                 text: NotificationManager.bidi(AppActions.uninstallSummary(root.info))
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
+                lineHeight: Theme.multilineHeight
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(12)
                 color: Theme.notchTextMeta

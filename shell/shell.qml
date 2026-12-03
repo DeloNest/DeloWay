@@ -208,12 +208,10 @@ ShellRoot {
         }
 
         // ── Session lock (Super+L runs `qs ipc … call deloway lock || hyprlock`) ─
+        // Lock only: unlocking goes through PAM in LockScreen. An IPC unlock would let
+        // any process running as this user drop the lock without the password.
         function lock() {
             lockScreen.lockSession();
-        }
-
-        function unlock() {
-            lockScreen.unlockSession();
         }
 
         // ── Shell Toggle / Fullscreen ───────────────────────────────────────

@@ -14,9 +14,9 @@ DashCard {
 
     readonly property var dayEvents: TimeKeeperService.events.length >= 0 ? TimeKeeperService.eventsFor(root.dateKey) : []
 
-    readonly property var daysAr: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"]
-    readonly property var daysEn: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-    readonly property var monthsAr: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"]
+    readonly property var daysAr: I18n.arDays
+    readonly property var daysEn: I18n.enDays
+    readonly property var monthsAr: I18n.arMonths
     readonly property var monthsEn: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     readonly property string heading: {

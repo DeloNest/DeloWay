@@ -140,6 +140,7 @@ Item {
                         color: Theme.notchTextSecondary
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
+                        lineHeight: Theme.multilineHeight
                     }
 
                     Text {

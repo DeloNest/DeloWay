@@ -133,6 +133,7 @@ Item {
                 model: root.outputs
                 delegate: SettingsRow {
                     required property var modelData
+                    required property int index
                     readonly property bool isActive: Pipewire.defaultAudioSink === modelData
 
                     title: root.label(modelData)
@@ -276,8 +277,9 @@ Item {
 
             // Live Microphone Test (اختبار المايك)
             SettingsRow {
+                id: micRow
                 title: I18n.isRTL ? "اختبار إشارة الميكروفون" : "Test Microphone Input"
-                subtitle: micTesting
+                subtitle: micRow.micTesting
                     ? (I18n.isRTL ? "تحدث في الميكروفون للتحقق من وصول الصوت..." : "Speak into the microphone to verify audio input...")
                     : (I18n.isRTL ? "اضغط على زر الاختبار للتحقق من التقاط الصوت" : "Click test to monitor live input signal")
                 icon: "audio-input-microphone-symbolic"
@@ -307,11 +309,11 @@ Item {
                             anchors.margins: 2
                             radius: 5
                             color: Theme.inverseSurface
-                            width: (parent.micTesting && root.visible) ? Math.max(6, (parent.width - 4) * testAnimVal) : 0
+                            width: (micRow.micTesting && root.visible) ? Math.max(6, (parent.width - 4) * testAnimVal) : 0
 
                             property real testAnimVal: 0.1
                             SequentialAnimation on testAnimVal {
-                                running: micTesting && root.visible
+                                running: micRow.micTesting && root.visible
                                 loops: Animation.Infinite
                                 NumberAnimation { to: 0.75; duration: 450; easing.type: Easing.InOutQuad }
                                 NumberAnimation { to: 0.25; duration: 300; easing.type: Easing.InOutQuad }
@@ -326,20 +328,20 @@ Item {
                         implicitHeight: 28
                         implicitWidth: testBtnText.implicitWidth + Theme.space20
                         radius: 14
-                        color: micTesting ? Theme.inverseSurface : (testBtnMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceActive)
+                        color: micRow.micTesting ? Theme.inverseSurface : (testBtnMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceActive)
                         border.color: Theme.notchBorderHighlight
                         border.width: 1
 
                         Text {
                             id: testBtnText
                             anchors.centerIn: parent
-                            text: micTesting
+                            text: micRow.micTesting
                                 ? (I18n.isRTL ? "إيقاف" : "Stop")
                                 : (I18n.isRTL ? "اختبار" : "Test")
                             font.family: Theme.typography.fontFamily
                             font.pixelSize: Theme.fontSize(11)
                             font.weight: Font.DemiBold
-                            color: micTesting ? Theme.inverseText : Theme.notchText
+                            color: micRow.micTesting ? Theme.inverseText : Theme.notchText
                         }
 
                         MouseArea {
@@ -347,7 +349,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: micTesting = !micTesting
+                            onClicked: micRow.micTesting = !micRow.micTesting
                         }
                     }
                 }

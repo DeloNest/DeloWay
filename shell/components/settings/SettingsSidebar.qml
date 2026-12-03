@@ -37,6 +37,8 @@ Item {
         "apps": ["apps", "applications", "تطبيقات", "default", "افتراضي", "browser", "متصفح", "terminal", "طرفية", "file manager", "مدير الملفات", "music", "موسيقى", "permissions", "صلاحيات"],
         "time_language": ["time", "language", "وقت", "لغة", "clock", "ساعة", "hijri", "هجري", "calendar", "تقويم", "timezone", "منطقة زمنية", "keyboard layout", "لوحة مفاتيح", "input", "إدخال", "format", "تنسيق"],
         "updates": ["updates", "update", "تحديث", "تحديثات", "git", "changelog", "سجل التغييرات", "version", "إصدار", "channel", "قناة"],
+        "advanced": ["advanced", "متقدم", "متقدّم", "vrr", "dns", "ip", "mac", "gateway", "بوابة", "ntp", "color format", "تنسيق الألوان",
+                     "follow mouse", "تتبع", "dim", "تعتيم", "workspaces", "مساحات العمل", "effects", "تأثيرات", "hardware", "عتاد"],
         "about": ["about", "حول", "system", "نظام", "os", "specs", "مواصفات", "hardware", "عتاد", "cpu", "معالج", "gpu", "ram", "ذاكرة", "reset", "إعادة ضبط"]
     })
 

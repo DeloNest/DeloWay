@@ -34,10 +34,18 @@ Item {
         path: root.stateFilePath
         watchChanges: false
         preload: true
+        atomicWrites: true      // temp file + rename: a crash never leaves half a JSON file
+        printErrors: false      // absent until the first launch is recorded
 
         onTextChanged: {
             root.loadState();
         }
+    }
+
+    // FileView writes the file but not its directory (fresh install, wiped state dir).
+    Process {
+        running: true
+        command: ["mkdir", "-p", root.stateDirPath]
     }
 
     function loadState() {
@@ -63,10 +71,6 @@ Item {
         onTriggered: root.writeStateNow()
     }
 
-    Process {
-        id: saveStateProcess
-    }
-
     function recordLaunch(appId) {
         if (!appId) return;
         const cleanId = appId.toLowerCase().replace(/\.desktop$/, "");
@@ -83,7 +87,7 @@ Item {
     function writeStateNow() {
         try {
             const jsonStr = JSON.stringify(stateData || { "usage": {} }, null, 2);
-            saveStateProcess.exec(["bash", "-c", "mkdir -p " + root.stateDirPath + " && cat << 'EOF' > " + root.stateFilePath + "\n" + jsonStr + "\nEOF"]);
+            stateFile.setText(jsonStr);
         } catch (e) {
             // Ignore write errors
         }

@@ -795,7 +795,7 @@ Item {
                 title: I18n.tr("display_hdr")
                 subtitle: DisplayService.hdrSupported ? I18n.tr("display_hdr_desc_supported") : I18n.tr("display_hdr_desc_unsupported")
                 icon: "video-display-symbolic"
-                showDivider: true
+                showDivider: false
 
                 RowLayout {
                     spacing: Theme.space8
@@ -837,35 +837,6 @@ Item {
 
             }
 
-            // Color Depth / 10-bit format
-            SettingsRow {
-                title: I18n.tr("display_color_format")
-                subtitle: I18n.tr("display_color_format_desc")
-                icon: "applications-graphics-symbolic"
-                showDivider: false
-
-                Rectangle {
-                    implicitHeight: 28
-                    implicitWidth: fmtText.implicitWidth + Theme.space16
-                    radius: 14
-                    color: Theme.notchSurfaceActive
-                    border.color: Theme.notchBorderHighlight
-                    border.width: 1
-
-                    Text {
-                        id: fmtText
-
-                        anchors.centerIn: parent
-                        text: (DisplayService.currentFormat && DisplayService.currentFormat.length > 0) ? (DisplayService.currentFormat + " (10-bit · 1.07B)") : "10-bit Wide Color"
-                        font.family: Theme.typography.fontFamily
-                        font.pixelSize: Theme.fontSize(11)
-                        font.weight: Font.DemiBold
-                        color: Theme.notchText
-                    }
-
-                }
-
-            }
 
         }
 
@@ -878,9 +849,9 @@ Item {
                 title: I18n.isRTL ? "سطوع الشاشة" : "Display Brightness"
                 subtitle: {
                     if (BrightnessService.brightnessBackend === "ddc") {
-                        return I18n.isRTL ? "تحكم حقيقي عبر كابل الشاشة (DisplayPort / HDMI - DDC/CI)" : "Hardware DDC/CI control via DisplayPort / HDMI";
+                        return I18n.isRTL ? "يُضبط عبر كابل الشاشة" : "Hardware DDC/CI control via DisplayPort / HDMI";
                     } else if (BrightnessService.brightnessBackend === "kernel") {
-                        return I18n.isRTL ? "تحكم حقيقي عبر إضاءة الشاشة الخلفية (Hardware Backlight)" : "Native display hardware backlight";
+                        return I18n.isRTL ? "يُضبط عبر إضاءة الشاشة" : "Native display hardware backlight";
                     } else {
                         return I18n.isRTL ? "ضبط شدة إضاءة شاشة العرض الحالية" : "Adjust display backlight and luminance";
                     }
@@ -1064,27 +1035,6 @@ Item {
 
         }
 
-        // ── 5. Advanced Display Features ─────────────────────────────
-        SettingsSection {
-            title: I18n.tr("display_section_advanced")
-
-            // Adaptive Sync (VRR)
-            SettingsRow {
-                title: I18n.tr("display_vrr")
-                subtitle: I18n.tr("display_vrr_desc")
-                icon: "speedometer-symbolic"
-                showDivider: false
-
-                SettingsToggle {
-                    checked: DisplayService.vrrEnabled
-                    onToggled: (chk) => {
-                        DisplayService.setVrr(chk);
-                    }
-                }
-
-            }
-
-        }
 
     }
 

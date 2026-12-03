@@ -7,7 +7,7 @@ pragma Singleton
 Item {
     id: root
 
-    readonly property string projectDir: (typeof ConfigManager !== "undefined" && ConfigManager.projectDir) ? ConfigManager.projectDir : "/home/waleed/Projects/Deloway"
+    readonly property string projectDir: ConfigManager.projectDir
     property var monitors: []
     property int activeMonitorIndex: 0
     property bool loading: false

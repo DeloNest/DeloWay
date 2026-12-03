@@ -21,6 +21,9 @@ Item {
         return homeDir + "/Projects/Deloway";
     }
     readonly property string userConfigDir: homeDir + "/.config/deloway"
+    // Scratch files (previews, annotated copies): $XDG_RUNTIME_DIR is private to this user
+    // and cleared at logout; /tmp is shared and its fixed names can be pre-created by others.
+    readonly property string runtimeDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/deloway"
     readonly property string markerPath: userConfigDir + "/setup_done"
     readonly property string fallbackConfigPath: projectDir + "/config/deloway.json"
     readonly property string configPath: {
@@ -91,7 +94,6 @@ Item {
     property bool timeCapsuleEnabled: true
     property bool timeCapsuleShowHijri: true
     property string timeCapsuleWeekStart: "saturday" // "saturday" | "sunday" | "monday"
-    property bool timeCapsuleShowHardware: true
     property bool timeCapsuleShowSeconds: true
     property bool timeCapsuleShowShortDate: true
     property bool timeCapsuleShowCpu: true
@@ -103,9 +105,10 @@ Item {
     // Active window border, in monochrome steps (Settings → Windows): "contrast" (white on
     // dark / slate on light), "soft", "subtle" or "off" (like the inactive windows).
     property string activeBorderStyle: "contrast"
-    property int windowGapsIn: 4
-    property int windowGapsOut: 8
+    property int windowGapsIn: 2              // "Balanced" (Settings → Windows)
+    property int windowGapsOut: 4
     property int windowRounding: 10
+    readonly property int maxWindowRounding: 24
     property bool followMouse: true
     property bool dimInactive: false
     property bool touchpadGestures: true
@@ -113,7 +116,40 @@ Item {
     property bool touchpadTapToClick: true
 
     // Notifications
-    property bool notificationsDnd: false
+    // Do Not Disturb = the manual switch, OR a timed "for 1 hour" window, OR the nightly
+    // schedule. Everything that silences notifications reads notificationsDnd.
+    property bool dndManual: false
+    property real dndUntil: 0                    // epoch ms; 0 = no timed DND
+    property bool dndScheduleEnabled: false
+    property int dndScheduleFrom: 23             // hour, 0–23
+    property int dndScheduleTo: 7
+    property real dndScheduleSkipUntil: 0        // "turn off" during the schedule: skip until it ends
+    property real dndNow: Date.now()
+    readonly property bool dndInSchedule: {
+        if (!dndScheduleEnabled || dndScheduleFrom === dndScheduleTo) return false;
+        const h = new Date(dndNow).getHours();
+        return dndScheduleFrom < dndScheduleTo ? (h >= dndScheduleFrom && h < dndScheduleTo)
+                                               : (h >= dndScheduleFrom || h < dndScheduleTo);
+    }
+    readonly property bool notificationsDnd: dndManual || dndUntil > dndNow
+                                             || (dndInSchedule && dndNow >= dndScheduleSkipUntil)
+    Timer {
+        interval: 30000
+        repeat: true
+        running: root.dndUntil > 0 || root.dndScheduleEnabled
+        triggeredOnStart: true
+        onTriggered: {
+            root.dndNow = Date.now();
+            if (root.dndUntil > 0 && root.dndUntil <= root.dndNow) root.dndUntil = 0;
+        }
+    }
+    // Next time the clock reaches `hour`:00 (today or tomorrow), as epoch ms.
+    function nextHour(hour) {
+        const d = new Date();
+        d.setHours(hour, 0, 0, 0);
+        if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+        return d.getTime();
+    }
     property int notificationsTimeout: 5000
     property bool notificationsSound: false
     property bool notchNotifications: true
@@ -164,10 +200,23 @@ Item {
     // Eastern) that the whole shell silently followed in Arabic.
     property string numberFormat: "western"
     property var keyboardLayouts: ["us", "ara"]
+    // Layout switch: an XKB toggle ("alt_shift" | "ctrl_shift" | "caps"), which can use a
+    // lone modifier combination, or "custom": a Hyprland bind recorded for the
+    // switch_layout action in Settings → Shortcuts (then no XKB toggle, so it never fires twice).
+    property string keyboardSwitch: "alt_shift"
+    readonly property var keyboardSwitchXkb: ({ "alt_shift": "grp:alt_shift_toggle",
+                                               "ctrl_shift": "grp:ctrl_shift_toggle",
+                                               "caps": "grp:caps_toggle", "custom": "" })
     property string updateChannel: "dev"
 
     // Setup Wizard State
     property bool setupCompleted: true
+
+    // runtimeDir is under $XDG_RUNTIME_DIR, which logind empties at every login.
+    Process {
+        running: true
+        command: ["mkdir", "-p", "-m", "700", root.runtimeDir]
+    }
 
     FileView {
         id: markerFile
@@ -390,6 +439,7 @@ Item {
                 ["general:gaps_out", root.windowGapsOut],
                 ["decoration:rounding", root.windowRounding],
                 ["input:follow_mouse", root.followMouse ? 1 : 0],
+                ["input:kb_options", root.keyboardSwitchXkb[root.keyboardSwitch] || ""],
                 ["decoration:dim_inactive", root.dimInactive ? "true" : "false"],
                 ["input:touchpad:natural_scroll", root.touchpadNaturalScroll ? 1 : 0],
                 ["input:touchpad:tap-to-click", root.touchpadTapToClick ? 1 : 0],
@@ -487,7 +537,6 @@ Item {
                 if (cfg.topBar.timeCapsuleEnabled !== undefined) root.timeCapsuleEnabled = cfg.topBar.timeCapsuleEnabled;
                 if (cfg.topBar.timeCapsuleShowHijri !== undefined) root.timeCapsuleShowHijri = cfg.topBar.timeCapsuleShowHijri;
                 if (cfg.topBar.timeCapsuleWeekStart) root.timeCapsuleWeekStart = cfg.topBar.timeCapsuleWeekStart;
-                if (cfg.topBar.timeCapsuleShowHardware !== undefined) root.timeCapsuleShowHardware = cfg.topBar.timeCapsuleShowHardware;
                 if (cfg.topBar.timeCapsuleShowSeconds !== undefined) root.timeCapsuleShowSeconds = cfg.topBar.timeCapsuleShowSeconds;
                 if (cfg.topBar.timeCapsuleShowShortDate !== undefined) root.timeCapsuleShowShortDate = cfg.topBar.timeCapsuleShowShortDate;
                 if (cfg.topBar.timeCapsuleShowCpu !== undefined) root.timeCapsuleShowCpu = cfg.topBar.timeCapsuleShowCpu;
@@ -503,7 +552,9 @@ Item {
                 if (cfg.windows.gapsIn !== undefined) root.windowGapsIn = cfg.windows.gapsIn;
                 if (cfg.windows.gapsOut !== undefined) root.windowGapsOut = cfg.windows.gapsOut;
                 // Earlier presets (Balanced 6/10, Wide 12/18, the old default 5/10) → today's.
-                const oldGaps = { "5/10": [4, 8], "6/10": [4, 8], "12/18": [8, 16] }[root.windowGapsIn + "/" + root.windowGapsOut];
+                // Older presets → today's options (None 0/0, Compact 1/2, Balanced 2/4, Wide 4/8).
+                const oldGaps = { "5/10": [2, 4], "6/10": [2, 4], "3/6": [1, 2], "10/18": [4, 8],
+                                  "12/18": [4, 8], "8/16": [4, 8] }[root.windowGapsIn + "/" + root.windowGapsOut];
                 if (oldGaps) { root.windowGapsIn = oldGaps[0]; root.windowGapsOut = oldGaps[1]; }
                 if (cfg.windows.rounding !== undefined) root.windowRounding = cfg.windows.rounding;
                 if (cfg.windows.followMouse !== undefined) root.followMouse = cfg.windows.followMouse;
@@ -513,7 +564,15 @@ Item {
                 if (cfg.windows.touchpadTapToClick !== undefined) root.touchpadTapToClick = cfg.windows.touchpadTapToClick;
             }
             if (cfg.notifications) {
-                if (cfg.notifications.dnd !== undefined) root.notificationsDnd = cfg.notifications.dnd;
+                if (cfg.notifications.dnd !== undefined) root.dndManual = !!cfg.notifications.dnd;
+                if (cfg.notifications.dndUntil) root.dndUntil = Number(cfg.notifications.dndUntil) || 0;
+                if (cfg.notifications.dndSchedule) {
+                    const ds = cfg.notifications.dndSchedule;
+                    root.dndScheduleEnabled = !!ds.enabled;
+                    if (ds.from !== undefined) root.dndScheduleFrom = ds.from;
+                    if (ds.to !== undefined) root.dndScheduleTo = ds.to;
+                }
+                root.dndNow = Date.now();
                 if (cfg.notifications.timeout) root.notificationsTimeout = cfg.notifications.timeout;
                 if (cfg.notifications.sound !== undefined) root.notificationsSound = cfg.notifications.sound;
                 if (cfg.notifications.notch !== undefined) root.notchNotifications = cfg.notifications.notch;
@@ -556,6 +615,7 @@ Item {
                 if (cfg.system.numberFormat === "eastern" || cfg.system.numberFormat === "western")
                     root.numberFormat = cfg.system.numberFormat;
                 if (cfg.system.keyboardLayouts) root.keyboardLayouts = cfg.system.keyboardLayouts;
+                if (cfg.system.keyboardSwitch in root.keyboardSwitchXkb) root.keyboardSwitch = cfg.system.keyboardSwitch;
                 if (cfg.system.updateChannel) root.updateChannel = cfg.system.updateChannel;
             }
             if (cfg.setupCompleted !== undefined) {
@@ -685,8 +745,34 @@ Item {
         saveConfig();
     }
 
+    // The switches everywhere: on = manual DND; off = clear every source, and if the
+    // schedule is what keeps it on, skip the rest of tonight's window.
     function setNotificationsDnd(val) {
-        root.notificationsDnd = val;
+        root.dndNow = Date.now();
+        if (val) {
+            root.dndManual = true;
+        } else {
+            root.dndManual = false;
+            root.dndUntil = 0;
+            if (root.dndInSchedule) root.dndScheduleSkipUntil = root.nextHour(root.dndScheduleTo);
+        }
+        saveConfig();
+    }
+
+    // Timed DND: minutes > 0, or -1 for "until the morning" (the schedule's end hour).
+    function setDndFor(minutes) {
+        root.dndNow = Date.now();
+        root.dndManual = false;
+        root.dndUntil = minutes === -1 ? root.nextHour(root.dndScheduleTo) : Date.now() + minutes * 60000;
+        saveConfig();
+    }
+
+    function setDndSchedule(enabled, from, to) {
+        root.dndScheduleEnabled = !!enabled;
+        if (from !== undefined) root.dndScheduleFrom = from;
+        if (to !== undefined) root.dndScheduleTo = to;
+        root.dndScheduleSkipUntil = 0;
+        root.dndNow = Date.now();
         saveConfig();
     }
 
@@ -736,7 +822,9 @@ Item {
     }
 
     function setWindowRounding(r) {
-        root.windowRounding = Math.max(0, Math.min(24, r));
+        r = Math.max(0, Math.min(root.maxWindowRounding, Math.round(r)));
+        if (r === root.windowRounding) return;     // the slider reports every pixel of a drag
+        root.windowRounding = r;
         root.run(["hyprctl", "keyword", "decoration:rounding", String(root.windowRounding)]);
         saveConfig();
     }
@@ -801,8 +889,8 @@ Item {
         setDockIndicator("all");
         setDockShowTrash(true);
         setActiveBorderStyle("contrast");
-        setWindowGaps(4, 8);           // "Balanced", as config/deloway.json
-        setWindowRounding(8);
+        setWindowGaps(2, 4);           // "Balanced", as config/deloway.json
+        setWindowRounding(10);
         setFollowMouse(true);
         setDimInactive(false);
         setTouchpadGestures(true);
@@ -953,6 +1041,17 @@ Item {
 
     function setShortcutOverrides(o) {
         root.shortcutOverrides = o || {};
+        // A key recorded for switch_layout on the Shortcuts page makes it the switch;
+        // removing it falls back to Alt+Shift so the layouts stay reachable.
+        const own = root.shortcutOverrides.switch_layout;
+        const hasKey = Array.isArray(own) && own.length > 0;
+        if (hasKey && root.keyboardSwitch !== "custom") {
+            root.keyboardSwitch = "custom";
+            root.run(["hyprctl", "keyword", "input:kb_options", ""]);
+        } else if (!hasKey && root.keyboardSwitch === "custom") {
+            root.keyboardSwitch = "alt_shift";
+            root.run(["hyprctl", "keyword", "input:kb_options", root.keyboardSwitchXkb.alt_shift]);
+        }
         saveConfig();
     }
 
@@ -995,11 +1094,6 @@ Item {
     function setTimeCapsuleWeekStart(val) {
         if (val !== "saturday" && val !== "sunday" && val !== "monday") return;
         root.timeCapsuleWeekStart = val;
-        saveConfig();
-    }
-
-    function setTimeCapsuleShowHardware(val) {
-        root.timeCapsuleShowHardware = !!val;
         saveConfig();
     }
 
@@ -1255,6 +1349,20 @@ Item {
         root.run(["hyprctl", "keyword", "input:kb_layout", layoutStr]);
     }
 
+    // Preset → XKB toggle, and drop a recorded switch_layout key so both never fire.
+    // "custom" → no XKB toggle; the key itself is recorded on the Shortcuts page.
+    function setKeyboardSwitch(mode) {
+        if (!(mode in root.keyboardSwitchXkb)) return;
+        root.keyboardSwitch = mode;
+        root.run(["hyprctl", "keyword", "input:kb_options", root.keyboardSwitchXkb[mode]]);
+        if (mode !== "custom" && root.shortcutOverrides && root.shortcutOverrides.switch_layout) {
+            const o = Object.assign({}, root.shortcutOverrides);
+            delete o.switch_layout;
+            root.setShortcutOverrides(o);
+        }
+        saveConfig();
+    }
+
     function setUpdateChannel(channel) {
         if (channel !== "dev" && channel !== "stable") return;
         if (root.updateChannel === channel) return;
@@ -1317,7 +1425,6 @@ Item {
                 timeCapsuleEnabled: root.timeCapsuleEnabled,
                 timeCapsuleShowHijri: root.timeCapsuleShowHijri,
                 timeCapsuleWeekStart: root.timeCapsuleWeekStart,
-                timeCapsuleShowHardware: root.timeCapsuleShowHardware,
                 timeCapsuleShowSeconds: root.timeCapsuleShowSeconds,
                 timeCapsuleShowShortDate: root.timeCapsuleShowShortDate,
                 timeCapsuleShowCpu: root.timeCapsuleShowCpu,
@@ -1339,7 +1446,9 @@ Item {
                 touchpadTapToClick: root.touchpadTapToClick
             },
             notifications: {
-                dnd: root.notificationsDnd,
+                dnd: root.dndManual,
+                dndUntil: root.dndUntil,
+                dndSchedule: { enabled: root.dndScheduleEnabled, from: root.dndScheduleFrom, to: root.dndScheduleTo },
                 timeout: root.notificationsTimeout,
                 sound: root.notificationsSound,
                 notch: root.notchNotifications
@@ -1385,6 +1494,7 @@ Item {
                 uiLanguage: root.uiLanguage,
                 numberFormat: root.numberFormat,
                 keyboardLayouts: root.keyboardLayouts,
+                keyboardSwitch: root.keyboardSwitch,
                 updateChannel: root.updateChannel
             },
             setupCompleted: root.setupCompleted

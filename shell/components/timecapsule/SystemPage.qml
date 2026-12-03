@@ -14,8 +14,8 @@ ColumnLayout {
     property int dashGap: 8
     spacing: dashGap
 
-    readonly property bool hasVisibleHardware: ConfigManager.timeCapsuleShowHardware
-        && (ConfigManager.timeCapsuleShowCpu || ConfigManager.timeCapsuleShowRam || ConfigManager.timeCapsuleShowGpu)
+    readonly property bool hasVisibleHardware: ConfigManager.timeCapsuleShowCpu || ConfigManager.timeCapsuleShowRam
+                                               || ConfigManager.timeCapsuleShowGpu
 
     // Health levels for status dots only (0 nominal · 1 warning · 2 critical)
     function loadLevel(fraction, warn, crit) {

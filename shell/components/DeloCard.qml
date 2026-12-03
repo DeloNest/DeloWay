@@ -1,30 +1,52 @@
 import QtQuick
 import "../theme"
 
+// Selectable card of the Setup Wizard. Soft translucent surface; the chosen card gets a
+// brighter surface, a fine border and a small check mark (no thick frame).
 Rectangle {
     id: root
 
     property bool hoverable: false
     property bool selected: false
-    property color surfaceColor: Theme.notchSurface
-    property color surfaceHoverColor: Theme.notchSurfaceHover
-    property color borderColor: Theme.notchBorderSubtle
-    property color borderHoverColor: Theme.notchBorderHighlight
-    property color selectedColor: Theme.selectedSurface
-    property color selectedBorderColor: Theme.inverseSurface
-    property int cardRadius: Theme.radiusMedium
-    property int borderWidth: 1
-    property int selectedBorderWidth: 2
+    property int cardRadius: 18
 
     signal clicked()
 
-    radius: root.cardRadius
-    color: root.selected ? root.selectedColor : ((root.hoverable && mouseArea.containsMouse) ? root.surfaceHoverColor : root.surfaceColor)
-    border.color: root.selected ? root.selectedBorderColor : ((root.hoverable && mouseArea.containsMouse) ? root.borderHoverColor : root.borderColor)
-    border.width: root.selected ? root.selectedBorderWidth : root.borderWidth
+    readonly property bool hovered: root.hoverable && mouseArea.containsMouse
 
-    Behavior on color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
-    Behavior on border.color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
+    radius: root.cardRadius
+    color: root.selected ? Qt.alpha(Theme.colors.text, Theme.isLight ? 0.10 : 0.12)
+         : root.hovered ? Qt.alpha(Theme.colors.text, Theme.isLight ? 0.07 : 0.08)
+         : Qt.alpha(Theme.colors.text, Theme.isLight ? 0.04 : 0.045)
+    border.width: 1
+    border.color: root.selected ? Qt.alpha(Theme.colors.text, 0.55)
+                : Qt.alpha(Theme.colors.text, root.hovered ? 0.14 : 0.07)
+    scale: mouseArea.pressed ? 0.985 : (root.hovered && !root.selected ? 1.012 : 1)
+
+    Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on border.color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+    // Check mark in the top corner of the chosen card (mirrors with the layout).
+    Rectangle {
+        z: 10
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 12
+        width: 22; height: 22; radius: 11
+        color: Theme.inverseSurface
+        opacity: root.selected ? 1 : 0
+        scale: root.selected ? 1 : 0.5
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+        Text {
+            anchors.centerIn: parent
+            text: "✓"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            color: Theme.inverseText
+        }
+    }
 
     MouseArea {
         id: mouseArea

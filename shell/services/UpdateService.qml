@@ -26,8 +26,7 @@ Item {
     readonly property bool isBusy: status === "checking" || status === "updating"
 
     // Project directory
-    readonly property string projectDir: (typeof ConfigManager !== "undefined" && ConfigManager.projectDir)
-        ? ConfigManager.projectDir : "/home/waleed/Projects/Deloway"
+    readonly property string projectDir: ConfigManager.projectDir
 
     // Initial check after startup
     Timer {

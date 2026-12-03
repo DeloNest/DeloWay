@@ -254,6 +254,7 @@ Item {
                                 elide: Text.ElideRight
                                 maximumLineCount: 2
                                 wrapMode: Text.Wrap
+                                lineHeight: Theme.multilineHeight
                                 textFormat: Text.PlainText
                                 text: deskItemWrapper.itemData.name
                                 font.family: Theme.typography.fontFamily

@@ -119,7 +119,7 @@ Item {
 
             // System Suspend Timeout
             SettingsRow {
-                title: I18n.isRTL ? "مهلة تعليق النظام (Suspend)" : "System Suspend Timeout"
+                title: I18n.isRTL ? "مهلة السكون" : "System Suspend Timeout"
                 subtitle: I18n.isRTL ? "تعليق النظام في الذاكرة لتوفير الطاقة عند عدم الاستخدام" : "Suspend machine to RAM to conserve power when idle"
                 icon: "preferences-system-time-symbolic"
                 showDivider: false

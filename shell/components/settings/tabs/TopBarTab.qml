@@ -161,23 +161,5 @@ Item {
             }
         }
 
-        SettingsSection {
-            title: I18n.isRTL ? "مراقبة العتاد" : "Hardware Monitor"
-
-            // Show Hardware Telemetry
-            SettingsRow {
-                title: I18n.isRTL ? "إظهار قسم الهاردوير" : "Show Hardware Telemetry"
-                subtitle: I18n.isRTL ? "عرض بطاقات مراقبة المعالج والذاكرة وكرت الشاشة أسفل التقويم" : "Display CPU, RAM, and GPU usage cards below calendar"
-                icon: "utilities-system-monitor-symbolic"
-                showDivider: false
-                clickable: true
-                onClicked: ConfigManager.setTimeCapsuleShowHardware(!ConfigManager.timeCapsuleShowHardware)
-
-                SettingsToggle {
-                    checked: ConfigManager.timeCapsuleShowHardware
-                    onToggled: ch => ConfigManager.setTimeCapsuleShowHardware(ch)
-                }
-            }
-        }
     }
 }

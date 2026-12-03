@@ -363,7 +363,7 @@ Item {
         // ═════════════════════════════════════════════════════════════
         SettingsSection {
             visible: NetworkService.hotspotSupported       // an adapter that can be an access point
-            title: I18n.isRTL ? "نقطة الاتصال الشخصية (Hotspot)" : "Personal Hotspot"
+            title: I18n.isRTL ? "نقطة الاتصال الشخصية" : "Personal Hotspot"
 
             // Master Hotspot Toggle
             SettingsRow {
@@ -634,7 +634,7 @@ Item {
         // 4. ADVANCED NETWORK SETTINGS (Collapsible)
         // ═════════════════════════════════════════════════════════════
         SettingsSection {
-            title: I18n.isRTL ? "إعدادات الشبكة المتقدمة" : "Advanced Network Settings"
+            title: I18n.isRTL ? "الشبكات المحفوظة" : "Saved Networks"
             collapsible: true
             isExpanded: false
 
@@ -696,42 +696,12 @@ Item {
                 title: I18n.isRTL ? "لا توجد شبكات محفوظة" : "No Saved Networks"
                 subtitle: I18n.isRTL ? "الشبكات التي تتصل بها ستظهر هنا تلقائياً" : "Networks you connect to will appear here automatically"
                 icon: "dialog-information-symbolic"
-                showDivider: true
-            }
-
-            // IPv4 Address
-            SettingsRow {
-                title: I18n.isRTL ? "عنوان IPv4" : "IPv4 Address"
-                subtitle: NetworkService.ipDetails.ipv4 || (I18n.isRTL ? "غير متاح" : "Not assigned")
-                icon: "network-workgroup-symbolic"
-                showDivider: true
-            }
-
-            // Default Gateway
-            SettingsRow {
-                title: I18n.isRTL ? "البوابة الافتراضية (Gateway)" : "Default Gateway"
-                subtitle: NetworkService.ipDetails.gateway || (I18n.isRTL ? "غير محددة" : "None")
-                icon: "network-server-symbolic"
-                showDivider: true
-            }
-
-            // DNS Servers
-            SettingsRow {
-                title: I18n.isRTL ? "خوادم الـ DNS" : "DNS Servers"
-                subtitle: (NetworkService.ipDetails.dns && NetworkService.ipDetails.dns.length > 0)
-                    ? NetworkService.ipDetails.dns.join(" • ")
-                    : (I18n.isRTL ? "تلقائي من الشبكة" : "Automatic DHCP")
-                icon: "preferences-system-network-symbolic"
-                showDivider: true
-            }
-
-            // MAC & Interface
-            SettingsRow {
-                title: I18n.isRTL ? "منفذ الشبكة والـ MAC" : "Hardware Interface & MAC"
-                subtitle: (NetworkService.ipDetails.interface || "wlan0") + " • " + (NetworkService.ipDetails.mac || "00:00:00:00:00:00")
-                icon: "drive-harddisk-symbolic"
                 showDivider: false
             }
+
+
+
+
         }
     }
 }

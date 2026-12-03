@@ -418,7 +418,7 @@ Item {
     function resetPositions() {
         root.iconPositions = ({});
         root.positionsRevision++;
-        Quickshell.execDetached(["bash", "-c", "mkdir -p '" + root.homeDir + "/.config/deloway' && echo '{}' > '" + root.positionsPath + "'"]);
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && echo "{}" > "$1"', "sh", root.positionsPath]);
     }
 
     // ----------------------------------------------------

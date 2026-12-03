@@ -71,13 +71,13 @@ Item {
 
                             function layoutName(code) {
                                 switch (code) {
-                                    case "us": return I18n.isRTL ? "الإنجليزية (US)" : "English (US)";
+                                    case "us": return I18n.isRTL ? "الإنجليزية" : "English (US)";
                                     case "ara":
-                                    case "ar": return I18n.isRTL ? "العربية (Arabic 101)" : "Arabic (101)";
-                                    case "fr": return I18n.isRTL ? "الفرنسية (FR)" : "French (FR)";
-                                    case "de": return I18n.isRTL ? "الألمانية (DE)" : "German (DE)";
-                                    case "es": return I18n.isRTL ? "الإسبانية (ES)" : "Spanish (ES)";
-                                    case "tr": return I18n.isRTL ? "التركية (TR)" : "Turkish (TR)";
+                                    case "ar": return I18n.isRTL ? "العربية" : "Arabic (101)";
+                                    case "fr": return I18n.isRTL ? "الفرنسية" : "French (FR)";
+                                    case "de": return I18n.isRTL ? "الألمانية" : "German (DE)";
+                                    case "es": return I18n.isRTL ? "الإسبانية" : "Spanish (ES)";
+                                    case "tr": return I18n.isRTL ? "التركية" : "Turkish (TR)";
                                     default: return code.toUpperCase();
                                 }
                             }
@@ -142,7 +142,7 @@ Item {
                 title: I18n.isRTL ? "إضافة لغة إدخال جديدة" : "Add Input Language"
                 subtitle: I18n.isRTL ? "اختر لغة لإضافتها إلى قائمة التبديل" : "Select a language to add to the input layout switcher"
                 icon: "list-add-symbolic"
-                showDivider: true
+                showDivider: false
 
                 RowLayout {
                     spacing: Theme.space4
@@ -196,48 +196,12 @@ Item {
                 }
             }
 
-            // Keyboard Layout Switching Shortcut
-            SettingsRow {
-                title: I18n.isRTL ? "اختصار تبديل لغة الكيبورد" : "Switch Layout Shortcut"
-                subtitle: I18n.isRTL ? "مفتاح التبديل السريع بين لغات الإدخال" : "Keyboard shortcut to toggle between configured languages"
-                icon: "preferences-desktop-keyboard-shortcuts-symbolic"
-                showDivider: false
-
-                SettingsChoice {
-                    options: [
-                        { "value": "alt_shift", "label": "Alt + Shift" },
-                        { "value": "win_space", "label": "Super + Space" },
-                        { "value": "ctrl_shift", "label": "Ctrl + Shift" }
-                    ]
-                    current: "alt_shift"
-                    onChosen: (v) => {
-                        let opt = "grp:alt_shift_toggle";
-                        if (v === "win_space") opt = "grp:win_space_toggle";
-                        else if (v === "ctrl_shift") opt = "grp:ctrl_shift_toggle";
-                        ConfigManager.run(["hyprctl", "keyword", "input:kb_options", opt]);
-                    }
-                }
-            }
         }
 
         // ── 3. Timezone & Network Time ───────────────────────────────
         SettingsSection {
             title: I18n.isRTL ? "المنطقة الزمنية ومزامنة الوقت" : "Timezone & Network Time"
 
-            // Auto-sync NTP
-            SettingsRow {
-                title: I18n.isRTL ? "ضبط الوقت تلقائياً (NTP)" : "Set Time Automatically (NTP)"
-                subtitle: I18n.isRTL ? "مزامنة وقت وتاريخ النظام عبر خوادم الوقت بالإنترنت" : "Synchronize system clock with network time protocol servers"
-                icon: "network-wireless-symbolic"
-                showDivider: true
-
-                SettingsToggle {
-                    checked: true
-                    onToggled: (ch) => {
-                        ConfigManager.run(["timedatectl", "set-ntp", ch ? "true" : "false"]);
-                    }
-                }
-            }
 
             // Timezone Preset Selector
             SettingsRow {

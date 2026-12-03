@@ -145,6 +145,7 @@ ColumnLayout {
                             font.pixelSize: Theme.fontSize(9)
                             color: Theme.notchTextSecondary
                             wrapMode: Text.WordWrap
+                            lineHeight: Theme.multilineHeight
                             horizontalAlignment: Text.AlignLeft
                         }
                     }
