@@ -2595,10 +2595,13 @@ def main():
     atomic_write_if_changed(gtk4_dir / "gtk.css", build_gtk4_css(radius, theme_name, font_family), dry_run=args.dry_run)
     atomic_write_if_changed(gtk3_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
     atomic_write_if_changed(gtk4_dir / "settings.ini", settings_ini_content, dry_run=args.dry_run)
-    generate_qt6ct_palette(mode, config_home, dry_run=args.dry_run)   # used if qt6ct is installed
+    # Qt/KDE know only dark and light: Glass is a dark theme there (it used to fall through
+    # to the light palette, so Dolphin and other KDE apps came up white under Glass).
+    qt_mode = "dark" if is_dark else "light"
+    generate_qt6ct_palette(qt_mode, config_home, dry_run=args.dry_run)   # used if qt6ct is installed
     write_kde_color_schemes(Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"),
                             dry_run=args.dry_run)
-    write_kdeglobals(mode, font_family, font_scale, icon_theme, config_home, dry_run=args.dry_run)
+    write_kdeglobals(qt_mode, font_family, font_scale, icon_theme, config_home, dry_run=args.dry_run)
     sync_dolphin_panel_side(ui_language, dry_run=args.dry_run)
     deloway_dolphin.apply(dry_run=args.dry_run)      # layout, toolbar, sidebar, Breeze style
     fonts_changed = write_fontconfig(font_family, dry_run=args.dry_run)
