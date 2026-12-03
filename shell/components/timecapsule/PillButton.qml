@@ -20,7 +20,11 @@ Rectangle {
     radius: height / 2
 
     readonly property bool strong: primary || selected
-    color: strong ? (ma.pressed ? Theme.primaryHover : Theme.qsTileActive)
+    // A selected choice is a "selection" (the functional accent on colour themes); a primary
+    // action stays neutral (white on dark, slate on light) in every theme.
+    readonly property color strongFill: selected ? Theme.qsTileActive : Theme.inverseSurface
+    readonly property color strongInk: selected ? Theme.qsTileIconActive : Theme.inverseText
+    color: strong ? (ma.pressed ? Theme.primaryHover : root.strongFill)
                   : (ma.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurfaceElevated)
     border.color: strong ? "transparent" : Theme.notchBorderSubtle
     border.width: 1
@@ -38,7 +42,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             iconSize: Theme.iconSm
             source: root.iconName
-            iconColor: root.strong ? Theme.qsTileIconActive : Theme.notchText
+            iconColor: root.strong ? root.strongInk : Theme.notchText
         }
         Text {
             visible: root.text.length > 0
@@ -47,7 +51,7 @@ Rectangle {
             font.family: Theme.typography.fontFamily
             font.pixelSize: Theme.fontSize(root.fontSize)
             font.weight: Font.DemiBold
-            color: root.strong ? Theme.qsTileIconActive : Theme.notchText
+            color: root.strong ? root.strongInk : Theme.notchText
             renderType: Theme.renderType
         }
     }

@@ -59,7 +59,10 @@ Item {
     readonly property real slideSign: I18n.isRTL ? -1 : 1
     // Single unified motion driver (200ms open, 160ms close)
     property real expandProgress: root.isExpanded ? 1 : 0
-    readonly property real currentWidth: Math.round(root.compactWidth + (root.expandedWidth - root.compactWidth) * root.expandProgress)
+    // Compact width changes (network name, layout code, battery) morph instead of jumping.
+    property real animatedCompactWidth: compactWidth
+    Behavior on animatedCompactWidth { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+    readonly property real currentWidth: Math.round(root.animatedCompactWidth + (root.expandedWidth - root.animatedCompactWidth) * root.expandProgress)
     readonly property real currentHeight: Math.round(root.compactHeight + (root.expandedHeight - root.compactHeight) * root.expandProgress)
     readonly property real currentY: Math.round(Theme.topBarMarginTop * (1 - root.expandProgress))
     property real _lastPrefetch: 0

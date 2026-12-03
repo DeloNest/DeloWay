@@ -1134,14 +1134,14 @@ PanelWindow {
                         implicitWidth: 32
                         implicitHeight: 32
                         radius: 16
-                        color: Theme.qsTileActive
+                        color: Theme.inverseSurface         // avatar: neutral, not an accent
                         Text {
                             anchors.centerIn: parent
                             text: (ControlCenterService.userName.charAt(0) || "?").toUpperCase()
                             font.family: Theme.typography.fontFamily
                             font.pixelSize: Theme.fontSize(14)
                             font.weight: Font.Bold
-                            color: Theme.qsTileIconActive
+                            color: Theme.inverseText
                         }
                     }
                     Text {

@@ -109,7 +109,10 @@ Item {
         }
     }
 
-    readonly property real currentWidth: Math.round(root.compactWidth + (root.expandedWidth - root.compactWidth) * root.expandProgress)
+    // Compact width changes (date shown/hidden, a timer appearing) morph instead of jumping.
+    property real animatedCompactWidth: compactWidth
+    Behavior on animatedCompactWidth { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+    readonly property real currentWidth: Math.round(root.animatedCompactWidth + (root.expandedWidth - root.animatedCompactWidth) * root.expandProgress)
     readonly property real currentHeight: Math.round(root.compactHeight + (root.expandedHeight - root.compactHeight) * root.expandProgress)
     readonly property real currentY: Math.round(Theme.topBarMarginTop * (1.0 - root.expandProgress))
 
@@ -276,6 +279,8 @@ Item {
                     font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(13)
                     font.weight: Font.Bold
+                    // Equal-width digits: the capsule no longer changes width every minute.
+                    font.features: { "tnum": 1 }
                     color: Theme.notchText
                     renderType: Theme.renderType
                     Layout.alignment: Qt.AlignVCenter

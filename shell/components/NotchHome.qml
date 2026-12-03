@@ -1247,32 +1247,45 @@ Item {
                         Repeater {
                             model: root.getDaysStrip()
 
+                            // Equal columns: today is marked by a filled circle behind its
+                            // number, not by a longer name and a bigger font that shifted the row.
                             delegate: ColumnLayout {
                                 id: dayCol
                                 required property var modelData
+                                readonly property bool today: dayCol.modelData.isToday
                                 spacing: 2
                                 Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 30
 
-                                // Day of week abbreviation
                                 Text {
-                                    text: dayCol.modelData.isToday ? dayCol.modelData.dayName.toUpperCase() : dayCol.modelData.dayAbbr.toUpperCase()
+                                    text: dayCol.modelData.dayAbbr.toUpperCase()
                                     font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(dayCol.modelData.isToday ? 9 : 8)
-                                    font.weight: dayCol.modelData.isToday ? Font.Bold : Font.Normal
-                                    color: dayCol.modelData.isToday ? Theme.notchText : Theme.notchTextTertiary
+                                    font.pixelSize: Theme.fontSize(12)
+                                    font.weight: dayCol.today ? Font.DemiBold : Font.Normal
+                                    color: dayCol.today ? Theme.notchText : Theme.notchTextTertiary
+                                    renderType: Theme.renderType
                                     Layout.alignment: Qt.AlignHCenter
                                 }
 
-                                // Day Number
-                                Text {
-                                    text: I18n.digits(dayCol.modelData.dayNumber)
-                                    font.family: Theme.typography.fontFamily
-                                    font.pixelSize: Theme.fontSize(dayCol.modelData.isToday ? 22 : 15)
-                                    font.weight: dayCol.modelData.isToday ? Font.Bold : Font.Normal
-                                    color: dayCol.modelData.isToday
-                                           ? Theme.notchText
-                                           : (dayCol.modelData.dayOffset === -2 ? Theme.calendarPast : (dayCol.modelData.dayOffset === 2 ? Theme.calendarFuture : Theme.notchTextTertiary))
+                                Rectangle {
                                     Layout.alignment: Qt.AlignHCenter
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    radius: 14
+                                    color: dayCol.today ? Theme.notchSurfaceActive : "transparent"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: I18n.digits(dayCol.modelData.dayNumber)
+                                        font.family: Theme.typography.fontFamily
+                                        font.pixelSize: Theme.fontSize(15)
+                                        font.weight: dayCol.today ? Font.DemiBold : Font.Normal
+                                        font.features: { "tnum": 1 }
+                                        color: dayCol.today
+                                               ? Theme.notchText
+                                               : (dayCol.modelData.dayOffset === -2 ? Theme.calendarPast : (dayCol.modelData.dayOffset === 2 ? Theme.calendarFuture : Theme.notchTextTertiary))
+                                        renderType: Theme.renderType
+                                    }
                                 }
                             }
                         }
