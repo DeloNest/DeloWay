@@ -71,6 +71,12 @@ def record(path) -> None:
     if key in m["files"] or any(str(parent) in m["files"] for parent in path.parents):
         return
     entry = {"existed": path.exists() or path.is_symlink()}
+    if entry["existed"] and path.is_dir() and not path.is_symlink():
+        # A folder whose every file the engine itself created (each recorded as absent),
+        # e.g. a pack theme removed again: its original state is "absent", not this copy.
+        files = [f for f in path.rglob("*") if f.is_file() or f.is_symlink()]
+        if files and all(not m["files"].get(str(f), {"existed": True})["existed"] for f in files):
+            entry = {"existed": False}
     if entry["existed"]:
         dest = state_dir() / "files" / str(len(m["files"]))
         dest.parent.mkdir(parents=True, exist_ok=True)

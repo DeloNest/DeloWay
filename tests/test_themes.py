@@ -143,6 +143,17 @@ class EngineTests(unittest.TestCase):
         self.assertTrue((themes / "DeloWay-Dark").exists())
         self.assertTrue(foreign.exists(), "a folder DeloWay did not make is never removed")
 
+    def test_revert_removes_a_pack_theme_pruned_in_between(self):
+        pack = dt.pack_ids()[0]
+        themes = self.root / "data" / "themes"
+        backup.activate()
+        self.ap.write_gtk3_themes({"small": 6, "medium": 10, "large": 14}, [dt.load(pack)])
+        self.ap.prune_pack_outputs(self.root / "config", set())
+        self.ap.write_gtk3_themes({"small": 6, "medium": 10, "large": 14}, [dt.load(pack)])
+        backup._manifest = None
+        self.assertEqual(backup.revert(), 0)
+        self.assertFalse((themes / f"DeloWay-{pack}").exists())
+
     def test_session_pids_ignore_other_homes(self):
         saved = os.environ.get("HOME")
         os.environ["HOME"] = str(self.root)
