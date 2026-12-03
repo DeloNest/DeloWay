@@ -37,11 +37,8 @@ Item {
     // Hover is meaningful only for active / occupied workspaces.
     readonly property bool hovered: wsMA.containsMouse && !isEmpty
 
-    // "icons" style: one icon per workspace, so every slot keeps the same width whatever
-    // opens or closes (a second, overlapping icon widened the slot and shifted the bar).
     readonly property int shownIcons: {
         if (!hasTops) return 0;
-        if (style === "icons") return primaryIcon.length > 0 ? 1 : 0;
         if (primaryIcon.length > 0 && secondaryIcon.length > 0 && tops.length >= 2) return 2;
         if (primaryIcon.length > 0) return 1;
         return 0;
@@ -68,10 +65,7 @@ Item {
     }
 
     // Slot size — the ONLY thing the row layout sees.
-    // Every "icons" slot is one fixed width (empty, occupied or active): opening or closing
-    // an app never changes the row's width, so the Notch and the side capsules stay put.
     readonly property int slotW: {
-        if (style === "icons") return Theme.wsCircleSize;
         if (isEmptyActive) return Theme.wsEmptySlot;
         if (isActive) return pillW;
         if (!hasTops) return Theme.wsEmptySlot;
