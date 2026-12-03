@@ -67,7 +67,7 @@ Rectangle {
 
                     SymbolicIcon {
                         anchors.centerIn: parent
-                        iconSize: 17
+                        iconSize: Theme.iconMd
                         source: root.iconName
                         iconColor: root.fg
                         opacity: root.busy ? 0.35 : 1
@@ -151,7 +151,7 @@ Rectangle {
 
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: 13
+                iconSize: Theme.iconSm
                 source: I18n.isRTL ? "go-previous-symbolic" : "go-next-symbolic"
                 iconColor: root.fgDim
             }

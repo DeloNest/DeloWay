@@ -53,7 +53,7 @@ ColumnLayout {
                     spacing: 4
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: "cpu-symbolic"
                         iconColor: Theme.notchTextSecondary
                     }
@@ -129,7 +129,7 @@ ColumnLayout {
                     spacing: 4
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: "media-flash-symbolic"
                         iconColor: Theme.notchTextSecondary
                     }
@@ -205,7 +205,7 @@ ColumnLayout {
                     spacing: 4
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: "drive-harddisk-symbolic"
                         iconColor: Theme.notchTextSecondary
                     }
@@ -279,7 +279,7 @@ ColumnLayout {
             // Kernel
             RowLayout {
                 spacing: 5
-                SymbolicIcon { iconSize: 12; source: "system-run-symbolic"; iconColor: Theme.notchTextTertiary }
+                SymbolicIcon { iconSize: Theme.iconSm; source: "system-run-symbolic"; iconColor: Theme.notchTextTertiary }
                 Text {
                     text: HardwareService.kernel ? "Linux " + HardwareService.kernel : "Linux"
                     font.family: Theme.typography.fontFamily
@@ -295,7 +295,7 @@ ColumnLayout {
             // Uptime
             RowLayout {
                 spacing: 5
-                SymbolicIcon { iconSize: 12; source: "preferences-system-time-symbolic"; iconColor: Theme.notchTextTertiary }
+                SymbolicIcon { iconSize: Theme.iconSm; source: "preferences-system-time-symbolic"; iconColor: Theme.notchTextTertiary }
                 Text {
                     text: (I18n.isRTL ? "تشغيل: " : "Up: ") + I18n.digits(HardwareService.formatUptime(HardwareService.uptimeSec, I18n.isRTL))
                     font.family: Theme.typography.fontFamily
@@ -353,7 +353,7 @@ ColumnLayout {
                     spacing: 5
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: "network-transmit-receive-symbolic"
                         iconColor: Theme.notchTextSecondary
                     }
@@ -436,7 +436,7 @@ ColumnLayout {
                     spacing: 5
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: "utilities-system-monitor-symbolic"
                         iconColor: Theme.notchTextSecondary
                     }

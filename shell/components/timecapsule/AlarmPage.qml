@@ -34,7 +34,7 @@ ColumnLayout {
                 spacing: 8
 
                 SymbolicIcon {
-                    iconSize: 14
+                    iconSize: Theme.iconSm
                     source: "alarm-symbolic"
                     iconColor: root.tk.alarmEnabled ? Theme.notchText : Theme.notchTextSecondary
                 }
@@ -237,7 +237,7 @@ ColumnLayout {
                 spacing: 8
 
                 SymbolicIcon {
-                    iconSize: 14
+                    iconSize: Theme.iconSm
                     source: "preferences-system-time-symbolic"
                     iconColor: root.tk.timerRunning ? Theme.notchText : Theme.notchTextSecondary
                 }

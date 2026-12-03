@@ -303,7 +303,7 @@ Item {
                         spacing: 4
                         SymbolicIcon {
                             anchors.verticalCenter: parent.verticalCenter
-                            iconSize: 11
+                            iconSize: Theme.iconSm
                             source: "alarm-symbolic"
                             iconColor: Theme.notchText
                         }

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import Quickshell.Widgets
 import org.kde.kirigami as Kirigami
@@ -112,8 +113,9 @@ Item {
         id: localImg
         anchors.fill: parent
         source: root.localAssetUrl
-        sourceSize.width: root.iconSize * 2
-        sourceSize.height: root.iconSize * 2
+        // Bundled icons are SVG: rasterise at the shown size for crisp edges (see SymbolicIcon).
+        sourceSize.width: Math.round(root.iconSize * (Screen.devicePixelRatio || 1))
+        sourceSize.height: Math.round(root.iconSize * (Screen.devicePixelRatio || 1))
         fillMode: Image.PreserveAspectFit
         asynchronous: false
         visible: status === Image.Ready

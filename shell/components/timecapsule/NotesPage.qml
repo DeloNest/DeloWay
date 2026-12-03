@@ -59,7 +59,7 @@ DashCard {
             spacing: 8
 
             SymbolicIcon {
-                iconSize: 14
+                iconSize: Theme.iconSm
                 source: "format-list-unordered-symbolic"
                 iconColor: Theme.notchText
             }

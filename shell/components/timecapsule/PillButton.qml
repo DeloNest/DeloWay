@@ -36,7 +36,7 @@ Rectangle {
         SymbolicIcon {
             visible: root.iconName.length > 0
             anchors.verticalCenter: parent.verticalCenter
-            iconSize: 12
+            iconSize: Theme.iconSm
             source: root.iconName
             iconColor: root.strong ? Theme.qsTileIconActive : Theme.notchText
         }

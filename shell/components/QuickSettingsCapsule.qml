@@ -657,7 +657,7 @@ Item {
                             spacing: 3
 
                             SymbolicIcon {
-                                iconSize: 16
+                                iconSize: Theme.iconMd
                                 source: {
                                     const p = SystemMonitor.batteryPercent;
                                     if (SystemMonitor.batteryStatusText === "Charging")
@@ -736,7 +736,7 @@ Item {
 
                         SymbolicIcon {
                             anchors.centerIn: parent
-                            iconSize: 16
+                            iconSize: Theme.iconMd
                             source: root.volumeIconName + "-symbolic"
                             iconColor: root.isMuted ? Theme.colors.danger : Theme.notchText
                         }
@@ -790,7 +790,7 @@ Item {
 
                                 SymbolicIcon {
                                     anchors.fill: parent
-                                    iconSize: 16
+                                    iconSize: Theme.iconMd
                                     source: !SystemMonitor.isOnline ? "network-offline-symbolic" : (SystemMonitor.isWifi ? "network-wireless-symbolic" : "network-ethernet-symbolic")
                                     iconColor: SystemMonitor.isOnline ? Theme.notchText : Theme.notchTextSecondary
                                 }

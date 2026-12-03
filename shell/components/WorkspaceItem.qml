@@ -118,9 +118,8 @@ Item {
              : Theme.wsEmptyBg
         Behavior on color { ColorAnimation { duration: Theme.motionFast; easing.type: Theme.easingEnter } }
 
-        // Hover lift for occupied circles / pills — a transform, so the row never moves.
-        scale: (root.hovered && !root.isActive) ? 1.07 : 1.0
-        Behavior on scale { NumberAnimation { duration: Theme.motionFast; easing.type: Easing.OutCubic } }
+        // Hover is a colour change only: a scale transform resampled the app icons inside
+        // and made them soft.
 
         // Active pill hover: tonal veil (works in both themes: veil uses the pill's text colour)
         Rectangle {
@@ -135,7 +134,10 @@ Item {
         // ── Style: "icons" ───────────────────────────────────────────────
         // App icons ONLY, centered in the circle or pill. No numbers anywhere!
         IconCluster {
-            anchors.centerIn: parent
+            // Whole-pixel position: centring an even cluster in an odd shape put icons on
+            // half pixels, which blurs them.
+            x: Math.round((shape.width - width) / 2)
+            y: Math.round((shape.height - height) / 2)
             visible: root.style === "icons" && root.shownIcons > 0
             ringColor: root.isActive ? Theme.wsActiveBg : shape.color
         }

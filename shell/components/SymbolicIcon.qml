@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Quickshell
 import Quickshell.Widgets
 import Qt5Compat.GraphicalEffects
@@ -14,6 +15,11 @@ Item {
 
     implicitWidth: iconSize
     implicitHeight: iconSize
+
+    // Rasterise the SVG at exactly the size it is shown (× the screen's pixel ratio). It used
+    // to be drawn at 2× and shrunk with mipmapping, which softened the 1 px strokes of
+    // symbolic icons on 1× screens.
+    readonly property int pixelSize: Math.max(1, Math.round(root.iconSize * (Screen.devicePixelRatio || 1)))
 
     readonly property var iconMap: ({
         // Status Icons
@@ -281,11 +287,11 @@ Item {
         id: rawIcon
         anchors.fill: parent
         source: root.resolvedSource
-        sourceSize.width: Math.round(root.iconSize * 2)
-        sourceSize.height: Math.round(root.iconSize * 2)
+        sourceSize.width: root.pixelSize
+        sourceSize.height: root.pixelSize
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
+        mipmap: false
         mirror: (root.isDirectional || root.autoMirror || isDirectionalSource) && I18n.isRTL
         visible: false
         asynchronous: false
@@ -310,11 +316,11 @@ Item {
         id: themeIcon
         anchors.fill: parent
         source: root.themeSymbolic ? IconResolver.themeUrl(root.source) : ""
-        sourceSize.width: Math.round(root.iconSize * 2)
-        sourceSize.height: Math.round(root.iconSize * 2)
+        sourceSize.width: root.pixelSize
+        sourceSize.height: root.pixelSize
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
+        mipmap: false
         visible: false
     }
 

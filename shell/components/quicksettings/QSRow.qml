@@ -67,7 +67,7 @@ Rectangle {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: 14
+                iconSize: Theme.iconSm
                 source: root.iconName
                 iconColor: root.selected ? Theme.qsTileIconActive : Theme.notchText
                 SequentialAnimation on opacity {
@@ -123,13 +123,13 @@ Rectangle {
         }
         SymbolicIcon {
             visible: root.trailingIcon.length > 0
-            iconSize: 13
+            iconSize: Theme.iconSm
             source: root.trailingIcon
             iconColor: Theme.notchTextTertiary
         }
         SymbolicIcon {
             visible: root.selected
-            iconSize: 13
+            iconSize: Theme.iconSm
             source: "object-select-symbolic"
             iconColor: Theme.notchText
         }

@@ -210,7 +210,7 @@ ColumnLayout {
                             SymbolicIcon {
                                 anchors.centerIn: parent
                                 source: "network-wireless-hotspot-symbolic"
-                                iconSize: 16
+                                iconSize: Theme.iconMd
                                 iconColor: root.hotspotEnabled ? Theme.inverseText : Theme.notchTextSecondary
                             }
                         }
@@ -431,7 +431,7 @@ ColumnLayout {
 
                                         SymbolicIcon {
                                             source: root.copiedField === "ssid" ? "object-select-symbolic" : "edit-copy-symbolic"
-                                            iconSize: 11
+                                            iconSize: Theme.iconSm
                                             iconColor: root.copiedField === "ssid" ? Theme.notchText : (copySsidMa.containsMouse ? Theme.notchText : Theme.notchTextTertiary)
                                         }
 
@@ -518,7 +518,7 @@ ColumnLayout {
 
                                         SymbolicIcon {
                                             source: root.showPassword ? "view-conceal-symbolic" : "view-reveal-symbolic"
-                                            iconSize: 12
+                                            iconSize: Theme.iconSm
                                             iconColor: eyeMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
                                         }
 
@@ -555,7 +555,7 @@ ColumnLayout {
 
                                         SymbolicIcon {
                                             source: root.copiedField === "pwd" ? "object-select-symbolic" : "edit-copy-symbolic"
-                                            iconSize: 11
+                                            iconSize: Theme.iconSm
                                             iconColor: root.copiedField === "pwd" ? Theme.notchText : (copyPwdMa.containsMouse ? Theme.notchText : Theme.notchTextTertiary)
                                         }
 
@@ -719,7 +719,7 @@ ColumnLayout {
 
                                 SymbolicIcon {
                                     source: (modelData.hostname && (modelData.hostname.includes("android") || modelData.hostname.includes("iphone") || modelData.hostname.includes("phone"))) ? "phone-symbolic" : "computer-symbolic"
-                                    iconSize: 15
+                                    iconSize: Theme.iconMd
                                     iconColor: Theme.notchTextSecondary
                                 }
 
@@ -780,7 +780,7 @@ ColumnLayout {
                                     SymbolicIcon {
                                         anchors.centerIn: parent
                                         source: root.copiedField === ("client_" + modelData.ip) ? "object-select-symbolic" : "edit-copy-symbolic"
-                                        iconSize: 11
+                                        iconSize: Theme.iconSm
                                         iconColor: root.copiedField === ("client_" + modelData.ip) ? Theme.notchText : Theme.notchTextTertiary
                                     }
 

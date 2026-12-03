@@ -299,7 +299,7 @@ Item {
 
                                     SymbolicIcon {
                                         source: "notch-nook"
-                                        iconSize: 13
+                                        iconSize: Theme.iconSm
                                         iconColor: (swipeView.currentIndex === 0 || tab0Ma.containsMouse) ? Theme.notchText : Theme.notchTextSecondary
                                     }
 
@@ -338,7 +338,7 @@ Item {
 
                                     SymbolicIcon {
                                         source: "preferences-system-notifications-symbolic"
-                                        iconSize: 13
+                                        iconSize: Theme.iconSm
                                         iconColor: (swipeView.currentIndex === 1 || tabNotifyMa.containsMouse) ? Theme.notchText : Theme.notchTextSecondary
                                     }
 
@@ -397,7 +397,7 @@ Item {
 
                                     SymbolicIcon {
                                         source: "notch-tray"
-                                        iconSize: 13
+                                        iconSize: Theme.iconSm
                                         iconColor: (swipeView.currentIndex === 2 || tab1Ma.containsMouse) ? Theme.notchText : Theme.notchTextSecondary
                                     }
 
@@ -443,7 +443,7 @@ Item {
 
                                     SymbolicIcon {
                                         source: "preferences-desktop-appearance-symbolic"
-                                        iconSize: 13
+                                        iconSize: Theme.iconSm
                                         iconColor: (swipeView.currentIndex === 3 || tabAppearanceMa.containsMouse) ? Theme.notchText : Theme.notchTextSecondary
                                     }
 
@@ -481,7 +481,7 @@ Item {
                             SymbolicIcon {
                                 anchors.centerIn: parent
                                 source: "settings-symbolic"
-                                iconSize: 14
+                                iconSize: Theme.iconSm
                                 iconColor: gearMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
                             }
 

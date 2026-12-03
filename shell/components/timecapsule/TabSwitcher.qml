@@ -57,7 +57,7 @@ Rectangle {
                     spacing: 5
                     SymbolicIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: seg.modelData.icon
                         iconColor: seg.active ? Theme.notchText : Theme.notchTextTertiary
                     }

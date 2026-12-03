@@ -123,6 +123,12 @@ Item {
     // Motion Tokens (NewPlan.md §4.4)
     // Two canonical durations only. Standardized cubic curves.
     // -------------------------------------------------------------------------
+    // Icon grid: symbolic icons are drawn on 16 px; other sizes are only 14 (dense rows,
+    // inline with text) and 20 (prominent). Odd sizes made every glyph resample.
+    readonly property int iconSm: 14
+    readonly property int iconMd: 16
+    readonly property int iconLg: 20
+
     readonly property int motionFast: 120
     // Top-bar capsules (Notch, Time, Quick Settings) open and close with the same timing.
     readonly property int motionCapsuleOpen: 200
@@ -369,8 +375,8 @@ Item {
     readonly property int wsPillBase:           32    // pill width: number only (active, no icons)
     readonly property int wsPillIconGap:        5     // gap between number and icon area in pill
     readonly property int wsIconSizeSingle:     20    // icon size when 1 shown (circle or pill)
-    readonly property int wsIconSizeDouble:     17    // each icon size when 2 overlapping
-    readonly property int wsIconOverlapOffset:  11    // horizontal offset of 2nd icon centre
+    readonly property int wsIconSizeDouble:     18    // each icon size when 2 overlapping
+    readonly property int wsIconOverlapOffset:  14    // horizontal offset of 2nd icon centre
     readonly property int wsBadgeSize:          14
     readonly property int wsIndicatorSpacing:   6
 

@@ -57,7 +57,7 @@ Item {
 
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: 16
+                iconSize: Theme.iconMd
                 source: root.iconName
                 iconColor: root.muted ? Theme.qsTileIconActive : Theme.notchText
             }

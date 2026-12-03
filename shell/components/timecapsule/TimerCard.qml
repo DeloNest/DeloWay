@@ -20,7 +20,7 @@ DashCard {
         RowLayout {
             Layout.fillWidth: true
             spacing: 6
-            SymbolicIcon { iconSize: 12; source: "preferences-system-time-symbolic"; iconColor: Theme.notchTextSecondary }
+            SymbolicIcon { iconSize: Theme.iconSm; source: "preferences-system-time-symbolic"; iconColor: Theme.notchTextSecondary }
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignLeft

@@ -404,7 +404,7 @@ Item {
 
                     SymbolicIcon {
                         anchors.centerIn: parent
-                        iconSize: 18
+                        iconSize: Theme.iconLg
                         source: "applications-multimedia"
                         iconColor: Theme.notchTextSecondary
                         visible: !compactCoverArt.visible
@@ -477,7 +477,7 @@ Item {
 
                         SymbolicIcon {
                             anchors.centerIn: parent
-                            iconSize: 13
+                            iconSize: Theme.iconSm
                             source: "media-skip-backward-symbolic"
                             iconColor: !prevHover.enabled ? Theme.notchTextTertiary : (prevHover.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
                         }
@@ -507,7 +507,7 @@ Item {
 
                         SymbolicIcon {
                             anchors.centerIn: parent
-                            iconSize: 14
+                            iconSize: Theme.iconSm
                             source: root.activePlayer && root.activePlayer.isPlaying ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                             iconColor: Theme.notchText
                         }
@@ -543,7 +543,7 @@ Item {
 
                         SymbolicIcon {
                             anchors.centerIn: parent
-                            iconSize: 13
+                            iconSize: Theme.iconSm
                             source: "media-skip-forward-symbolic"
                             iconColor: !nextHover.enabled ? Theme.notchTextTertiary : (nextHover.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
                         }
@@ -659,7 +659,7 @@ Item {
                     spacing: 6
 
                     SymbolicIcon {
-                        iconSize: 12
+                        iconSize: Theme.iconSm
                         source: LocalSendService.isSending ? "document-send-symbolic" : "document-receive-symbolic"
                         iconColor: Theme.notchText
                         Layout.alignment: Qt.AlignVCenter
@@ -1028,7 +1028,7 @@ Item {
                                 SymbolicIcon {
                                     anchors.centerIn: parent
                                     source: "media-skip-backward-symbolic"
-                                    iconSize: 15
+                                    iconSize: Theme.iconMd
                                     iconColor: !prevExpHover.enabled ? Theme.notchTextTertiary : (prevExpHover.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
                                 }
 
@@ -1057,7 +1057,7 @@ Item {
                                 SymbolicIcon {
                                     anchors.centerIn: parent
                                     source: (root.activePlayer && root.activePlayer.isPlaying) ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                                    iconSize: 16
+                                    iconSize: Theme.iconMd
                                     iconColor: Theme.notchText
                                 }
 
@@ -1096,7 +1096,7 @@ Item {
                                 SymbolicIcon {
                                     anchors.centerIn: parent
                                     source: "media-skip-forward-symbolic"
-                                    iconSize: 15
+                                    iconSize: Theme.iconMd
                                     iconColor: !nextExpHover.enabled ? Theme.notchTextTertiary : (nextExpHover.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
                                 }
 
@@ -1182,7 +1182,7 @@ Item {
                             spacing: 6
 
                             SymbolicIcon {
-                                iconSize: 12
+                                iconSize: Theme.iconSm
                                 source: "media-playback-start-symbolic"
                                 iconColor: Theme.notchText
                             }
@@ -1286,7 +1286,7 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
 
                     SymbolicIcon {
-                        iconSize: 13
+                        iconSize: Theme.iconSm
                         source: "x-office-calendar-symbolic"
                         iconColor: Theme.notchTextTertiary
                     }

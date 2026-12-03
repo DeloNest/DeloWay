@@ -143,7 +143,7 @@ ColumnLayout {
 
                         // App Icon
                         SymbolicIcon {
-                            iconSize: 18
+                            iconSize: Theme.iconLg
                             source: modelData.icon || "applications-multimedia"
                             iconColor: modelData.muted ? Theme.notchTextTertiary : Theme.notchText
                             Layout.alignment: Qt.AlignVCenter
@@ -187,7 +187,7 @@ ColumnLayout {
 
                             SymbolicIcon {
                                 anchors.centerIn: parent
-                                iconSize: 13
+                                iconSize: Theme.iconSm
                                 source: modelData.muted ? "audio-volume-muted-symbolic" : "audio-speakers-symbolic"
                                 iconColor: modelData.muted ? Theme.qsTileIconActive : Theme.notchTextSecondary
                             }
