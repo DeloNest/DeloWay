@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "everforest-dark",
+  "group": "pack",
+  "family": "everforest",
+  "name": {
+    "ar": "إيفرفورست داكن",
+    "en": "Everforest Dark"
+  },
+  "isDark": true,
+  "source": {
+    "url": "https://github.com/sainnhe/everforest/blob/master/autoload/everforest.vim",
+    "commit": "85a86eb62409",
+    "retrieved": "2026-12-03",
+    "license": "MIT",
+    "notes": "Dark, medium contrast. Terminal colours follow colors/everforest.vim (g:terminal_color_*). Accent: green."
+  },
+  "surface": {
+    "base": "#2d353b",
+    "alt": "#232a2e",
+    "layer1": "#343f44",
+    "layer2": "#3d484d",
+    "hover": "#343f44",
+    "active": "#3d484d"
+  },
+  "border": {
+    "subtle": "#3d484d",
+    "normal": "#475258",
+    "strong": "#56635f"
+  },
+  "text": {
+    "primary": "#d3c6aa",
+    "secondary": "#b3b5a4",
+    "tertiary": "#a7a998"
+  },
+  "accent": {
+    "color": "#a7c080",
+    "on": "#2d353b"
+  },
+  "semantic": {
+    "danger": "#e67e80",
+    "warning": "#dbbc7f",
+    "success": "#a7c080"
+  },
+  "ansi": [
+    "#475258",
+    "#e67e80",
+    "#a7c080",
+    "#dbbc7f",
+    "#7fbbb3",
+    "#d699b6",
+    "#83c092",
+    "#d3c6aa",
+    "#475258",
+    "#e67e80",
+    "#a7c080",
+    "#dbbc7f",
+    "#7fbbb3",
+    "#d699b6",
+    "#83c092",
+    "#d3c6aa"
+  ],
+  "overrides": {
+    "window": {
+      "inactiveBorder": "#475258"
+    }
+  },
+  "adjusted": [
+    {
+      "token": "text.secondary",
+      "official": "#9da9a0",
+      "shipped": "#b3b5a4",
+      "reason": "WCAG AA on every surface level"
+    },
+    {
+      "token": "text.tertiary",
+      "official": "#859289",
+      "shipped": "#a7a998",
+      "reason": "WCAG AA on every surface level"
+    }
+  ]
+}
