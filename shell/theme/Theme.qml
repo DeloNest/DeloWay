@@ -371,13 +371,11 @@ Item {
     readonly property int wsDotSize:            7     // (legacy) empty workspace dot
     // Empty workspaces are small round bubbles; the one you are on is a slightly larger
     // round bubble, still well under an occupied workspace's 32 px circle.
-    // Even sizes in one fixed slot: switching between empty workspaces changes no width,
-    // so the Notch and the side capsules never move, and every circle sits on whole pixels.
-    readonly property int wsEmptyW:             10
-    readonly property int wsEmptyH:             10
-    readonly property int wsActiveEmptyW:       16
-    readonly property int wsActiveEmptyH:       16
-    readonly property int wsEmptySlot:          18    // the same for active and inactive empty workspaces
+    readonly property int wsEmptyW:             9
+    readonly property int wsEmptyH:             9
+    readonly property int wsActiveEmptyW:       15
+    readonly property int wsActiveEmptyH:       15
+    readonly property int wsEmptySlot:          13    // fixed slot around an empty bubble (hit target)
     readonly property int wsCircleSize:         32    // occupied workspace (as tall as the active pill)
     readonly property int wsPillHeight:         32    // active workspace
     readonly property int wsPillBase:           32    // pill width: number only (active, no icons)
