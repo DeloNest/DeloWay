@@ -114,8 +114,8 @@
   "material": {
     "kind": "glass",
     "capsuleBase": "#1e1e1e",
-    "capsuleAlpha": 0.38,
-    "windowAlpha": 0.6,
+    "capsuleAlpha": 0.55,
+    "windowAlpha": 0.7,
     "terminalOpacity": 0.85
   }
 }

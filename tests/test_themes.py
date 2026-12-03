@@ -69,7 +69,7 @@ class ThemeDataTests(unittest.TestCase):
         self.assertEqual(t["shell"]["onInverse"], "#000000")
         g = dt.load("glass")
         self.assertTrue(g["isGlass"])
-        self.assertEqual(g["shell"]["capsuleAlpha"], 0.38)
+        self.assertEqual(g["shell"]["capsuleAlpha"], 0.55)
         self.assertEqual(g["terminal"]["background_opacity"], 0.85)
         self.assertFalse(dt.load("light")["isDark"])
 

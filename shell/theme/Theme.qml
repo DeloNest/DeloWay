@@ -300,7 +300,7 @@ Item {
     readonly property color themeDarkTextSecondary: darkPalette.textSecondary
 
     readonly property color themeGlassBackground: darkPalette.backgroundAlt
-    readonly property color themeGlassSurface: Qt.rgba(0.118, 0.118, 0.118, 0.38)
+    readonly property color themeGlassSurface: Qt.rgba(0.118, 0.118, 0.118, builtinData.glass.shell.capsuleAlpha)
     readonly property color themeGlassBorder: Qt.rgba(1, 1, 1, 0.14)
     readonly property color themeGlassText: darkPalette.textPrimary
     readonly property color themeGlassTextSecondary: darkPalette.textSecondary

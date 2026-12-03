@@ -313,10 +313,12 @@ Item {
         let content = "";
         const isGlass = Theme.isGlass;
         if (isGlass) {
+            // brightness 0.6 dims the blurred backdrop so text on Glass stays readable
+            // over a bright wallpaper (white text ≥ 7:1 even on pure white).
             content = "# Deloway Theme: Glass\n" +
                       "decoration:blur:size = 18\n" +
                       "decoration:blur:passes = 4\n" +
-                      "decoration:blur:brightness = 1.0\n" +
+                      "decoration:blur:brightness = 0.6\n" +
                       "decoration:blur:vibrancy = 0.35\n" +
                       "decoration:blur:noise = 0.02\n" +
                       "decoration:blur:contrast = 1.05\n" +
