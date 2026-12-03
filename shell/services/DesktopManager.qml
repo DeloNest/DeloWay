@@ -55,7 +55,7 @@ Item {
     readonly property real cellWidth: 100
     readonly property real cellHeight: 108
     readonly property real itemWidth: 88     // a two-line name fits under the icon
-    readonly property real itemHeight: 100
+    readonly property real itemHeight: 108   // 48 px icon + a two-line name
     readonly property real topMargin: 56
     readonly property real sideMargin: 24
     readonly property real leftMargin: (ConfigManager.dockMode !== "disabled" && ConfigManager.dockPosition === "left") ? Theme.dockClearance + 8 : 24

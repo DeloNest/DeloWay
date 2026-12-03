@@ -218,10 +218,45 @@ Item {
                         anchors.margins: 4
                         spacing: 4
 
-                        AppIcon {
+                        // 48 px icons (they were 40, small in an 88 px cell); pictures show
+                        // themselves: a thumbnail decoded once at 2× in the background.
+                        Item {
                             Layout.alignment: Qt.AlignHCenter
-                            iconSize: 40
-                            source: deskItemWrapper.itemData.icon
+                            implicitWidth: 48
+                            implicitHeight: 48
+                            readonly property bool isPicture: !deskItemWrapper.itemData.isDir
+                                && /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(String(deskItemWrapper.itemData.path || ""))
+
+                            AppIcon {
+                                anchors.fill: parent
+                                iconSize: 48
+                                source: deskItemWrapper.itemData.icon
+                                visible: !parent.isPicture || thumb.status !== Image.Ready
+                            }
+
+                            Image {
+                                id: thumb
+                                anchors.centerIn: parent
+                                width: 48
+                                height: 48
+                                source: parent.isPicture ? ConfigManager.fileUrl(deskItemWrapper.itemData.path) : ""
+                                sourceSize.width: 96
+                                sourceSize.height: 96
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                cache: true
+                                visible: status === Image.Ready
+
+                                Rectangle {
+                                    x: (parent.width - parent.paintedWidth) / 2
+                                    y: (parent.height - parent.paintedHeight) / 2
+                                    width: parent.paintedWidth
+                                    height: parent.paintedHeight
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: Theme.imageRingInner
+                                }
+                            }
                         }
 
                         // The name: white on a dark scrim hugging the text (the width of
