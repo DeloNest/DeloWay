@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "tokyo-night",
+  "group": "pack",
+  "family": "tokyo-night",
+  "name": {
+    "ar": "طوكيو نايت",
+    "en": "Tokyo Night"
+  },
+  "isDark": true,
+  "source": {
+    "url": "https://github.com/enkia/tokyo-night-vscode-theme/blob/master/themes/tokyo-night-color-theme.json",
+    "commit": "7c0f11eaef32",
+    "retrieved": "2026-12-03",
+    "license": "MIT",
+    "notes": "Terminal foreground is editor.foreground: terminal.foreground #787c99 is 4.18:1 on the background. Accent: terminal.ansiBlue."
+  },
+  "surface": {
+    "base": "#1a1b26",
+    "alt": "#16161e",
+    "layer1": "#1c1d29",
+    "layer2": "#202330",
+    "hover": "#202330",
+    "active": "#363b54"
+  },
+  "border": {
+    "subtle": "#202330",
+    "normal": "#363b54",
+    "strong": "#545c7e"
+  },
+  "text": {
+    "primary": "#c0caf5",
+    "secondary": "#a9b1d6",
+    "tertiary": "#8085a3"
+  },
+  "accent": {
+    "color": "#7aa2f7",
+    "on": "#1a1b26"
+  },
+  "semantic": {
+    "danger": "#f7768e",
+    "warning": "#e0af68",
+    "success": "#73daca"
+  },
+  "ansi": [
+    "#363b54",
+    "#f7768e",
+    "#73daca",
+    "#e0af68",
+    "#7aa2f7",
+    "#bb9af7",
+    "#7dcfff",
+    "#787c99",
+    "#363b54",
+    "#f7768e",
+    "#73daca",
+    "#e0af68",
+    "#7aa2f7",
+    "#bb9af7",
+    "#7dcfff",
+    "#acb0d0"
+  ],
+  "overrides": {
+    "terminal": {
+      "background": "#1a1b26",
+      "foreground": "#a9b1d6",
+      "selection_background": "#363b54"
+    },
+    "window": {
+      "inactiveBorder": "#363b54"
+    }
+  },
+  "adjusted": [
+    {
+      "token": "text.tertiary",
+      "official": "#787c99",
+      "shipped": "#8085a3",
+      "reason": "WCAG AA on every surface level"
+    }
+  ]
+}
