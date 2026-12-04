@@ -51,7 +51,7 @@ Item {
     // the visible sections so the frame animation lands on the final size with no jump.
     readonly property real expandedWidth: Math.round(Math.max(440, Math.min(520,
         root.width / 2 - ShellState.smartNotchCurrentWidth / 2 - root.capsuleGap
-        - Theme.capsuleEdgeMargin - root.earRadius * 2)))
+        - Theme.capsuleEdgeMargin)))
 
     readonly property int dashPad: 14
     readonly property int dashGap: 8
@@ -114,7 +114,8 @@ Item {
     Behavior on animatedCompactWidth { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
     readonly property real currentWidth: Math.round(root.animatedCompactWidth + (root.expandedWidth - root.animatedCompactWidth) * root.expandProgress)
     readonly property real currentHeight: Math.round(root.compactHeight + (root.expandedHeight - root.compactHeight) * root.expandProgress)
-    readonly property real currentY: Math.round(Theme.topBarMarginTop * (1.0 - root.expandProgress))
+    // Floating panel: keeps the bar's top margin when open (no longer hangs from the edge).
+    readonly property real currentY: Theme.topBarMarginTop
 
 
     // ── SystemClock: minute precision in compact, seconds in expanded ─────
@@ -253,6 +254,7 @@ Item {
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
+        attached: false
         bottomRadius: root.bottomRadius
 
         // ═══════════════════════════════════════════════════════════════════

@@ -31,7 +31,7 @@ Item {
     // Notch's live outer width every animation frame, clamped to the screen edge.
     readonly property real notchSlotOffset: {
         const desired = ShellState.smartNotchCurrentWidth / 2 + root.capsuleGap;
-        const bodyWidth = root.currentWidth + root.earRadius * 2 * root.expandProgress;
+        const bodyWidth = root.currentWidth;          // floating panel: no ears
         const maxOffset = root.width / 2 - Theme.capsuleEdgeMargin - bodyWidth;
         return Math.round(Math.max(0, Math.min(desired, maxOffset)));
     }
@@ -64,7 +64,8 @@ Item {
     Behavior on animatedCompactWidth { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
     readonly property real currentWidth: Math.round(root.animatedCompactWidth + (root.expandedWidth - root.animatedCompactWidth) * root.expandProgress)
     readonly property real currentHeight: Math.round(root.compactHeight + (root.expandedHeight - root.compactHeight) * root.expandProgress)
-    readonly property real currentY: Math.round(Theme.topBarMarginTop * (1 - root.expandProgress))
+    // Floating panel: keeps the bar's top margin when open (no longer hangs from the edge).
+    readonly property real currentY: Theme.topBarMarginTop
     property real _lastPrefetch: 0
     // ─────────────────────────────────────────────────────────────────────────
     // Keyboard Layout Logic (Event-driven via Hyprland socket2 & initial process)
@@ -397,7 +398,7 @@ Item {
         // Body edge facing the Notch stays at notchSlotOffset; the ear grows toward the
         // Notch as this capsule expands. Fixed side, the same in every language: right of
         // the Notch unless Settings → Top Bar swaps the capsules.
-        x: ConfigManager.clockOnRight ? Math.round(root.width / 2 - root.notchSlotOffset - width + root.earRadius * root.expandProgress) : Math.round(root.width / 2 + root.notchSlotOffset - root.earRadius * root.expandProgress)
+        x: ConfigManager.clockOnRight ? Math.round(root.width / 2 - root.notchSlotOffset - width) : Math.round(root.width / 2 + root.notchSlotOffset)
         y: root.currentY
         width: implicitWidth
         height: implicitHeight
@@ -407,6 +408,7 @@ Item {
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
+        attached: false
         bottomRadius: root.bottomRadius
         clipContent: true
 
