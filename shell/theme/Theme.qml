@@ -489,7 +489,7 @@ Item {
     property FontMetrics _lineMetrics: FontMetrics { font.family: root.fontFamily; font.pixelSize: 100 }
     readonly property real multilineHeight: _lineMetrics.lineSpacing > 0
         ? Math.min(1.0, targetLineSpacing * 100 / _lineMetrics.lineSpacing) : 1.0
-    readonly property int hintingPreference: Font.PreferFullHinting
+    readonly property int hintingPreference: Font.PreferVerticalHinting
 
     property var baseTypography: ({
         "fontFamily": root.fontFamily,

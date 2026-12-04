@@ -126,25 +126,71 @@ Item {
     }
 
     // ── Body
-    Rectangle {
+    // The fill and the 1 px outline are drawn with Qt's curve renderer, which works out the
+    // exact pixel coverage of each curve: the round ends stay smooth on a 1× screen instead
+    // of the stepped, uneven rim a Rectangle border leaves on its corners. Size and position
+    // are whole pixels so the text and icons inside never land between two pixels (blur).
+    Item {
         id: notchBody
         anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: root.currentWidth
-        height: root.currentHeight
-        color: Theme.capsuleFill
-        Behavior on color { ColorAnimation { duration: Theme.motionThemeFade; easing.type: Theme.easingTheme } }
-        // Pill outline, fading out while the attached outline fades in.
-        border.width: (!root.attached || root.p < 0.7) ? 1 : 0
-        border.color: root.attached ? Qt.alpha(Theme.capsuleBorder, Theme.capsuleBorder.a * Math.max(0, 1 - root.p / 0.7))
-                                    : Theme.capsuleBorder
+        x: Math.round((root.width - width) / 2)
+        width: Math.round(root.currentWidth)
+        height: Math.round(root.currentHeight)
         clip: root.clipContent
         z: 2
 
-        topLeftRadius: root.attached ? Math.round(root.compactRadius * (1 - root.p)) : bottomLeftRadius
-        topRightRadius: root.attached ? Math.round(root.compactRadius * (1 - root.p)) : bottomRightRadius
-        bottomLeftRadius: Math.round(root.compactRadius + (root.bottomRadius - root.compactRadius) * root.p)
-        bottomRightRadius: Math.round(root.compactRadius + (root.bottomRadius - root.compactRadius) * root.p)
+        property color color: Theme.capsuleFill
+        Behavior on color { ColorAnimation { duration: Theme.motionThemeFade; easing.type: Theme.easingTheme } }
+        // Pill outline, fading out while the attached outline fades in.
+        readonly property color borderColor: root.attached
+            ? Qt.alpha(Theme.capsuleBorder, Theme.capsuleBorder.a * Math.max(0, 1 - root.p / 0.7))
+            : Theme.capsuleBorder
+        readonly property bool hasBorder: (!root.attached || root.p < 0.7) && borderColor.a > 0.003
+
+        readonly property real bottomLeftRadius: Math.round(root.compactRadius + (root.bottomRadius - root.compactRadius) * root.p)
+        readonly property real bottomRightRadius: bottomLeftRadius
+        readonly property real topLeftRadius: root.attached ? Math.round(root.compactRadius * (1 - root.p)) : bottomLeftRadius
+        readonly property real topRightRadius: topLeftRadius
+
+        Shape {
+            id: bodyShape
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+
+            // Fill, 1 px inside the outline so the outline sits on what is behind the
+            // capsule, as a Rectangle border does.
+            ShapePath {
+                fillColor: notchBody.color
+                strokeColor: "transparent"
+                strokeWidth: -1
+                PathRectangle {
+                    readonly property real inset: notchBody.hasBorder ? 1 : 0
+                    x: inset; y: inset
+                    width: Math.max(0, notchBody.width - 2 * inset)
+                    height: Math.max(0, notchBody.height - 2 * inset)
+                    topLeftRadius: Math.max(0, notchBody.topLeftRadius - inset)
+                    topRightRadius: Math.max(0, notchBody.topRightRadius - inset)
+                    bottomLeftRadius: Math.max(0, notchBody.bottomLeftRadius - inset)
+                    bottomRightRadius: Math.max(0, notchBody.bottomRightRadius - inset)
+                }
+            }
+
+            // Outline, centred half a pixel in so it covers exactly the outer pixel row.
+            ShapePath {
+                fillColor: "transparent"
+                strokeColor: notchBody.hasBorder ? notchBody.borderColor : "transparent"
+                strokeWidth: notchBody.hasBorder ? 1 : -1
+                PathRectangle {
+                    x: 0.5; y: 0.5
+                    width: Math.max(0, notchBody.width - 1)
+                    height: Math.max(0, notchBody.height - 1)
+                    topLeftRadius: Math.max(0, notchBody.topLeftRadius - 0.5)
+                    topRightRadius: Math.max(0, notchBody.topRightRadius - 0.5)
+                    bottomLeftRadius: Math.max(0, notchBody.bottomLeftRadius - 0.5)
+                    bottomRightRadius: Math.max(0, notchBody.bottomRightRadius - 0.5)
+                }
+            }
+        }
 
         Item {
             id: bodyContent

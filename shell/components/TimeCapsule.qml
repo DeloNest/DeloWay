@@ -338,7 +338,7 @@ Item {
                     text: root.formattedShortDate
                     font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(12)
-                    font.weight: Font.Normal
+                    font.weight: Font.Medium   // Cairo Regular is too thin at 12 px on a dark pill
                     color: Theme.notchTextSecondary
                     renderType: Theme.renderType
                     Layout.alignment: Qt.AlignVCenter
