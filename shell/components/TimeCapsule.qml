@@ -46,27 +46,18 @@ Item {
     readonly property real compactHeight: Theme.topBarCapsuleHeight
     readonly property real compactWidth: Math.max(132, compactContentRow.implicitWidth + 36)
 
-    // ── Dashboard geometry ────────────────────────────────────────────────
-    // Width adapts to the room left of the Notch (400..500px); height is the exact sum of
-    // the visible sections so the frame animation lands on the final size with no jump.
-    readonly property real expandedWidth: Math.round(Math.max(440, Math.min(520,
-        root.width / 2 - ShellState.smartNotchCurrentWidth / 2 - root.capsuleGap
-        - Theme.capsuleEdgeMargin)))
-
-    readonly property int dashPad: 14
+    // ── Open geometry ─────────────────────────────────────────────────────
+    // The open capsule is the same home dashboard as the Notch (HomeDashboard): its own
+    // measured size, plus the alarm bar while an alarm rings. Width is capped by the room
+    // left of the Notch.
+    readonly property int dashPad: 10
     readonly property int dashGap: 8
-    readonly property int hProgress: 2
-
+    readonly property real expandedWidth: Math.round(Math.min(home.requiredWidth + 20,
+        root.width / 2 - ShellState.smartNotchCurrentWidth / 2 - root.capsuleGap - Theme.capsuleEdgeMargin))
     // Exact content height from the layout itself (expandedCol never goes invisible, it
     // only fades), so the frame always opens to precisely the size of its sections.
-    readonly property real expandedHeight: Math.ceil(expandedCol.implicitHeight + root.dashPad * 2)
-
-    // ── Body ──────────────────────────────────────────────────────────────
-    // One page: the date and the music. Its height is animated (pageHeight) so the music
-    // card appearing / the alarm bar showing morphs the frame instead of jumping.
-    readonly property real activePageHeight: todayPage.implicitHeight
-    property real pageHeight: activePageHeight
-    Behavior on pageHeight {
+    property real expandedHeight: Math.ceil(expandedCol.implicitHeight + root.dashPad * 2)
+    Behavior on expandedHeight {
         enabled: root.isExpanded
         NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter }
     }
@@ -209,13 +200,6 @@ Item {
         }
     }
 
-    // ── Clock extras ──
-    readonly property real dayProgress: {
-        const d = sysClock.date;
-        if (!d) return 0;
-        return (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86400;
-    }
-
     // ── Outer Shape & Notch Framing ───────────────────────────────────────
     NotchFrame {
         id: notchFrame
@@ -321,10 +305,31 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     visible: ConfigManager.timeCapsuleShowShortDate
                 }
+
+                // ── Now playing (the same mini player as the Notch) ──
+                Rectangle {
+                    visible: compactMusic.visible
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: 20
+                    Layout.alignment: Qt.AlignVCenter
+                    color: Theme.notchBorder
+                }
+                MiniMusicPlayer {
+                    id: compactMusic
+                    visible: ConfigManager.musicInTimeCapsule && MusicService.hasPlayer
+                    animate: !root.isExpanded
+                    Layout.alignment: Qt.AlignVCenter
+                    // Laid out exactly as in the Notch (cover first, transport last).
+                    LayoutMirroring.enabled: false
+                    LayoutMirroring.childrenInherit: true
+                }
             }
 
             MouseArea {
                 id: compactMa
+                // Under the row: the player's buttons take their own clicks, the rest of
+                // the capsule still opens it.
+                z: -1
                 anchors.fill: parent
                 hoverEnabled: false
                 cursorShape: Qt.PointingHandCursor
@@ -384,105 +389,46 @@ Item {
             LayoutMirroring.enabled: I18n.isRTL
             LayoutMirroring.childrenInherit: true
 
-            // ── HEADER ───────────────────────────────────────────────────
-            RowLayout {
+            // ── Alarm ringing: Stop / Snooze stay reachable here ─────────
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: Theme.space12
+                visible: TimeKeeperService.alarmRinging
+                implicitHeight: alarmRow.implicitHeight + 16
+                radius: Theme.notchRadiusCard
+                color: Theme.notchSurfaceActive
+                border.color: Theme.notchBorderHighlight
+                border.width: 1
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 0
-
-                    RowLayout {
-                        spacing: Theme.space6
-                        // Mirrors: the digits are one Text (always LTR by bidi); the
-                        // ص/م marker goes to the reading end, as in the compact capsule.
-
-                        Text {
-                            text: root.expandedClockDigits
-                            font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(26)
-                            font.weight: Font.Bold
-                            font.features: { "tnum": 1 }
-                            color: Theme.notchText
-                            renderType: Theme.renderType
-                        }
-                        Text {
-                            text: root.formattedAmPm
-                            visible: text.length > 0
-                            font.family: Theme.typography.fontFamily
-                            font.pixelSize: Theme.fontSize(12)
-                            font.weight: Font.DemiBold
-                            color: Theme.notchTextSecondary
-                            renderType: Theme.renderType
-                            Layout.alignment: Qt.AlignBaseline
-                        }
-                    }
-
-                }
-
-                // Collapse
-                Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    radius: 13
-                    color: tcCollapseMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
-                    border.color: Theme.notchBorderSubtle
-                    border.width: 1
-                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
-
+                RowLayout {
+                    id: alarmRow
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    anchors.leftMargin: 12
+                    spacing: 8
+                    SymbolicIcon { iconSize: Theme.iconMd; source: "alarm-symbolic"; iconColor: Theme.notchText }
                     Text {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: 2
-                        text: "⌃"
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignLeft
+                        text: (I18n.isRTL ? "المنبه يرن" : "Alarm ringing") + "  "
+                              + I18n.digits(TimeKeeperService.pad2(TimeKeeperService.alarmHour) + ":" + TimeKeeperService.pad2(TimeKeeperService.alarmMinute))
                         font.family: Theme.typography.fontFamily
                         font.pixelSize: Theme.fontSize(13)
-                        font.weight: Font.Bold
-                        color: tcCollapseMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                        font.weight: Font.DemiBold
+                        color: Theme.notchText
+                        renderType: Theme.renderType
                     }
-                    MouseArea {
-                        id: tcCollapseMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: ShellState.closeTimeCapsule()
-                    }
+                    PillButton { minHeight: 28; text: I18n.isRTL ? "غفوة" : "Snooze"; onClicked: TimeKeeperService.snooze() }
+                    PillButton { minHeight: 28; primary: true; text: I18n.isRTL ? "إيقاف" : "Stop"; onClicked: TimeKeeperService.dismissAlarm() }
                 }
             }
 
-            // ── DAY PROGRESS ─────────────────────────────────────────────
-            Item {
+            // ── Home: music (or the clock) + month and its days, as in the Notch ──
+            HomeDashboard {
+                id: home
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.hProgress
-
-                Rectangle { anchors.fill: parent; radius: 1; color: Theme.notchBorderSubtle }
-                Rectangle {
-                    anchors.left: parent.left
-                    height: parent.height
-                    width: Math.round(parent.width * root.dayProgress)
-                    radius: 1
-                    color: Theme.notchTextTertiary
-                    Behavior on width { NumberAnimation { duration: Theme.motionBase } }
-                }
-            }
-
-            // ── PAGE VIEWPORT ────────────────────────────────────────────
-            Item {
-                id: pageViewport
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.pageHeight
-                clip: true
-
-                TodayPage {
-                    id: todayPage
-                    width: pageViewport.width
-                    dashGap: root.dashGap
-                    today: root.todayDate
-                    live: root.isExpanded
-                    hijriOf: (d) => root.calculateHijriDate(d)
-                }
+                Layout.preferredHeight: home.requiredHeight
+                showMusic: ConfigManager.musicInTimeCapsule
+                active: root.isExpanded
             }
         }
     }
