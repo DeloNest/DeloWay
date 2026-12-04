@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=DeloWay
 Comment=DeloWay desktop shell on Hyprland
-Exec=/usr/local/bin/deloway-session
+Exec=deloway-session
 Type=Application
 DesktopNames=Hyprland;DeloWay
 Keywords=wayland;compositor;hyprland;deloway;deloos;
