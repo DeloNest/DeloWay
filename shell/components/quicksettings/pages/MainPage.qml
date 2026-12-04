@@ -204,7 +204,7 @@ ColumnLayout {
                 iconName: "display-brightness-symbolic"
                 value: root.qs.screenBrightness
                 hasAction: true
-                actionIconName: "night-light-symbolic"
+                actionIconName: "weather-clear-night-symbolic"   // a moon: the slider's own icon is the sun
                 actionActive: root.qs.nightLightEnabled
                 actionTooltip: root.t("الإضاءة الليلية", "Night Light")
                 onMoved: (v) => root.qs.setBrightness(v)

@@ -55,6 +55,7 @@ ColumnLayout {
         id: flick
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: contentHeight   // natural page height (capsule caps it)
         clip: true
         contentHeight: col.implicitHeight
         boundsBehavior: Flickable.StopAtBounds

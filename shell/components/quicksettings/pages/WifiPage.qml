@@ -94,6 +94,8 @@ ColumnLayout {
         id: list
         Layout.fillWidth: true
         Layout.fillHeight: true
+        // Natural page height (the capsule caps it); room for the empty-state message.
+        Layout.preferredHeight: count === 0 ? 150 : contentHeight
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds

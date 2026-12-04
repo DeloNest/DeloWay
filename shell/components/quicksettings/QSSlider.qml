@@ -5,7 +5,8 @@ import "../../services"
 import ".."
 
 // QSSlider — [mute/icon button] [ track ········ 62% ] [›]
-// • Fill grows from the reading-start edge (right in Arabic) — the track mirrors.
+// • Fill grows from the icon's side: the reading-start edge (right in Arabic), and the
+//   percentage sits at the far end.
 // • Drag, click-to-seek, or wheel (±5%). Value text uses tabular digits (no jitter).
 // • Local `dragValue` keeps the thumb glued to the pointer while the backend catches up.
 Item {
@@ -82,9 +83,11 @@ Item {
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
             clip: true
 
-            // Force strict LTR geometry inside the track so fill and thumb agreement is universal
+            // Geometry inside the track is placed explicitly (rtl below), not by mirroring,
+            // so the fill, the number and the pointer maths always agree.
             LayoutMirroring.enabled: false
             LayoutMirroring.childrenInherit: true
+            readonly property bool rtl: I18n.isRTL
 
             Timer {
                 id: throttleTimer
@@ -93,9 +96,11 @@ Item {
                 onTriggered: root.moved(root.dragValue)
             }
 
-            // Fill: anchored strictly to the left (LTR)
+            // Fill from the reading-start edge. Its rounded end is the handle: the faint dot
+            // that used to sit on it ran into the percentage near 100 %.
             Rectangle {
-                anchors.left: parent.left
+                id: fill
+                x: track.rtl ? track.width - width : 0
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: Math.max(height, Math.round(track.width * root.animated))
@@ -103,29 +108,22 @@ Item {
                 color: Theme.qsSliderFill
                 opacity: root.muted ? 0.35 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
-
-                // Thumb dot at the fill's leading edge
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 18; height: 18; radius: 9
-                    color: Theme.qsSliderIconActive
-                    opacity: 0.18
-                }
             }
 
             Text {
-                anchors.right: parent.right
-                anchors.rightMargin: 12
+                id: valueText
+                x: track.rtl ? 12 : track.width - width - 12
                 anchors.verticalCenter: parent.verticalCenter
                 text: I18n.digits(Math.round(root.shown * 100)) + "%"
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(10)
                 font.weight: Font.DemiBold
                 font.features: { "tnum": 1 }
-                // Readable over both the empty track and the fill
-                color: root.animated > 0.86 ? Theme.qsSliderIconActive : Theme.notchTextSecondary
+                // Dark on the fill once the fill reaches the middle of the number, light on
+                // the empty track before that (measured, not guessed).
+                readonly property real mid: x + width / 2
+                readonly property bool onFill: track.rtl ? fill.x <= mid : fill.x + fill.width >= mid
+                color: (onFill && !root.muted) ? Theme.qsSliderIconActive : Theme.notchTextSecondary
                 renderType: Theme.renderType
             }
 
@@ -138,7 +136,8 @@ Item {
                 preventStealing: true
 
                 function valueAt(mx) {
-                    return Math.max(0, Math.min(1, mx / track.width));
+                    const v = mx / track.width;
+                    return Math.max(0, Math.min(1, track.rtl ? 1 - v : v));
                 }
                 onPressed: (m) => {
                     root.dragging = true;

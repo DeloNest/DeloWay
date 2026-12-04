@@ -52,6 +52,7 @@ ColumnLayout {
         id: flick
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: contentHeight   // natural page height (capsule caps it)
         clip: true
         contentHeight: col.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
@@ -168,6 +169,7 @@ ColumnLayout {
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: 150     // room for the empty-state message
         visible: !BluetoothService.powered || (BluetoothService.pairedDevices.length + BluetoothService.availableDevices.length === 0)
         Column {
             anchors.centerIn: parent

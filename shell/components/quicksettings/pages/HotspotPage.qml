@@ -89,6 +89,7 @@ ColumnLayout {
         id: scrollArea
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: contentHeight   // natural page height (capsule caps it)
         clip: true
         contentHeight: contentCol.implicitHeight
         boundsBehavior: Flickable.StopAtBounds

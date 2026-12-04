@@ -49,11 +49,17 @@ Item {
     readonly property int contentTopMargin: 16
     readonly property int contentBottomMargin: 14
     // ── Page model ───────────────────────────────────────────────────────
-    // "main" sizes to its content; detail pages share one fixed, scrollable height.
-    // pageHeight is the single animated number that morphs the capsule between pages,
-    // in lock-step with the horizontal slide (no jumps, no Loader churn).
-    readonly property int detailPageHeight: Math.round(420 * Math.max(1.0, Theme.fontScale))
-    readonly property real targetPageHeight: root.currentView === "main" ? mainPage.implicitHeight : root.detailPageHeight
+    // Every page sizes to its content; a detail page taller than detailPageMax scrolls
+    // (it used to be one fixed height: Power cut its last row off, Wi-Fi with two networks
+    // left a tall empty block). pageHeight is the single animated number that morphs the
+    // capsule between pages, in lock-step with the horizontal slide (no Loader churn).
+    readonly property int detailPageMax: Math.round(Math.min(560 * Math.max(1.0, Theme.fontScale),
+                                                             root.height - Theme.topBarMarginTop - root.contentTopMargin - root.contentBottomMargin - 24))
+    function detailHeight(natural) {
+        return Math.round(Math.max(120, Math.min(root.detailPageMax, natural)));
+    }
+    property real currentDetailNatural: 0
+    readonly property real targetPageHeight: root.currentView === "main" ? mainPage.implicitHeight : root.detailHeight(root.currentDetailNatural)
     property real pageHeight: targetPageHeight
     readonly property real expandedHeight: root.contentTopMargin + root.contentBottomMargin + root.pageHeight
     readonly property real slideSign: I18n.isRTL ? -1 : 1
@@ -67,6 +73,13 @@ Item {
     // Floating panel: keeps the bar's top margin when open (no longer hangs from the edge).
     readonly property real currentY: Theme.topBarMarginTop
     property real _lastPrefetch: 0
+    // Warm-up: the first time the open panel was drawn, the graphics driver had to build
+    // the programs for its icons and effects, and that one frame took ~0.3 s: the capsule
+    // froze for a moment on its first open after a (re)start. The panel is now drawn once,
+    // invisibly (1 % opacity, clipped inside the folded capsule, no input), right after
+    // startup, so every open is smooth.
+    property bool warming: true
+    Timer { interval: 2000; running: root.warming; onTriggered: root.warming = false }
     // ─────────────────────────────────────────────────────────────────────────
     // Keyboard Layout Logic (Event-driven via Hyprland socket2 & initial process)
     // ─────────────────────────────────────────────────────────────────────────
@@ -278,8 +291,24 @@ Item {
     // 1. Instant fetch upon expanding
     onIsExpandedChanged: {
         if (isExpanded) {
+            root.warming = false;
             ShellState.closeSmartNotch();
             ShellState.closeTimeCapsule();
+            // Fresh data once the panel is open: starting 4–7 helper programs on the first
+            // frame of the open animation could drop frames, so it waits for the animation.
+            openRefresh.restart();
+        } else {
+            openRefresh.stop();
+            ShellState.quickSettingsCapsuleHotspotSettingsOpen = false;
+            ShellState.quickSettingsCapsuleView = "main";
+        }
+    }
+    Timer {
+        id: openRefresh
+        interval: Theme.motionCapsuleOpen + 20
+        onTriggered: {
+            if (!root.isExpanded)
+                return;
             if (Date.now() - root._lastPrefetch > 2000) {
                 // hover prefetch already in flight
                 NetworkService.refresh();
@@ -287,11 +316,9 @@ Item {
             }
             ControlCenterService.refresh();
             BrightnessService.refresh();
-        } else {
-            ShellState.quickSettingsCapsuleHotspotSettingsOpen = false;
-            ShellState.quickSettingsCapsuleView = "main";
         }
     }
+
     Component.onCompleted: {
         Quickshell.execDetached(["sh", "-c", "hyprctl hyprsunset temperature >/dev/null 2>&1 || (nohup hyprsunset >/dev/null 2>&1 &)"]);
     }
@@ -726,8 +753,9 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: root.expandedWidth - Theme.qsPadding * 2
                 height: root.expandedHeight - root.contentTopMargin - root.contentBottomMargin
-                opacity: Math.max(0, (root.expandProgress - 0.35) / 0.65)
+                opacity: root.warming ? 0.011 : Math.max(0, (root.expandProgress - 0.35) / 0.65)
                 visible: opacity > 0.01
+                enabled: !root.warming
 
                 MouseArea {
                     anchors.fill: parent
@@ -839,11 +867,15 @@ Item {
                         property string view: ""
                         readonly property bool current: root.currentView === view
                         readonly property bool isMain: view === "main"
+                        // The page's own height with nothing cut off.
+                        readonly property real natural: children.length > 0 ? children[0].implicitHeight : 0
+                        onNaturalChanged: if (current && !isMain) root.currentDetailNatural = natural
+                        onCurrentChanged: if (current && !isMain) root.currentDetailNatural = natural
 
                         width: pageViewport.width
-                        height: isMain ? implicitHeight : root.detailPageHeight
+                        height: isMain ? implicitHeight : root.detailHeight(natural)
                         enabled: current
-                        opacity: current ? 1 : 0
+                        opacity: current ? 1 : (root.warming ? 0.011 : 0)
                         visible: opacity > 0.01
                         // Main exits toward the reading start; details enter from the reading end.
                         x: current ? 0 : (isMain ? -root.slideSign : root.slideSign) * 36
