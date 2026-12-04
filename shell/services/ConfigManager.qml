@@ -18,7 +18,7 @@ Item {
         const shellDir = String(Quickshell.shellDir || "").replace(/\/+$/, "");
         if (shellDir.endsWith("/shell") && !shellDir.startsWith(homeDir + "/.config/"))
             return shellDir.slice(0, -"/shell".length);
-        return homeDir + "/Projects/Deloway";
+        return "/usr/share/deloway";            // a packaged install
     }
     readonly property string userConfigDir: homeDir + "/.config/deloway"
     // Scratch files (previews, annotated copies): $XDG_RUNTIME_DIR is private to this user
