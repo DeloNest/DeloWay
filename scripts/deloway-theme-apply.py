@@ -10,6 +10,9 @@ themes. Every file and setting it changes is backed up first (deloway_theme_back
 import sys
 import os
 import json
+import time
+import shlex
+import signal
 import re
 import subprocess
 import argparse
@@ -2529,6 +2532,102 @@ def sync_kitty_theme(theme: dict, config_home: Path, dry_run: bool = False) -> b
     return True
 
 
+# ── Open GTK4 / libadwaita apps ───────────────────────────────────────────────
+# GTK4 reads ~/.config/gtk-4.0/gtk.css once, when an app starts: an app that is open
+# while the theme changes keeps the old colours (light/dark alone follows live). So after
+# a theme change, apps that lose nothing by it are reopened on their workspace, and the
+# others are named in one notification. Pamac is left alone while pacman is working.
+GTK4_SAFE_RESTART = {
+    "pamac-manager", "loupe", "gnome-calculator", "missioncenter", "baobab",
+    "gnome-clocks", "gnome-weather", "gnome-characters", "gnome-font-viewe",
+    "snapshot", "decibels", "gnome-system-mo",
+}
+GTK4_SKIP = {"nautilus", "quickshell", "qs", "Hyprland", "xdg-desktop-por"}
+
+
+def gtk4_state(config_home: Path) -> str:
+    """Fingerprint of what GTK4 apps load (gtk.css + its theme files)."""
+    parts = []
+    for f in sorted((config_home / "gtk-4.0").rglob("*.css")):
+        try:
+            parts.append(f.name + f.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            pass
+    return str(hash("".join(parts)))
+
+
+def gtk4_windows() -> dict:
+    """{pid: workspace id} of this session's windows (empty outside Hyprland)."""
+    try:
+        out = subprocess.run(["hyprctl", "-j", "clients"], capture_output=True, text=True, timeout=2).stdout
+        return {c["pid"]: c.get("workspace", {}).get("id") for c in json.loads(out) if c.get("pid", 0) > 0}
+    except Exception:
+        return {}
+
+
+def uses_gtk4(pid: int) -> bool:
+    try:
+        with open(f"/proc/{pid}/maps", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if "libgtk-4.so" in line or "libadwaita-1.so" in line:
+                    return True
+    except OSError:
+        pass
+    return False
+
+
+def refresh_gtk4_apps(ui_language: str, dry_run: bool = False):
+    home, uid = os.environ.get("HOME", ""), os.getuid()
+    restart, mention = [], []
+    for pid, ws in gtk4_windows().items():
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != uid:
+                continue
+            with open(f"/proc/{pid}/environ", "rb") as f:
+                env = dict(kv.split(b"=", 1) for kv in f.read().split(b"\0") if b"=" in kv)
+            if env.get(b"HOME", b"").decode(errors="replace") != home:
+                continue                      # another (nested / sandboxed) session's app
+            with open(f"/proc/{pid}/comm", encoding="utf-8") as f:
+                comm = f.read().strip()
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+        except (OSError, ValueError):
+            continue
+        if comm in GTK4_SKIP or not argv or not uses_gtk4(pid):
+            continue
+        busy = comm == "pamac-manager" and Path("/var/lib/pacman/db.lck").exists()
+        # Reopen it as it was started: the variables that decide its config, data and language.
+        keep = [f"{k.decode()}={env[k].decode(errors='replace')}" for k in
+                (b"HOME", b"XDG_CONFIG_HOME", b"XDG_DATA_HOME", b"GSETTINGS_BACKEND", b"LANG", b"LANGUAGE", b"GTK_THEME")
+                if k in env]
+        argv = ["env"] + keep + argv
+        (restart if comm in GTK4_SAFE_RESTART and not busy else mention).append((pid, ws, argv, comm))
+
+    for pid, ws, argv, comm in restart:
+        if dry_run:
+            print(f"[dry-run] Would reopen {comm} on workspace {ws}")
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+            for _ in range(30):                     # up to 3 s for it to close
+                if not Path(f"/proc/{pid}").exists():
+                    break
+                time.sleep(0.1)
+            rule = f"[workspace {ws} silent] " if ws else ""
+            subprocess.run(["hyprctl", "dispatch", "exec", rule + shlex.join(argv)], capture_output=True, timeout=3)
+            print(f"[deloway-theme] Reopened {comm} with the new theme.")
+        except Exception as e:
+            print(f"[deloway-theme] Note reopening {comm}: {e}", file=sys.stderr)
+
+    if mention and not dry_run:
+        names = sorted({c for _, _, _, c in mention})
+        title = "الثيم الجديد" if ui_language == "ar" else "New theme"
+        body = ("أعد فتح هذه التطبيقات لتظهر بالثيم الجديد: " if ui_language == "ar"
+                else "Reopen these apps to see the new theme: ") + "، ".join(names)
+        subprocess.run(["notify-send", "-a", "DeloWay", "-i", "preferences-desktop-theme-symbolic", title, body],
+                       capture_output=True, check=False)
+
+
 def read_user_config() -> tuple:
     """(path, dict) of deloway.json: $DELOWAY_CONFIG, else $XDG_CONFIG_HOME/deloway/deloway.json."""
     env = os.environ.get("DELOWAY_CONFIG")
@@ -2570,6 +2669,7 @@ def main():
         sys.exit(1 if backup.revert(dry_run=args.dry_run) else 0)
 
     _, u_cfg = read_user_config()
+    gtk4_before = gtk4_state(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"))
 
     # 1. Theme, font scale, system language and font family
     t_cfg = u_cfg.get("theme", {}) if isinstance(u_cfg.get("theme"), dict) else {}
@@ -2686,6 +2786,10 @@ def main():
     if not args.dry_run and session_pids("nautilus"):
         subprocess.run(["nautilus", "-q"], capture_output=True, check=False)
         print("[deloway-theme] Signaled running Nautilus to reload theme.")
+
+    # 12. Open GTK4 / libadwaita apps (the App Store…) only read the theme when they start
+    if gtk4_state(config_home) != gtk4_before:
+        refresh_gtk4_apps(ui_language, dry_run=args.dry_run)
 
     print("[deloway-theme] Completed successfully.")
 
