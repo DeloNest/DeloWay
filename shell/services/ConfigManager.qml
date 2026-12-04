@@ -428,6 +428,16 @@ Item {
     // setters kept only their LAST command, which was usually the config write. Result:
     // gaps/rounding/focus/dim, default apps, wallpaper GTK keys… never actually applied.)
     function run(cmd) {
+        // hyprctl keyword / --batch / dispatch / reload are classic-syntax commands that
+        // Hyprland 0.57's Lua config refuses: scripts/deloway_hypr.py runs them on either.
+        if (cmd.length > 1 && cmd[0] === "hyprctl") {
+            let rest = cmd.slice(1);
+            if (rest[0] === "-i") rest = rest.slice(2);
+            const verb = rest[0] === "--batch" ? "batch" : rest[0];
+            if (["keyword", "batch", "dispatch", "reload"].indexOf(verb) >= 0) {
+                cmd = ["python3", root.projectDir + "/scripts/deloway_hypr.py", verb].concat(rest.slice(1));
+            }
+        }
         Quickshell.execDetached(cmd);
     }
 

@@ -33,7 +33,7 @@ ColumnLayout {
         root.armed = "";
         ShellState.closeQuickSettingsCapsule();
         if (a.id === "lock") ShellState.lock();
-        else if (a.id === "logout") Hyprland.dispatch("exit");
+        else if (a.id === "logout") Hypr.dispatch("exit");
         else Quickshell.execDetached(a.cmd);
     }
 

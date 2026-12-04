@@ -13,6 +13,8 @@ import glob
 import math
 import argparse
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deloway_hypr  # noqa: E402  (classic hyprctl keyword/dispatch on Hyprland 0.56 and 0.57+)
 
 CONFIG_DIR = Path.home() / ".config" / "deloway"
 CONFIG_FILE = CONFIG_DIR / "display.json"
@@ -92,6 +94,21 @@ def format_aspect_ratio(w, h):
     return f"{w}:{h}"
 
 
+def drm_preferred_mode(connector):
+    """(w, h) the screen itself prefers: the first line of its DRM modes list. The largest
+    mode is not it: virtual GPUs (VMware, QEMU) list 4096x2160 and up."""
+    import glob
+    for path in glob.glob(f"/sys/class/drm/card*-{connector}/modes"):
+        try:
+            with open(path) as f:
+                first = f.readline().strip()
+            w, _, h = first.partition("x")
+            return int(w), int("".join(ch for ch in h if ch.isdigit()))
+        except Exception:
+            pass
+    return None
+
+
 def get_display_info():
     """
     Queries Hyprland monitors and hardware EDID, returning structured data.
@@ -133,6 +150,7 @@ def get_display_info():
         edid_hdr = get_edid_hdr(connector)
 
         modes = m.get("availableModes", [])
+        preferred = drm_preferred_mode(connector)
         res_map = {}
         for mode in modes:
             try:
@@ -178,7 +196,7 @@ def get_display_info():
             else:
                 label += f" ({ratio})"
 
-            is_native = bool(w * h == max_pixels)
+            is_native = bool((w, h) == preferred) if preferred else bool(w * h == max_pixels)
             r["label"] = label
             r["aspectRatio"] = ratio
             r["isNative"] = is_native
@@ -226,7 +244,7 @@ def get_display_info():
 
 def apply_display_settings(args):
     """
-    Applies display configuration to Hyprland via hyprctl keyword and saves it.
+    Applies display configuration to Hyprland via deloway_hypr.keyword and saves it.
     """
     output = args.name
     width = int(args.width)
@@ -254,20 +272,20 @@ def apply_display_settings(args):
     else:
         monitor_spec = f"{output},{width}x{height}@{rate},{offset},{scale}{transform_part}{bitdepth_part}"
 
-    cmd = ["hyprctl", "keyword", "monitor", monitor_spec]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    rc, out = deloway_hypr.keyword("monitor", monitor_spec)
+    failed = rc != 0 or "error" in out.lower() or "invalid" in out.lower()
 
     if hdr is not None:
         if enable_hdr:
-            subprocess.run(["hyprctl", "keyword", "quirks:prefer_hdr", "1"], capture_output=True)
-            subprocess.run(["hyprctl", "keyword", "render:cm_auto_hdr", "2"], capture_output=True)
+            deloway_hypr.keyword("quirks:prefer_hdr", "1")
+            deloway_hypr.keyword("render:cm_auto_hdr", "2")
         else:
-            subprocess.run(["hyprctl", "keyword", "quirks:prefer_hdr", "0"], capture_output=True)
-            subprocess.run(["hyprctl", "keyword", "render:cm_auto_hdr", "0"], capture_output=True)
+            deloway_hypr.keyword("quirks:prefer_hdr", "0")
+            deloway_hypr.keyword("render:cm_auto_hdr", "0")
 
     if vrr is not None:
         vrr_val = "1" if vrr == 1 else "0"
-        subprocess.run(["hyprctl", "keyword", "misc:vrr", vrr_val], capture_output=True)
+        deloway_hypr.keyword("misc:vrr", vrr_val)
 
     # Persist config
     CONFIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -304,11 +322,32 @@ def apply_display_settings(args):
         pass
 
     return {
-        "status": "ok",
+        "status": "error" if failed else "ok",
         "monitorSpec": monitor_spec,
-        "hyprctlReturn": res.stdout.strip(),
+        "hyprctlReturn": out.strip(),
         "hdrEnabled": enable_hdr,
     }
+
+
+def restore_saved():
+    """Re-applies every saved monitor at login: the compositor config itself has none."""
+    try:
+        with open(CONFIG_FILE) as f:
+            saved = json.load(f)
+    except Exception:
+        return {"status": "ok", "restored": []}
+    done = []
+    primary = saved.get("__meta__", {}).get("primary", "")
+    for name, c in saved.items():
+        if name == "__meta__" or not isinstance(c, dict):
+            continue
+        a = argparse.Namespace(name=name, width=c.get("width", 0), height=c.get("height", 0),
+                               rate=c.get("rate", 60), scale=c.get("scale", 1), transform=c.get("transform", 0),
+                               offset=c.get("offset", "0x0"), mirror=c.get("mirror"), primary=name == primary,
+                               hdr=1 if c.get("hdr") else None, vrr=1 if c.get("vrr") else None)
+        if a.width and a.height:
+            done.append(apply_display_settings(a))
+    return {"status": "ok", "restored": done}
 
 
 def main():
@@ -330,10 +369,14 @@ def main():
     apply_p.add_argument("--hdr", type=int, choices=[0, 1], default=None, help="Enable or disable HDR")
     apply_p.add_argument("--vrr", type=int, choices=[0, 1], default=None, help="Enable or disable VRR")
 
+    subparsers.add_parser("restore", help="Apply the saved display.json (run at login)")
+
     args = parser.parse_args()
 
     if args.action == "apply":
         result = apply_display_settings(args)
+    elif args.action == "restore":
+        result = restore_saved()
     else:
         result = get_display_info()
 

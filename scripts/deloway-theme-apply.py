@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deloway_dolphin  # noqa: E402
 import deloway_themes  # noqa: E402
 import deloway_theme_backup as backup  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deloway_hypr  # noqa: E402  (classic hyprctl keyword/dispatch on Hyprland 0.56 and 0.57+)
 
 
 def get_gsettings_value(key: str) -> str:
@@ -1429,7 +1431,7 @@ def sync_system_language(ui_lang: str, dry_run: bool = False):
 
     # 1. Update Hyprland environment keyword for all future dispatched execs
     try:
-        subprocess.run(["hyprctl", "keyword", "env", f"LANGUAGE,{lang_val}"], check=False, capture_output=True)
+        deloway_hypr.keyword("env", f"LANGUAGE,{lang_val}")
     except Exception as e:
         print(f"[deloway-theme] Note setting Hyprland env: {e}", file=sys.stderr)
 
@@ -2467,7 +2469,7 @@ def apply_qt_environment(dry_run: bool = False):
     if dry_run:
         return
     for k, v in qt_env.items():
-        subprocess.run(["hyprctl", "keyword", "env", f"{k},{v}"], capture_output=True, timeout=3)
+        deloway_hypr.keyword("env", f"{k},{v}")
     subprocess.run(["dbus-update-activation-environment", "--systemd"] + [f"{k}={v}" for k, v in qt_env.items()],
                    capture_output=True, timeout=5)
 
@@ -2645,7 +2647,7 @@ def refresh_gtk4_apps(ui_language: str, dry_run: bool = False):
                     break
                 time.sleep(0.1)
             rule = f"[workspace {ws} silent] " if ws else ""
-            subprocess.run(["hyprctl", "dispatch", "exec", rule + shlex.join(argv)], capture_output=True, timeout=3)
+            deloway_hypr.dispatch("exec " + rule + shlex.join(argv))
             print(f"[deloway-theme] Reopened {comm} with the new theme.")
         except Exception as e:
             print(f"[deloway-theme] Note reopening {comm}: {e}", file=sys.stderr)

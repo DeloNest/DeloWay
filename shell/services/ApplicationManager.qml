@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "."
 import Quickshell.Io
 
 Item {
@@ -44,7 +45,7 @@ Item {
             categories: ["System", "All"],
             comment: I18n.tr("app_store_desc"),
             startupClass: "pamac-manager",
-            execute: function() { Hyprland.dispatch("exec pamac-manager"); }
+            execute: function() { Hypr.dispatch("exec pamac-manager"); }
         });
         return list;
     }
@@ -335,29 +336,29 @@ Item {
             break;
         }
         root._setMinimized(a, true);                           // optimistic; event confirms
-        Hyprland.dispatch("movetoworkspacesilent " + root.minimizedWorkspace + ",address:" + a);
-        if (next) Hyprland.dispatch("focuswindow address:" + next);
+        Hypr.dispatch("movetoworkspacesilent " + root.minimizedWorkspace + ",address:" + a);
+        if (next) Hypr.dispatch("focuswindow address:" + next);
     }
     function restoreWindow(t) {
         const a = addressOf(t);
         if (!a) return;
         root._setMinimized(a, false);
-        Hyprland.dispatch("movetoworkspacesilent " + root.currentWorkspaceId() + ",address:" + a);
-        Hyprland.dispatch("focuswindow address:" + a);
+        Hypr.dispatch("movetoworkspacesilent " + root.currentWorkspaceId() + ",address:" + a);
+        Hypr.dispatch("focuswindow address:" + a);
     }
     function focusWindow(t) {
         if (!t) return;
         if (isMinimized(t)) { restoreWindow(t); return; }
         const a = addressOf(t);
-        if (a) Hyprland.dispatch("focuswindow address:" + a);   // also switches workspace
+        if (a) Hypr.dispatch("focuswindow address:" + a);   // also switches workspace
         else if (typeof t.activate === "function") t.activate();
     }
     function toggleMaximize(t) {
         const a = addressOf(t);
         if (!a) return;
         if (isMinimized(t)) restoreWindow(t);
-        Hyprland.dispatch("focuswindow address:" + a);
-        Hyprland.dispatch("fullscreen 1");                      // Hyprland "maximize" (keeps gaps/bar)
+        Hypr.dispatch("focuswindow address:" + a);
+        Hypr.dispatch("fullscreen 1");                      // Hyprland "maximize" (keeps gaps/bar)
     }
     // Hyprland "maximize" = fullscreen mode 1; reported via foreign-toplevel `maximized`
     // and, as a fallback, the IPC snapshot.
@@ -573,10 +574,10 @@ Item {
             return;
         }
         if (item.exec) {
-            Hyprland.dispatch("exec " + item.exec);
+            Hypr.dispatch("exec " + item.exec);
             return;
         }
-        Hyprland.dispatch("exec " + item.id);
+        Hypr.dispatch("exec " + item.id);
     }
 
     // ── Launching ─────────────────────────────────────────────────────────
@@ -616,9 +617,9 @@ Item {
             return;
         }
         if (app.exec) {
-            Hyprland.dispatch("exec " + app.exec);
+            Hypr.dispatch("exec " + app.exec);
             return;
         }
-        Hyprland.dispatch("exec " + app.id);
+        Hypr.dispatch("exec " + app.id);
     }
 }

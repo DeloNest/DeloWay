@@ -99,7 +99,7 @@ Item {
                     if (hl.wayland && hl.wayland.close) {
                         hl.wayland.close();
                     } else if (hl.address) {
-                        Hyprland.dispatch("closewindow address:" + hl.address);
+                        Hypr.dispatch("closewindow address:" + hl.address);
                     }
                 }
             };
@@ -207,7 +207,7 @@ Item {
                 secondaryIcon: root.iconForToplevel(mySecondary)
                 reduceMotion:  root.reduceMotion
 
-                onSwitchRequested:   (id) => Hyprland.dispatch("workspace " + id)
+                onSwitchRequested:   (id) => Hypr.dispatch("workspace " + id)
                 onCloseAllRequested: (id) => {
                     for (const t of myTops) { if (t && t.close) t.close(); }
                 }

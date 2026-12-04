@@ -19,7 +19,7 @@ sleep 0.5
 
 # 3. Spawn quickshell cleanly
 if command -v hyprctl >/dev/null 2>&1; then
-    hyprctl dispatch exec "quickshell -p $REPO_DIR/shell"
+    python3 "$REPO_DIR/scripts/deloway_hypr.py" dispatch exec "quickshell -p $REPO_DIR/shell"
 else
     nohup quickshell -p "$REPO_DIR/shell" >/dev/null 2>&1 &
 fi

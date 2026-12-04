@@ -92,8 +92,22 @@ export DELOWAY_DIR="$PROJECT_DIR"
 export DELOWAY_CONFIG="$SANDBOX/.config/deloway/deloway.json"
 export AQ_NO_MODIFIERS=1
 
+# Hyprland 0.57+ reads Lua only: the same conversion deloway-session does at login.
+# DELOWAY_NESTED_HYPRLAND runs another Hyprland binary (e.g. a newer one unpacked aside).
+HYPR_BIN="${DELOWAY_NESTED_HYPRLAND:-Hyprland}"
+HYPR_VER=$("$HYPR_BIN" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)
+if [ -n "$HYPR_VER" ] && [ "$(printf '%s\n0.57\n' "$HYPR_VER" | sort -V | head -1)" = "0.57" ]; then
+    export DELOWAY_HYPR_LUA=1
+    python3 "$PROJECT_DIR/scripts/deloway_hypr.py" conf2lua "$CONF" "${CONF%.conf}.lua" || exit 1
+    CONF="${CONF%.conf}.lua"
+else
+    export DELOWAY_HYPR_LUA=0
+fi
+
 command -v dbus-run-session >/dev/null 2>&1 || { echo "Error: dbus-run-session (dbus) is required." >&2; exit 1; }
-if command -v start-hyprland >/dev/null 2>&1; then
+if [ -n "${DELOWAY_NESTED_HYPRLAND:-}" ]; then
+    exec dbus-run-session -- "$HYPR_BIN" -c "$CONF"
+elif command -v start-hyprland >/dev/null 2>&1; then
     exec dbus-run-session -- start-hyprland -- -c "$CONF"
 else
     exec dbus-run-session -- Hyprland -c "$CONF"

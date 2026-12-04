@@ -20,6 +20,8 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deloway_hypr  # noqa: E402  (classic hyprctl keyword/dispatch on Hyprland 0.56 and 0.57+)
 
 REPO = Path(__file__).resolve().parent.parent
 CATALOG = REPO / "config" / "shortcuts.json"
@@ -144,7 +146,7 @@ def state(overrides):
 # ── apply ──
 
 def hyprctl_keyword(*args):
-    subprocess.run(["hyprctl", "keyword", *args], capture_output=True, timeout=5)
+    deloway_hypr.keyword(*args)
 
 
 def apply(overrides):
@@ -156,6 +158,20 @@ def apply(overrides):
             wanted[key_id(modmask(b["mods"]), b["key"])] = (
                 "bind" + a.get("flags", ""), expand(bind_line(a, b, b["mods"], b["key"])), disp, arg)
     catalog_pairs = {live_pair(a, b) for a in cat["actions"] for b in a["binds"]}
+
+    if deloway_hypr.lua_mode():
+        # Lua binds report their handler as a function, not "dispatcher, arg", so there is
+        # nothing to reconcile against: every catalog key is unbound and the wanted set bound
+        # again, in one eval (idempotent, and the user's own keys are not in the catalog).
+        # hl.unbind matches the key string as written ("CTRL + SUPER + T" is not
+        # "SUPER + CTRL + T"), so each key is unbound in every spelling it was bound with.
+        keys = {(b["mods"], b["key"]) for a in cat["actions"] for b in a["binds"]}
+        keys |= {tuple(x.strip() for x in w[1].split(",")[:2]) for w in wanted.values()}
+        lua = [deloway_hypr.lua_unbind(f"{m},{k}") for m, k in sorted(keys)]
+        lua += [deloway_hypr.lua_bind(kw, line) for kw, line, _, _ in wanted.values()]
+        rc, out = deloway_hypr._hyprctl(["eval", "\n".join(lua)])
+        print(json.dumps({"ok": rc == 0, "removed": len(keys), "added": len(wanted)}))
+        return
 
     have = {}
     for b in live_binds():

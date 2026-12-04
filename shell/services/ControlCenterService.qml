@@ -163,7 +163,7 @@ Item {
         enabled: ConfigManager.sleepTimeout > 0 && !root.keepAwake
         timeout: Math.max(60, ConfigManager.sleepTimeout * 60)
         respectInhibitors: true
-        onIsIdleChanged: Hyprland.dispatch(isIdle ? "dpms off" : "dpms on")
+        onIsIdleChanged: Hypr.dispatch(isIdle ? "dpms off" : "dpms on")
     }
     readonly property bool displayAsleep: screenIdle.isIdle
     readonly property bool screenSleepArmed: screenIdle.enabled

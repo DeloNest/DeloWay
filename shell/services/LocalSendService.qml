@@ -139,7 +139,7 @@ Item {
 
     function openApp() {
         if (app.running || root.appElsewhere) {
-            Hyprland.dispatch("focuswindow class:^(org\\.localsend\\.localsend_app)$");
+            Hypr.dispatch("focuswindow class:^(org\\.localsend\\.localsend_app)$");
             return;
         }
         root.appOpen = true;               // stops the peer; it starts the app once it is gone

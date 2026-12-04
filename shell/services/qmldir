@@ -26,3 +26,4 @@ singleton AudioMixerService 1.0 AudioMixerService.qml
 singleton FolderManager 1.0 FolderManager.qml
 singleton AudioNames 1.0 AudioNames.qml
 singleton MusicService 1.0 MusicService.qml
+singleton Hypr 1.0 Hypr.qml

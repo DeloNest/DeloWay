@@ -1008,7 +1008,7 @@
       "ar": "إلغاء تكبير المؤشر",
       "en": "Reset cursor zoom",
       "dispatcher": "exec",
-      "arg": "hyprctl keyword cursor:zoom_factor 1.0",
+      "arg": "$delowayDir/scripts/deloway_hypr.py keyword cursor:zoom_factor 1.0",
       "binds": [
         {
           "mods": "SUPER",
@@ -1022,7 +1022,7 @@
       "ar": "تكبير حول المؤشر",
       "en": "Zoom around the cursor",
       "dispatcher": "exec",
-      "arg": "hyprctl keyword cursor:zoom_factor 1.5",
+      "arg": "$delowayDir/scripts/deloway_hypr.py keyword cursor:zoom_factor 1.5",
       "binds": [
         {
           "mods": "SUPER",

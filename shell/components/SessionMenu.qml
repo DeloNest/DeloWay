@@ -84,7 +84,7 @@ PanelWindow {
 
     function logoutSession() {
         ShellState.closeSessionMenu();
-        Hyprland.dispatch("exit");
+        Hypr.dispatch("exit");
     }
 
     function rebootSystem() {

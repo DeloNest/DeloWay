@@ -14,6 +14,8 @@ import subprocess
 import configparser
 from datetime import datetime
 from pathlib import Path
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deloway_hypr  # noqa: E402  (classic hyprctl keyword/dispatch on Hyprland 0.56 and 0.57+)
 
 MANAGED_HEADER = "# managed by deloway\n"
 
@@ -210,9 +212,9 @@ def update_running_session(lang: str, dry_run: bool = False) -> None:
     if not dry_run:
         # 1. Hyprland runtime environment
         try:
-            subprocess.run(["hyprctl", "keyword", "env", f"LANGUAGE,{lang_val}"], capture_output=True, timeout=2)
-            subprocess.run(["hyprctl", "keyword", "env", f"LANG,{main_lang}"], capture_output=True, timeout=2)
-            subprocess.run(["hyprctl", "keyword", "env", f"LC_CTYPE,{ctype_locale(lang)}"], capture_output=True, timeout=2)
+            deloway_hypr.keyword("env", f"LANGUAGE,{lang_val}")
+            deloway_hypr.keyword("env", f"LANG,{main_lang}")
+            deloway_hypr.keyword("env", f"LC_CTYPE,{ctype_locale(lang)}")
         except Exception:
             pass
 

@@ -70,7 +70,7 @@ Item {
     }
 
     Component.onCompleted: {
-        Hyprland.dispatch("submap reset");     // a shell that died mid-recording left it on
+        Hypr.dispatch("submap reset");     // a shell that died mid-recording left it on
         root.apply();
     }
 
@@ -79,12 +79,12 @@ Item {
     // Settings window instead of running what they are bound to now.
     function startRecording() {
         root.recording = true;
-        Hyprland.dispatch("submap " + root.recordSubmap);
+        Hypr.dispatch("submap " + root.recordSubmap);
     }
     function stopRecording() {
         if (!root.recording) return;
         root.recording = false;
-        Hyprland.dispatch("submap reset");
+        Hypr.dispatch("submap reset");
     }
 
     // xkb keycode (Qt nativeScanCode on Wayland) → Hyprland key name. By position, so a

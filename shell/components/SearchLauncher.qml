@@ -129,21 +129,21 @@ PanelWindow {
             }
         } else if (item.type === "file") {
             if (item.data && item.data.path) {
-                Hyprland.dispatch("exec xdg-open '" + item.data.path.replace(/'/g, "'\\''") + "'");
+                Hypr.dispatch("exec xdg-open '" + item.data.path.replace(/'/g, "'\\''") + "'");
             }
         } else if (item.type === "web") {
-            Hyprland.dispatch("exec xdg-open 'https://duckduckgo.com/?q=" + encodeURIComponent(item.data.query) + "'");
+            Hypr.dispatch("exec xdg-open 'https://duckduckgo.com/?q=" + encodeURIComponent(item.data.query) + "'");
         } else if (item.type === "action") {
             if (item.id === "lock") {
                 ShellState.lock();
             } else if (item.id === "logout") {
-                Hyprland.dispatch("exit");
+                Hypr.dispatch("exit");
             } else if (item.id === "restart") {
-                Hyprland.dispatch("exec systemctl reboot");
+                Hypr.dispatch("exec systemctl reboot");
             } else if (item.id === "shutdown") {
-                Hyprland.dispatch("exec systemctl poweroff");
+                Hypr.dispatch("exec systemctl poweroff");
             } else if (item.id === "sleep") {
-                Hyprland.dispatch("exec systemctl suspend");
+                Hypr.dispatch("exec systemctl suspend");
             } else if (item.id === "theme-light") {
                 ConfigManager.theme = "light";
             } else if (item.id === "theme-dark") {

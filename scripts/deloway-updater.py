@@ -158,7 +158,7 @@ def apply_update(project_dir: Path) -> dict:
     subprocess.run(["fc-cache", "-f"], check=False, timeout=30)
 
     # Perform clean restart of Quickshell
-    restart_cmd = 'killall quickshell; sleep 1.5; hyprctl dispatch exec "quickshell -p ' + str(project_dir / "shell") + '"'
+    restart_cmd = 'killall quickshell; sleep 1.5; python3 ' + str(project_dir / "scripts" / "deloway_hypr.py") + ' dispatch exec "quickshell -p ' + str(project_dir / "shell") + '"'
     subprocess.Popen(["bash", "-c", restart_cmd])
 
     return {
@@ -232,7 +232,7 @@ def pacman_apply(project_dir: Path) -> dict:
         return {"success": False, "error": msg}
     after = pacman_info()["commit"]
     if after != before:                              # the shell itself changed: restart it
-        restart_cmd = 'sleep 1; killall quickshell; sleep 1.5; hyprctl dispatch exec "quickshell -p ' + str(project_dir / "shell") + '"'
+        restart_cmd = 'sleep 1; killall quickshell; sleep 1.5; python3 ' + str(project_dir / "scripts" / "deloway_hypr.py") + ' dispatch exec "quickshell -p ' + str(project_dir / "shell") + '"'
         subprocess.Popen(["bash", "-c", restart_cmd], start_new_session=True)
     out = r.stdout
     reboot = any(f"upgrading {p}" in out for p in REBOOT_PACKAGES)

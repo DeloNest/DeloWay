@@ -6,6 +6,9 @@ Queries and manages keyboard layouts and active layout state via Hyprland.
 import sys
 import json
 import subprocess
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import deloway_hypr  # noqa: E402  (classic hyprctl keyword/dispatch on Hyprland 0.56 and 0.57+)
 
 KNOWN_LAYOUTS = {
     "us": {"id": "us", "name": "English (US)", "native": "English (US)", "code": "EN"},
@@ -83,8 +86,8 @@ def set_layouts(codes):
         if not codes:
             codes = ["us"]
         layout_str = ",".join(codes)
-        subprocess.run(["hyprctl", "keyword", "input:kb_layout", layout_str], capture_output=True, text=True, timeout=2)
-        subprocess.run(["hyprctl", "keyword", "input:kb_options", "grp:alt_shift_toggle"], capture_output=True, text=True, timeout=2)
+        deloway_hypr.keyword("input:kb_layout", layout_str)
+        deloway_hypr.keyword("input:kb_options", "grp:alt_shift_toggle")
         return get_status()
     except Exception as e:
         return {"error": str(e)}

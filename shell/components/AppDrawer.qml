@@ -345,7 +345,7 @@ PanelWindow {
             else ShellState.openSettingsTab(item.id);
         } else if (item.type === "action") {
             if (item.id === "lock") ShellState.lock();
-            else if (item.id === "logout") Hyprland.dispatch("exit");
+            else if (item.id === "logout") Hypr.dispatch("exit");
             else if (item.id === "restart") Quickshell.execDetached(["systemctl", "reboot"]);
             else if (item.id === "shutdown") Quickshell.execDetached(["systemctl", "poweroff"]);
         }

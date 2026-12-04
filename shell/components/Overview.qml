@@ -195,12 +195,12 @@ PanelWindow {
 
     function focusWindow(address) {
         if (!address) return;
-        Hyprland.dispatch("focuswindow address:" + address);
+        Hypr.dispatch("focuswindow address:" + address);
         ShellState.closeOverview();
     }
 
     function goToWorkspace(wsId) {
-        Hyprland.dispatch("workspace " + wsId);
+        Hypr.dispatch("workspace " + wsId);
         ShellState.closeOverview();
     }
 
@@ -212,7 +212,7 @@ PanelWindow {
 
     function closeSelection() {
         const w = root.currentWindows[root.selectedWindowIndex];
-        if (w && w.address) Hyprland.dispatch("closewindow address:" + w.address);
+        if (w && w.address) Hypr.dispatch("closewindow address:" + w.address);
     }
 
     function resolveIcon(appId) {
@@ -593,7 +593,7 @@ PanelWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: if (windowCard.modelData.address) Hyprland.dispatch("closewindow address:" + windowCard.modelData.address)
+                                    onClicked: if (windowCard.modelData.address) Hypr.dispatch("closewindow address:" + windowCard.modelData.address)
                                 }
                             }
                         }
@@ -661,7 +661,7 @@ PanelWindow {
                             onReleased: {
                                 if (isDragging) {
                                     if (root.hoveredDropWsId > 0 && root.hoveredDropWsId !== root.selectedWorkspaceId)
-                                        Hyprland.dispatch("movetoworkspacesilent " + root.hoveredDropWsId + ",address:" + windowCard.modelData.address);
+                                        Hypr.dispatch("movetoworkspacesilent " + root.hoveredDropWsId + ",address:" + windowCard.modelData.address);
                                     root.draggedAddress = "";
                                     root.hoveredDropWsId = -1;
                                     isDragging = false;

@@ -55,6 +55,13 @@ hits=$(grep -rnE '"(ba)?sh", *"-c", *("[^"]*"|'"'"'[^'"'"']*'"'"') *\+' shell "$
 [[ -n "$hits" ]] && bad "string concatenated into sh -c:"$'\n'"$hits"
 hits=$(grep -rnE 'dispatch\("(switchxkblayout|keyword|reload|setcursor)' shell "${qml[@]}")
 [[ -n "$hits" ]] && bad "hyprctl command sent as a dispatcher (use execDetached hyprctl):"$'\n'"$hits"
+# Hyprland 0.57 is Lua-only: classic dispatchers/keywords go through Hypr.dispatch (QML)
+# or scripts/deloway_hypr.py, which translate for whichever Hyprland is running.
+hits=$(grep -rn 'Hyprland\.dispatch(' shell "${qml[@]}" | grep -v 'services/Hypr.qml')
+[[ -n "$hits" ]] && bad "Hyprland.dispatch() with classic syntax (use Hypr.dispatch):"$'\n'"$hits"
+hits=$(grep -rnE '"hyprctl", *("-i", *[^,]+, *)?"(keyword|dispatch|--batch)"|hyprctl +(keyword|dispatch|--batch) ' scripts bin --include=*.py --include=*.sh \
+       | grep -v 'deloway_hypr.py\|preflight.sh\|^\S*: *#')
+[[ -n "$hits" ]] && bad "hyprctl keyword/dispatch in a helper (use scripts/deloway_hypr.py):"$'\n'"$hits"
 # Theme-dependent colour picked inside a component: belongs in Theme.qml as a token.
 hits=$(grep -rnE 'Theme\.(isGlass|isDark|isLight) \?[^:]*Qt\.rgba|Theme\.(isGlass|isDark|isLight) \?[^:]*:[^,;]*Qt\.rgba' shell/components "${qml[@]}")
 [[ -n "$hits" ]] && bad "theme-dependent colour in a component (add a token to Theme.qml):"$'\n'"$hits"

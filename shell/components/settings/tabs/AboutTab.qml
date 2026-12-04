@@ -67,7 +67,7 @@ Item {
                 try { r = JSON.parse(this.text); } catch (e) {}
                 if (r.success) {
                     // Restart from Hyprland, not as our child: the restart kills this process.
-                    Quickshell.execDetached(["hyprctl", "dispatch", "exec", ConfigManager.projectDir + "/scripts/restart-shell.sh"]);
+                    Quickshell.execDetached(["python3", ConfigManager.projectDir + "/scripts/deloway_hypr.py", "dispatch", "exec", ConfigManager.projectDir + "/scripts/restart-shell.sh"]);
                 } else {
                     root.profileStatus = (I18n.isRTL ? "تعذّر الاستيراد: " : "Import failed: ") + (r.error || "");
                 }
