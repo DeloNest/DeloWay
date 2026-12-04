@@ -8,8 +8,9 @@ import "../services"
 // WorkspaceItem — one workspace in the collapsed Notch.
 //
 // Two styles:
-//   "icons":          App icons only (circle or pill). Empty active workspace shows a single
-//                     minimal neutral placeholder dot (Theme.wsDotSize). No numbers anywhere.
+//   "icons":          App icons only (circle or pill). The empty active workspace grows into
+//                     the same active circle as "numbers_icons" (same motion when switching),
+//                     with a small dot inside instead of the number. No numbers anywhere.
 //   "numbers_icons":  Workspace number AND app icons on each visible workspace.
 //                     Empty active workspace shows the number alone in the active pill.
 //
@@ -33,6 +34,7 @@ Item {
 
     // ── Derived state ─────────────────────────────────────────────────────
     readonly property bool isEmpty: !isActive && !hasTops
+    // Active with no window, in the icons style: the active circle with a dot inside.
     readonly property bool isEmptyActive: isActive && !hasTops && style === "icons"
     // Hover is meaningful only for active / occupied workspaces.
     readonly property bool hovered: wsMA.containsMouse && !isEmpty
@@ -56,9 +58,10 @@ Item {
                 return Math.max(Theme.wsPillBase, Math.ceil(numberMetrics.advanceWidth + 16));
             return 10 + Math.ceil(numberMetrics.advanceWidth) + Theme.wsPillIconGap + clusterW + 10;
         }
-        // style === "icons"
+        // style === "icons" — an empty active workspace is the active circle, exactly as
+        // in "numbers_icons", so switching moves the same way in both styles.
         if (shownIcons === 0)
-            return Theme.wsDotSize;
+            return Theme.wsPillBase;
         if (shownIcons === 1)
             return Theme.wsCircleSize;
         return clusterW + 14;
@@ -66,22 +69,19 @@ Item {
 
     // Slot size — the ONLY thing the row layout sees.
     readonly property int slotW: {
-        if (isEmptyActive) return Theme.wsEmptySlot;
         if (isActive) return pillW;
         if (!hasTops) return Theme.wsEmptySlot;
         if (style === "numbers_icons") return pillW;
         return shownIcons >= 2 ? (clusterW + 14) : Theme.wsCircleSize;
     }
     readonly property int shapeW: {
-        if (isEmptyActive) return Theme.wsDotSize;
         if (isActive) return pillW;
         if (!hasTops) return Theme.wsDotSize;
         if (style === "numbers_icons") return pillW;
         return shownIcons >= 2 ? (clusterW + 14) : Theme.wsCircleSize;
     }
     readonly property int shapeH: {
-        if (isEmptyActive) return Theme.wsDotSize;
-        if (isActive) return (shownIcons === 0 && style === "icons") ? Theme.wsDotSize : Theme.wsPillHeight;
+        if (isActive) return Theme.wsPillHeight;
         if (!hasTops) return Theme.wsDotSize;
         return Theme.wsCircleSize;
     }
@@ -125,7 +125,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.isActive && !root.isEmptyActive
+            visible: root.isActive
             color: Theme.wsActiveText
             opacity: root.hovered ? 0.08 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
@@ -140,6 +140,18 @@ Item {
             y: Math.round((shape.height - height) / 2)
             visible: root.style === "icons" && root.shownIcons > 0
             ringColor: root.isActive ? Theme.wsActiveBg : shape.color
+        }
+
+        // Empty active workspace (icons style): a dot where "numbers_icons" shows the number.
+        Rectangle {
+            anchors.centerIn: parent
+            visible: root.isEmptyActive
+            width: Theme.wsDotSize
+            height: Theme.wsDotSize
+            radius: width / 2
+            color: Theme.wsActiveText
+            opacity: root.shapeW >= Theme.wsPillBase - 2 ? 0.55 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.motionFast } }
         }
 
         // ── Style: "numbers_icons" ───────────────────────────────────────
