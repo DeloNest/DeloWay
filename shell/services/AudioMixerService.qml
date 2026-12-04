@@ -173,10 +173,12 @@ Item {
         root.appStreams = list;
     }
 
-    // Real-time event listener via pactl subscribe
+    // Real-time event listener via pactl subscribe. It never exits by itself, and nothing
+    // stopped it when the shell quit: every shell restart left one more `pactl subscribe`
+    // running (18 after a day). --pdeathsig makes the kernel end it when the shell goes.
     Process {
         id: eventProcess
-        command: ["pactl", "subscribe"]
+        command: ["setpriv", "--pdeathsig", "TERM", "--", "pactl", "subscribe"]
         running: true
 
         stdout: SplitParser {
