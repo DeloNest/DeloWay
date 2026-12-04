@@ -51,21 +51,30 @@ def sample_ram():
     except Exception:
         return 0.0, 0.0, 0.0
 
+_GPU_EXTRA = {}
+
 def sample_gpu():
+    """(has, pct, temp, vram_used, vram_total); NVIDIA extras land in _GPU_EXTRA."""
+    _GPU_EXTRA.clear()
     try:
         smi = subprocess.check_output(
-            ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"],
+            ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total,"
+             "name,power.draw,power.limit,clocks.gr,fan.speed", "--format=csv,noheader,nounits"],
             text=True,
             timeout=1,
             env=dict(os.environ, LC_ALL="C")
-        ).strip()
+        ).strip().splitlines()[0]
         parts = [p.strip() for p in smi.split(",")]
         if len(parts) >= 4:
-            gpu_pct = float(parts[0])
-            gpu_temp = float(parts[1])
-            gpu_vram_used = round(float(parts[2]) / 1024.0, 1)
-            gpu_vram_total = round(float(parts[3]) / 1024.0, 1)
-            return True, gpu_pct, gpu_temp, gpu_vram_used, gpu_vram_total
+            def num(i, cast=float):
+                try:
+                    return cast(float(parts[i]))
+                except (ValueError, IndexError):
+                    return None
+            _GPU_EXTRA.update({
+                "name": parts[4].replace("NVIDIA ", "").replace("GeForce ", "") if len(parts) > 4 else None,
+                "power": num(5), "powerLimit": num(6), "clock": num(7, int), "fan": num(8, int)})
+            return True, float(parts[0]), float(parts[1]), round(float(parts[2]) / 1024.0, 1), round(float(parts[3]) / 1024.0, 1)
     except Exception:
         pass
 
@@ -190,18 +199,6 @@ def find_nvme_temp():
             pass
     return None
 
-def sample_gpu_extra():
-    """Optional NVIDIA power/clock/name; returns (name, watts, mhz) or Nones."""
-    try:
-        out = subprocess.check_output(
-            ["nvidia-smi", "--query-gpu=name,power.draw,clocks.gr", "--format=csv,noheader,nounits"],
-            text=True, timeout=1, env=dict(os.environ, LC_ALL="C")).strip()
-        parts = [x.strip() for x in out.split(",")]
-        name = parts[0].replace("NVIDIA ", "").replace("GeForce ", "")
-        return name, round(float(parts[1]), 1), int(float(parts[2]))
-    except Exception:
-        return None, None, None
-
 _proc_prev = {}
 _proc_prev_t = None
 _CLK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
@@ -242,6 +239,96 @@ def sample_top_procs(limit=3):
     _proc_prev, _proc_prev_t = cur, now
     return out
 
+def cpu_model():
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    name = line.split(":", 1)[1].strip()
+                    for junk in ("(R)", "(TM)", " CPU", "Intel ", "AMD "):
+                        name = name.replace(junk, "")
+                    return " ".join(name.split("@")[0].split())
+    except Exception:
+        pass
+    return ""
+
+def sample_swap():
+    try:
+        with open("/proc/meminfo") as f:
+            m = dict(l.split(":") for l in f if ":" in l)
+        total = int(m["SwapTotal"].split()[0]) / 1048576
+        free = int(m["SwapFree"].split()[0]) / 1048576
+        return round(total - free, 1), round(total, 1)
+    except Exception:
+        return 0.0, 0.0
+
+_RAPL = "/sys/class/powercap/intel-rapl:0/energy_uj"
+_rapl_prev = None
+
+def sample_cpu_power():
+    """CPU package watts from the RAPL energy counter (None when unreadable)."""
+    global _rapl_prev
+    try:
+        with open(_RAPL) as f:
+            e = int(f.read().strip())
+    except Exception:
+        return None
+    now = time.time()
+    out = None
+    if _rapl_prev is not None:
+        de, dt = e - _rapl_prev[0], now - _rapl_prev[1]
+        if de >= 0 and dt > 0:
+            out = round(de / 1e6 / dt, 1)
+    _rapl_prev = (e, now)
+    return out
+
+_REAL_FS = {"ext4", "ext3", "btrfs", "xfs", "vfat", "ntfs", "ntfs3", "f2fs", "exfat", "fuseblk"}
+
+def sample_mounts():
+    """Every real filesystem once (bind/subvolume duplicates dropped), biggest first."""
+    seen, out = set(), []
+    try:
+        with open("/proc/mounts") as f:
+            for line in f:
+                src, target, fstype = line.split()[:3]
+                if fstype not in _REAL_FS or src in seen or target.startswith(("/snap", "/var/lib/docker")):
+                    continue
+                seen.add(src)
+                target = target.replace("\\040", " ")
+                used, total, pct = sample_disk(target)
+                if total > 0.05:
+                    out.append({"mount": target, "used": used, "total": total, "percent": pct})
+    except Exception:
+        pass
+    return sorted(out, key=lambda m: (m["mount"] != "/", -m["total"]))[:4]
+
+def read_diskstats():
+    """Bytes read/written on whole physical disks (sda, nvme0n1, vda, mmcblk0)."""
+    rd = wr = 0
+    try:
+        with open("/proc/diskstats") as f:
+            for line in f:
+                p = line.split()
+                name = p[2]
+                if not os.path.exists("/sys/block/" + name + "/device"):
+                    continue
+                rd += int(p[5]) * 512
+                wr += int(p[9]) * 512
+    except Exception:
+        pass
+    return rd, wr
+
+def local_ip():
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("192.0.2.1", 9))     # TEST-NET address: picks the route, sends nothing
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return ""
+
 def kernel_release():
     try:
         return os.uname().release.split("-")[0]
@@ -252,7 +339,11 @@ def main():
     cpu_hwmon_path = find_cpu_hwmon()
     nvme_path = find_nvme_temp()
     kernel = kernel_release()
-    gpu_name, _, _ = sample_gpu_extra()
+    cpu_name = cpu_model()
+    sample_cpu_power()
+    prev_rd, prev_wr = read_diskstats()
+    mounts = sample_mounts()
+    ip = local_ip()
     prev_cores = get_cores()
     prev_rx, prev_tx, _ = sample_net()
     prev_t = time.time()
@@ -277,7 +368,8 @@ def main():
         cpu_temp = sample_cpu_temp(cpu_hwmon_path)
         ram_used, ram_total, ram_pct = sample_ram()
         has_gpu, gpu_pct, gpu_temp, gpu_vram_used, gpu_vram_total = sample_gpu()
-        _, gpu_power, gpu_clock = sample_gpu_extra() if has_gpu else (None, None, None)
+        swap_used, swap_total = sample_swap()
+        cpu_power = sample_cpu_power()
         load, running, tasks = sample_load()
         disk_used, disk_total, disk_pct = sample_disk("/")
         cur_rx, cur_tx, iface = sample_net()
@@ -285,7 +377,14 @@ def main():
         dt = max(0.001, now - prev_t)
         rx_rate = max(0.0, (cur_rx - prev_rx) / dt) if dt >= 0.5 else 0.0
         tx_rate = max(0.0, (cur_tx - prev_tx) / dt) if dt >= 0.5 else 0.0
+        cur_rd, cur_wr = read_diskstats()
+        rd_rate = max(0.0, (cur_rd - prev_rd) / dt) if dt >= 0.5 else 0.0
+        wr_rate = max(0.0, (cur_wr - prev_wr) / dt) if dt >= 0.5 else 0.0
         prev_rx, prev_tx, prev_t = cur_rx, cur_tx, now
+        prev_rd, prev_wr = cur_rd, cur_wr
+        if tick % 15 == 0:                 # every ~30 s: these barely change
+            mounts = sample_mounts()
+            ip = local_ip()
         top_procs = sample_top_procs(3)
         tick += 1
 
@@ -304,9 +403,21 @@ def main():
             "netTx": round(tx_rate),
             "netIface": iface,
             "nvmeTemp": sample_cpu_temp(nvme_path),
-            "gpuName": gpu_name,
-            "gpuPower": gpu_power,
-            "gpuClock": gpu_clock,
+            "gpuName": _GPU_EXTRA.get("name"),
+            "gpuPower": _GPU_EXTRA.get("power"),
+            "gpuPowerLimit": _GPU_EXTRA.get("powerLimit"),
+            "gpuClock": _GPU_EXTRA.get("clock"),
+            "gpuFan": _GPU_EXTRA.get("fan"),
+            "cpuName": cpu_name,
+            "cpuPower": cpu_power,
+            "swapUsed": swap_used,
+            "swapTotal": swap_total,
+            "mounts": mounts,
+            "diskRead": round(rd_rate),
+            "diskWrite": round(wr_rate),
+            "netRxTotal": cur_rx,
+            "netTxTotal": cur_tx,
+            "ip": ip,
             "topProcs": top_procs,
             "cpu": cpu_pct,
             "cpuTemp": cpu_temp,

@@ -181,9 +181,6 @@ Item {
     property string defaultBrowser: "brave"
     property string defaultTerminal: "kitty"
     property string defaultFileManager: "thunar"
-    // Where the folded "now playing" and the open music player live: the Time capsule
-    // (true, on trial) or the Notch next to the workspaces (false). Never both.
-    property bool musicInTimeCapsule: true
     property string defaultEditor: "org.gnome.TextEditor"
     property string defaultMonitor: "missioncenter"
     // Defaults by file type (xdg-mime, applied by DefaultApps): a desktop id, "@browser"

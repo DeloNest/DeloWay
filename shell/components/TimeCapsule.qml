@@ -47,13 +47,35 @@ Item {
     readonly property real compactWidth: Math.max(132, compactContentRow.implicitWidth + 36)
 
     // ── Open geometry ─────────────────────────────────────────────────────
-    // The open capsule is the same home dashboard as the Notch (HomeDashboard): its own
-    // measured size, plus the alarm bar while an alarm rings. Width is capped by the room
-    // left of the Notch.
-    readonly property int dashPad: 10
+    // The open capsule is a system dashboard: System · Tasks · Startup. Width is capped by
+    // the room left of the Notch.
+    readonly property int dashPad: 14
     readonly property int dashGap: 8
-    readonly property real expandedWidth: Math.round(Math.min(home.requiredWidth + 20,
+    readonly property real expandedWidth: Math.round(Math.min(Math.round(660 * Math.max(1.0, Theme.fontScale)),
         root.width / 2 - ShellState.smartNotchCurrentWidth / 2 - root.capsuleGap - Theme.capsuleEdgeMargin))
+    readonly property int listHeight: 360
+
+    readonly property int tab: ShellState.timeCapsuleTab
+    readonly property real activePageHeight: tab === ShellState.tcTasks ? tasksPage.implicitHeight
+                                           : (tab === ShellState.tcStartup ? startupPage.implicitHeight : systemPage.implicitHeight)
+    property real pageHeight: activePageHeight
+    Behavior on pageHeight {
+        enabled: root.isExpanded
+        NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter }
+    }
+    readonly property real slideSign: I18n.isRTL ? -1 : 1
+    readonly property int slideDistance: 28
+
+    Shortcut {
+        sequence: "Ctrl+Tab"
+        enabled: root.isExpanded
+        onActivated: ShellState.setTimeCapsuleTab((root.tab + 1) % ShellState.tcTabCount)
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+Tab"
+        enabled: root.isExpanded
+        onActivated: ShellState.setTimeCapsuleTab((root.tab + ShellState.tcTabCount - 1) % ShellState.tcTabCount)
+    }
     // Exact content height from the layout itself (expandedCol never goes invisible, it
     // only fades), so the frame always opens to precisely the size of its sections.
     property real expandedHeight: Math.ceil(expandedCol.implicitHeight + root.dashPad * 2)
@@ -306,23 +328,6 @@ Item {
                     visible: ConfigManager.timeCapsuleShowShortDate
                 }
 
-                // ── Now playing (the same mini player as the Notch) ──
-                Rectangle {
-                    visible: compactMusic.visible
-                    Layout.preferredWidth: 1
-                    Layout.preferredHeight: 20
-                    Layout.alignment: Qt.AlignVCenter
-                    color: Theme.notchBorder
-                }
-                MiniMusicPlayer {
-                    id: compactMusic
-                    visible: ConfigManager.musicInTimeCapsule && MusicService.hasPlayer
-                    animate: !root.isExpanded
-                    Layout.alignment: Qt.AlignVCenter
-                    // Laid out exactly as in the Notch (cover first, transport last).
-                    LayoutMirroring.enabled: false
-                    LayoutMirroring.childrenInherit: true
-                }
             }
 
             MouseArea {
@@ -371,7 +376,7 @@ Item {
         // EXPANDED VIEW — tabbed mini-dashboard
         //   Header   : clock · date · Hijri · [Time | System] switcher · collapse
         //   Hairline : day progress
-        //   Body     : the date (week around today) and the music — nothing else.
+        //   Body     : System (hardware) · Tasks (apps, background, services) · Startup
         // ═══════════════════════════════════════════════════════════════════
         ColumnLayout {
             id: expandedCol
@@ -422,13 +427,120 @@ Item {
                 }
             }
 
-            // ── Home: music (or the clock) + month and its days, as in the Notch ──
-            HomeDashboard {
-                id: home
+            // ── Header: clock · tabs · collapse ─────────────────────────
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: home.requiredHeight
-                showMusic: ConfigManager.musicInTimeCapsule
-                active: root.isExpanded
+                spacing: Theme.space12
+
+                RowLayout {
+                    spacing: Theme.space6
+                    Text {
+                        text: root.expandedClockDigits
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(20)
+                        font.weight: Font.Bold
+                        font.features: { "tnum": 1 }
+                        color: Theme.notchText
+                        renderType: Theme.renderType
+                    }
+                    Text {
+                        text: root.formattedAmPm
+                        visible: text.length > 0
+                        font.family: Theme.typography.fontFamily
+                        font.pixelSize: Theme.fontSize(11)
+                        font.weight: Font.DemiBold
+                        color: Theme.notchTextSecondary
+                        renderType: Theme.renderType
+                        Layout.alignment: Qt.AlignBaseline
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                TabSwitcher {
+                    currentIndex: root.tab
+                    tabs: [
+                        { label: I18n.isRTL ? "النظام" : "System",        icon: "utilities-system-monitor-symbolic" },
+                        { label: I18n.isRTL ? "المهام" : "Tasks",         icon: "view-list-symbolic" },
+                        { label: I18n.isRTL ? "بدء التشغيل" : "Startup",  icon: "system-run-symbolic" }
+                    ]
+                    onActivated: (i) => ShellState.setTimeCapsuleTab(i)
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    radius: 13
+                    color: tcCollapseMa.containsMouse ? Theme.notchSurfaceHover : Theme.notchSurface
+                    border.color: Theme.notchBorderSubtle
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+                    SymbolicIcon {
+                        anchors.centerIn: parent
+                        iconSize: 12
+                        source: "go-up-symbolic"
+                        iconColor: tcCollapseMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                    }
+                    MouseArea {
+                        id: tcCollapseMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ShellState.closeTimeCapsule()
+                    }
+                }
+            }
+
+            // ── Pages ────────────────────────────────────────────────────
+            Item {
+                id: pageViewport
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.pageHeight
+                clip: true
+
+                SystemPage {
+                    id: systemPage
+                    readonly property bool current: root.tab === ShellState.tcSystem
+                    width: pageViewport.width
+                    dashGap: root.dashGap
+                    live: root.isExpanded && current
+                    enabled: current
+                    x: current ? 0 : -root.slideSign * root.slideDistance
+                    opacity: current ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                }
+                TasksPage {
+                    id: tasksPage
+                    readonly property bool current: root.tab === ShellState.tcTasks
+                    width: pageViewport.width
+                    dashGap: root.dashGap
+                    listHeight: root.listHeight
+                    live: root.isExpanded && current
+                    enabled: current
+                    x: current ? 0 : (root.tab > ShellState.tcTasks ? -root.slideSign : root.slideSign) * root.slideDistance
+                    opacity: current ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                }
+                StartupPage {
+                    id: startupPage
+                    readonly property bool current: root.tab === ShellState.tcStartup
+                    width: pageViewport.width
+                    dashGap: root.dashGap
+                    listHeight: root.listHeight
+                    live: root.isExpanded && current
+                    enabled: current
+                    x: current ? 0 : root.slideSign * root.slideDistance
+                    opacity: current ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                }
             }
         }
     }

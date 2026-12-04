@@ -30,10 +30,7 @@ Item {
         return homeDashboard.requiredHeight;
     }
 
-    // The music lives here unless Settings put it in the Time capsule (trial: one capsule
-    // shows it at a time, never both).
-    readonly property bool musicHere: !ConfigManager.musicInTimeCapsule
-    readonly property bool hasPlayer: root.musicHere && MusicService.hasPlayer
+    readonly property bool hasPlayer: MusicService.hasPlayer
 
     // Notification State
     property var activeNotification: null
@@ -320,7 +317,6 @@ Item {
         HomeDashboard {
             id: homeDashboard
             anchors.fill: parent
-            showMusic: root.musicHere
             active: root.expanded && ShellState.smartNotchExpanded && ShellState.smartNotchTab === 0
             opacity: root.viewMode !== "notification" ? 1 : 0
             visible: opacity > 0.01

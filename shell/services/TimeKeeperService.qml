@@ -144,8 +144,7 @@ Item {
         root.notify(I18n.tr("tk_alarm", "Alarm"), root.pad2(root.alarmHour) + ":" + root.pad2(root.alarmMinute), "alarm-symbolic", "critical");
         alarmSound.running = true;
         ringTimeout.restart();
-        // Surface the Stop / Snooze controls wherever the user is.
-        ShellState.timeCapsuleTab = ShellState.tcAlarm;
+        // Surface the Stop / Snooze bar (top of the open Time capsule) wherever the user is.
         ShellState.openTimeCapsule();
     }
     function stopRinging() {

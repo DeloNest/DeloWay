@@ -50,6 +50,9 @@ ShellRoot {
         // Shortcuts changed in Settings are runtime binds: start the service so it applies
         // them now (it re-applies after every Hyprland config reload).
         ShortcutService.refresh();
+        // Startup apps (Time capsule → Startup): Hyprland does not read ~/.config/autostart,
+        // so DeloWay starts the enabled ones, once per session (a restart does not repeat it).
+        Quickshell.execDetached(["python3", ConfigManager.projectDir + "/scripts/deloway-startup.py", "run"]);
         const screenCount = Quickshell.screens.length;
         console.log("[Deloway] Shell initialised — " + screenCount + " screen(s), " + "Fluent components loaded, " + "DeloOS services ready.");
     }

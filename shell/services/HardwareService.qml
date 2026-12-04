@@ -7,7 +7,7 @@ import "."
 QtObject {
     id: root
 
-    // Active ONLY while the System tab of the expanded TimeCapsule is on screen.
+    // Active ONLY while the System page of the open Time capsule is on screen.
     readonly property bool active: ShellState.timeCapsuleExpanded
                                    && ShellState.timeCapsuleTab === ShellState.tcSystem
 
@@ -34,8 +34,12 @@ QtObject {
     property var gpuClock: null      // MHz
     property var gpuVramUsed: null   // GB
     property var gpuVramTotal: null  // GB
+    property var gpuPowerLimit: null // watts
+    property var gpuFan: null        // %
 
     // CPU extras
+    property string cpuName: ""
+    property var cpuPower: null      // package watts (RAPL), null when unreadable
     property var cores: []           // per-logical-CPU load, 0..100
     property var cpuFreq: null       // average MHz
     property var loadAvg: [0, 0, 0]
@@ -45,17 +49,27 @@ QtObject {
     // RAM (numeric)
     property real ramUsedGb: 0
     property real ramTotalGb: 0
+    property real swapUsedGb: 0
+    property real swapTotalGb: 0
 
     // Storage (root filesystem) + NVMe temperature
     property real diskUsedGb: 0
     property real diskTotalGb: 0
     property real diskUsage: 0.0
     property var nvmeTemp: null
+    property var mounts: []          // [{ mount, used, total, percent }]
+    property real diskRead: 0        // bytes/s, all physical disks
+    property real diskWrite: 0
+    property var diskReadHistory: []
+    property var diskWriteHistory: []
 
     // Network throughput (bytes/second, physical interfaces only)
     property real netRx: 0
     property real netTx: 0
     property string netIface: ""
+    property real netRxTotal: 0      // bytes since boot
+    property real netTxTotal: 0
+    property string ip: ""
 
     // System
     property int uptimeSec: 0
@@ -75,6 +89,13 @@ QtObject {
         if (b >= 1048576) return (b / 1048576).toFixed(b >= 10485760 ? 0 : 1) + " MB/s";
         if (b >= 1024) return (b / 1024).toFixed(b >= 10240 ? 0 : 1) + " KB/s";
         return Math.round(b) + " B/s";
+    }
+
+    function formatBytes(b) {
+        b = Math.max(0, b || 0);
+        if (b >= 1073741824) return (b / 1073741824).toFixed(b >= 10737418240 ? 0 : 1) + " GB";
+        if (b >= 1048576) return (b / 1048576).toFixed(0) + " MB";
+        return (b / 1024).toFixed(0) + " KB";
     }
 
     function formatUptime(sec, rtl) {
@@ -150,6 +171,22 @@ QtObject {
                 root.gpuTempText = "—";
                 root.gpuVramText = "—";
             }
+
+            // Extras (names, power, fan, swap, disks, network totals)
+            if (d.cpuName) root.cpuName = d.cpuName;
+            root.cpuPower = (d.cpuPower !== undefined) ? d.cpuPower : null;
+            root.gpuPowerLimit = (d.gpuPowerLimit !== undefined) ? d.gpuPowerLimit : null;
+            root.gpuFan = (d.gpuFan !== undefined) ? d.gpuFan : null;
+            if (d.swapTotal !== undefined) { root.swapUsedGb = d.swapUsed || 0; root.swapTotalGb = d.swapTotal || 0; }
+            if (d.mounts !== undefined) root.mounts = d.mounts || [];
+            if (d.diskRead !== undefined) {
+                root.diskRead = d.diskRead;
+                root.diskWrite = d.diskWrite || 0;
+                root.diskReadHistory = pushHistory(root.diskReadHistory, d.diskRead, 30);
+                root.diskWriteHistory = pushHistory(root.diskWriteHistory, d.diskWrite || 0, 30);
+            }
+            if (d.netRxTotal !== undefined) { root.netRxTotal = d.netRxTotal; root.netTxTotal = d.netTxTotal || 0; }
+            if (d.ip !== undefined) root.ip = d.ip || "";
 
             // CPU extras
             if (d.cores !== undefined) root.cores = d.cores || [];
