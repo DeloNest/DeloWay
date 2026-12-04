@@ -1280,7 +1280,8 @@ Item {
             root.run(["python3", root.projectDir + "/scripts/deloway_dolphin.py", "terminal", clean]);
         } else if (cat === "fileManager") {
             root.defaultFileManager = clean;
-            root.run(["xdg-mime", "default", desktopFile, "inode/directory"]);
+            // Folders, the trash and "show in folder" (FileManager1) all follow the choice.
+            root.run(["python3", root.projectDir + "/scripts/deloway-theme-apply.py", "--file-manager", desktopFile.replace(/\.desktop$/, "")]);
         } else if (cat === "editor") {
             root.defaultEditor = clean;
             // Plain text and every script / source type: text/plain alone left shell

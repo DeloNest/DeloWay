@@ -1260,47 +1260,102 @@ def configure_thunar_defaults(dry_run: bool = False):
         print(f"[deloway-theme] Note configuring Thunar defaults: {e}", file=sys.stderr)
 
 
-def sync_default_file_manager(dry_run: bool = False):
-    """Ensure Thunar is configured as the default file manager and handles org.freedesktop.FileManager1."""
-    # 1. xdg-mime defaults
+# How each known file manager answers org.freedesktop.FileManager1 ("show in folder").
+FILE_MANAGERS = {
+    "thunar.desktop": ("/usr/bin/Thunar --gapplication-service", "thunar.service"),
+    "org.gnome.Nautilus.desktop": ("/usr/bin/nautilus --gapplication-service", ""),
+    "org.kde.dolphin.desktop": ("/usr/bin/dolphin --daemon", "plasma-dolphin.service"),
+    "nemo.desktop": ("/usr/bin/nemo --no-default-window", ""),
+}
+FILE_MANAGER_ALIASES = {
+    "thunar": "thunar.desktop", "nautilus": "org.gnome.Nautilus.desktop",
+    "dolphin": "org.kde.dolphin.desktop", "nemo": "nemo.desktop", "pcmanfm": "pcmanfm.desktop",
+}
+
+
+def chosen_file_manager(u_cfg: dict) -> str:
+    """Desktop file of the file manager picked in DeloWay (Settings → Default apps), if installed."""
+    apps = u_cfg.get("defaultApps", {}) if isinstance(u_cfg.get("defaultApps"), dict) else {}
+    wanted = str(apps.get("fileManager") or "thunar").strip()
+    wanted = wanted[:-len(".desktop")] if wanted.endswith(".desktop") else wanted
+    dirs = [data_home()] + [Path(d) for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+    for name in (FILE_MANAGER_ALIASES.get(wanted.lower(), ""), wanted + ".desktop", wanted.lower() + ".desktop"):
+        if name and any((d / "applications" / name).is_file() for d in dirs):
+            return name
+    return "thunar.desktop"
+
+
+def _remove_if_ours(path: Path, marker: str, dry_run: bool) -> bool:
+    """Delete a file this engine wrote (recognised by marker); leave anyone else's alone."""
+    try:
+        if not path.is_file() or marker not in path.read_text(encoding="utf-8"):
+            return False
+    except OSError:
+        return False
+    if dry_run:
+        print(f"[dry-run] Would remove: {path}")
+        return True
+    backup.record(path)
+    path.unlink(missing_ok=True)
+    print(f"[deloway-theme] Removed: {path}")
+    return True
+
+
+def sync_default_file_manager(u_cfg: dict, dry_run: bool = False):
+    """Make the file manager chosen in DeloWay the system's one: folders, the trash and
+    "show in folder" (org.freedesktop.FileManager1) all open in it. This used to force
+    Thunar on every theme apply, whatever the user had picked."""
+    desktop = chosen_file_manager(u_cfg)
+    # 1. xdg-mime defaults (xdg-open on a folder or trash://)
     if not dry_run:
         backup.record(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "mimeapps.list")
     for mime in ("inode/directory", "x-scheme-handler/trash"):
         if dry_run:
-            print(f"[dry-run] xdg-mime default thunar.desktop {mime}")
+            print(f"[dry-run] xdg-mime default {desktop} {mime}")
         else:
             try:
-                subprocess.run(["xdg-mime", "default", "thunar.desktop", mime], capture_output=True, check=False)
+                subprocess.run(["xdg-mime", "default", desktop, mime], capture_output=True, check=False)
             except Exception:
                 pass
 
-    # 2. D-Bus activation override
-    dbus_service_dir = data_home() / "dbus-1" / "services"
-    dbus_service_file = dbus_service_dir / "org.freedesktop.FileManager1.service"
-    dbus_service_content = (
-        "[D-BUS Service]\n"
-        "Name=org.freedesktop.FileManager1\n"
-        "Exec=/usr/bin/Thunar --gapplication-service\n"
-        "SystemdService=thunar.service\n"
-    )
-    if not dry_run:
-        dbus_service_dir.mkdir(parents=True, exist_ok=True)
-    atomic_write_if_changed(dbus_service_file, dbus_service_content, dry_run=dry_run)
+    # 2. D-Bus activation: several file managers install a FileManager1 service and the
+    # bus picks one at random; the user-level file wins over all of them.
+    exec_line, systemd_unit = FILE_MANAGERS.get(desktop, ("", ""))
+    dbus_service_file = data_home() / "dbus-1" / "services" / "org.freedesktop.FileManager1.service"
+    marker = "# Written by DeloWay"
+    if exec_line:
+        content = (f"{marker} (default file manager: {desktop})\n"
+                   "[D-BUS Service]\n"
+                   "Name=org.freedesktop.FileManager1\n"
+                   f"Exec={exec_line}\n"
+                   + (f"SystemdService={systemd_unit}\n" if systemd_unit else ""))
+        # Files from before the marker existed are recognised by their Thunar line.
+        if dbus_service_file.is_file() and marker not in dbus_service_file.read_text(encoding="utf-8", errors="replace") \
+                and "Thunar --gapplication-service" not in dbus_service_file.read_text(encoding="utf-8", errors="replace"):
+            print(f"[deloway-theme] Keeping {dbus_service_file} (not written by DeloWay)")
+        else:
+            atomic_write_if_changed(dbus_service_file, content, dry_run=dry_run)
+    else:
+        _remove_if_ours(dbus_service_file, marker, dry_run) or \
+            _remove_if_ours(dbus_service_file, "Thunar --gapplication-service", dry_run)
 
-    # 3. Systemd user service override for plasma-dolphin.service (which D-Bus delegates to on Arch)
+    # 3. Arch's Dolphin service points the bus at plasma-dolphin.service: send that to the
+    # chosen app too, unless the chosen app is Dolphin itself.
     systemd_user_dir = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "systemd" / "user"
     dolphin_override = systemd_user_dir / "plasma-dolphin.service"
-    dolphin_override_content = (
-        "[Unit]\n"
-        "Description=Thunar file manager (FileManager1 implementation)\n\n"
-        "[Service]\n"
-        "ExecStart=\n"
-        "ExecStart=/usr/bin/Thunar --gapplication-service\n"
-        "BusName=org.freedesktop.FileManager1\n"
-    )
-    if not dry_run:
-        systemd_user_dir.mkdir(parents=True, exist_ok=True)
-    changed = atomic_write_if_changed(dolphin_override, dolphin_override_content, dry_run=dry_run)
+    changed = False
+    if exec_line and desktop != "org.kde.dolphin.desktop":
+        content = (
+            "[Unit]\n"
+            f"Description=DeloWay default file manager ({desktop}) for FileManager1\n\n"
+            "[Service]\n"
+            "ExecStart=\n"
+            f"ExecStart={exec_line}\n"
+            "BusName=org.freedesktop.FileManager1\n"
+        )
+        changed = atomic_write_if_changed(dolphin_override, content, dry_run=dry_run)
+    else:
+        changed = _remove_if_ours(dolphin_override, "BusName=org.freedesktop.FileManager1", dry_run)
     if changed and not dry_run:
         try:
             subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True, check=False)
@@ -2500,7 +2555,16 @@ def main():
     parser.add_argument("--radius", type=float, default=-1.0, help="Shell corner radius setting in px (Settings → Appearance)")
     parser.add_argument("--revert", action="store_true",
                         help="Restore every file and setting the engine changed, as it was before its first run")
+    parser.add_argument("--file-manager", type=str, default="",
+                        help="Only make this file manager (desktop id) the system's one, then exit")
     args = parser.parse_args()
+
+    if args.file_manager:
+        _, cfg = read_user_config()
+        apps = dict(cfg.get("defaultApps") or {})
+        apps["fileManager"] = args.file_manager
+        sync_default_file_manager({**cfg, "defaultApps": apps}, dry_run=args.dry_run)
+        return
 
     if args.revert:
         sys.exit(1 if backup.revert(dry_run=args.dry_run) else 0)
@@ -2613,7 +2677,7 @@ def main():
 
     # 9. Configure Thunar defaults & default file manager service
     configure_thunar_defaults(dry_run=args.dry_run)
-    sync_default_file_manager(dry_run=args.dry_run)
+    sync_default_file_manager(u_cfg, dry_run=args.dry_run)
 
     # 10. Kitty colours & live reload (this session's windows only)
     sync_kitty_theme(theme, config_home, dry_run=args.dry_run)
