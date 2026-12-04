@@ -203,6 +203,8 @@ Item {
     // LocalSend app's own favourites once).
     property var shareDevices: null
     property var musicLaunchTarget: ({ "type": "app", "value": "spotify", "webApp": false })
+    // Screen recorder (Super+R): the last choices, used again next time.
+    property var recorder: ({ "mode": "area", "audio": "none", "format": "mp4", "fps": 60, "countdown": false })
 
     // System & Localization Settings
     property string uiLanguage: "en"
@@ -620,6 +622,8 @@ Item {
                 if (cfg.defaultApps.archive) root.defaultArchiveManager = cfg.defaultApps.archive;
                 root.fileTypeDefaultsApplied = !!cfg.defaultApps.fileTypesApplied;
             }
+            if (cfg.recorder && typeof cfg.recorder === "object")
+                root.recorder = Object.assign({}, root.recorder, cfg.recorder);
             if (cfg.music) {
                 if (cfg.music.preferredPlayer !== undefined) root.musicPreferredPlayer = cfg.music.preferredPlayer;
                 if (cfg.music.launchTarget !== undefined) root.musicLaunchTarget = cfg.music.launchTarget;
@@ -1329,6 +1333,13 @@ Item {
         saveConfig();
     }
 
+    function setRecorderOption(key, value) {
+        const r = Object.assign({}, root.recorder);
+        r[key] = value;
+        root.recorder = r;
+        saveConfig();
+    }
+
     function setMusicLaunchTarget(target) {
         if (!target) return;
         root.musicLaunchTarget = target;
@@ -1538,6 +1549,7 @@ Item {
                 archive: root.defaultArchiveManager,
                 fileTypesApplied: root.fileTypeDefaultsApplied
             },
+            recorder: root.recorder,
             music: {
                 preferredPlayer: root.musicPreferredPlayer,
                 launchTarget: root.musicLaunchTarget

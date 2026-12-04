@@ -153,6 +153,7 @@ QtObject {
     // Settings → Apps shows a details card for this desktop id (set by the app menu).
     property string appInfoId: ""
     property bool screenshotToolOpen: false
+    property bool recorderOpen: false       // Super+R panel (ScreenshotManager.toggleRecorder)
     // ── Cheat Sheet ────────────────────────────────────────
     property bool cheatSheetOpen: false
     // ── Shell Visibility / Immersion Mode (Super key toggle) ────────

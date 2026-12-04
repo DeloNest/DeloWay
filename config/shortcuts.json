@@ -991,27 +991,13 @@
     {
       "id": "record",
       "group": "tools",
-      "ar": "تسجيل منطقة (بدون صوت)",
-      "en": "Record a region (no sound)",
-      "dispatcher": "exec",
-      "arg": "$delowayDir/scripts/record.sh toggle area mp4",
+      "ar": "تسجيل الشاشة (فتح الخيارات / إيقاف)",
+      "en": "Screen recording (options / stop)",
+      "dispatcher": "global",
+      "arg": "quickshell:recorderToggle",
       "binds": [
         {
-          "mods": "SUPER ALT",
-          "key": "R"
-        }
-      ]
-    },
-    {
-      "id": "record_audio",
-      "group": "tools",
-      "ar": "تسجيل منطقة (مع الصوت)",
-      "en": "Record a region (with sound)",
-      "dispatcher": "exec",
-      "arg": "$delowayDir/scripts/record.sh toggle area mp4 audio",
-      "binds": [
-        {
-          "mods": "SUPER SHIFT ALT",
+          "mods": "SUPER",
           "key": "R"
         }
       ]

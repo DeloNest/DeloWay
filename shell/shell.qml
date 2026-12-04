@@ -134,6 +134,12 @@ ShellRoot {
     }
 
     GlobalShortcut {
+        name: "recorderToggle"
+        description: "Screen recording: open the recorder, or stop a recording (Super + R)"
+        onPressed: ScreenshotManager.toggleRecorder()
+    }
+
+    GlobalShortcut {
         name: "cheatsheetToggle"
         description: "Toggles the Deloway Cheat Sheet (Super + T)"
         onPressed: ShellState.toggleCheatSheet()
@@ -245,6 +251,21 @@ ShellRoot {
 
         function toggleNotifications() {
             ShellState.toggleNotifications();
+        }
+
+        // ── Screen recording (Super+R) ──────────────────────────────────────
+        function toggleRecorder() {
+            ScreenshotManager.toggleRecorder();
+        }
+
+        // Start right away with the remembered options; mode "" keeps the remembered one
+        // (area | full | window).
+        function startRecording(mode: string) {
+            ScreenshotManager.startRecording(mode ? { mode: mode } : {});
+        }
+
+        function stopRecording() {
+            ScreenshotManager.stopRecording();
         }
 
         function setSmartNotchTab(tab: string) {
@@ -916,6 +937,26 @@ ShellRoot {
 
                 }
 
+            }
+
+            LazyWindowLoader {
+                shouldOpen: ShellState.recorderOpen
+
+                sourceComponent: Component {
+                    RecorderPanel {
+                        targetScreen: screenScope.modelData
+                    }
+                }
+            }
+
+            LazyWindowLoader {
+                shouldOpen: ScreenshotManager.recordCountdown > 0
+
+                sourceComponent: Component {
+                    RecorderCountdown {
+                        targetScreen: screenScope.modelData
+                    }
+                }
             }
 
             LazyWindowLoader {

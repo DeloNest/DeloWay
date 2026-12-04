@@ -42,9 +42,9 @@ PanelWindow {
             } else if (mode === "fullscreen") {
                 ScreenshotManager.captureFullScreen();
             } else if (mode === "record-mp4") {
-                ScreenshotManager.startRecording("area", "mp4");
+                ScreenshotManager.startRecording({ mode: "area", format: "mp4" });
             } else if (mode === "record-gif") {
-                ScreenshotManager.startRecording("area", "gif");
+                ScreenshotManager.startRecording({ mode: "area", format: "gif" });
             }
         }
     }
