@@ -1655,6 +1655,53 @@ Item {
         return root.enDays[d.getDay()].slice(0, 3) + ", " + root.enMonths[d.getMonth()].slice(0, 3) + " " + d.getDate();
     }
 
+    // Umm al-Qura month lengths (bit m-1 set = 30 days), 1440–1455 AH.
+    readonly property var ummAlQura: ({
+        1440: 698, 1441: 1461, 1442: 1450, 1443: 3413, 1444: 2714,
+        1445: 2350, 1446: 622, 1447: 1373, 1448: 2778, 1449: 1748,
+        1450: 1701, 1451: 2855, 1452: 2637, 1453: 1197, 1454: 1389, 1455: 2906
+    })
+
+    // { day, month, year } in the Umm al-Qura calendar (Saudi official).
+    function hijriDate(d) {
+        if (!d) return { day: 1, month: 1, year: 1448 };
+        const epoch = new Date(2018, 8, 11);              // 1 Muharram 1440
+        let days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - epoch) / 86400000);
+        let y = 1440, m = 1;
+        while (days >= 0 && y <= 1455) {
+            const len = ((root.ummAlQura[y] || 0) & (1 << (m - 1))) ? 30 : 29;
+            if (days < len) return { day: days + 1, month: m, year: y };
+            days -= len;
+            if (++m > 12) { m = 1; y++; }
+        }
+        return { day: 1, month: 1, year: 1448 };
+    }
+
+    // The date next to the folded clock (Settings → Top bar → Time capsule):
+    //   calendar "hijri" | "gregorian" · style "numeric" (1448/06/24) | "named" (24 جمادى
+    //   الآخرة) · weekday: prefix the day's name.
+    // Numbers are zero-padded so the capsule keeps its width from one day to the next.
+    function compactDate(d, calendar, style, weekday) {
+        if (!d) return "";
+        const hijri = calendar !== "gregorian";
+        const h = hijri ? root.hijriDate(d) : null;
+        const y = hijri ? h.year : d.getFullYear();
+        const m = hijri ? h.month : d.getMonth() + 1;
+        const day = hijri ? h.day : d.getDate();
+        const pad = (n) => (n < 10 ? "0" : "") + n;
+        let text;
+        if (style === "named") {
+            const month = hijri ? (root.isRTL ? root.hijriMonthsAr : root.hijriMonthsEn)[m - 1]
+                                : (root.isRTL ? root.arMonths[m - 1] : root.enMonths[m - 1].slice(0, 3));
+            text = root.isRTL ? root.digits(day) + " " + month : month + " " + day;
+        } else {
+            text = root.number(y + "/" + pad(m) + "/" + pad(day));
+        }
+        if (weekday)
+            text = (root.isRTL ? root.arDays[d.getDay()] + "، " : root.enDays[d.getDay()].slice(0, 3) + ", ") + text;
+        return text;
+    }
+
     // Bidi helpers for embedding runs in a sentence of the other direction.
     //   isolate(s): user/system text of unknown direction (SSIDs, device and app names)
     //   ltr(s):     always-LTR runs (versions, paths, CLI flags, key combos)

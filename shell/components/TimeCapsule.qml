@@ -183,20 +183,9 @@ Item {
 
     readonly property string formattedAmPm: I18n.meridiem(sysClock.date)
 
-    readonly property string formattedShortDate: {
-        const d = sysClock.date;
-        if (!d) return "";
-        const dayIdx = d.getDay();
-        const monthIdx = d.getMonth();
-        const dateNum = d.getDate();
-        const useAr = I18n.arabicDigits;
-        const dNum = useAr ? root.toArabicDigits(dateNum) : dateNum;
-
-        if (I18n.isRTL) {
-            return (arDays[dayIdx] || "") + "، " + dNum + " " + (arMonths[monthIdx] || "");
-        }
-        return (enDays[dayIdx] || "").slice(0, 3) + ", " + (enMonths[monthIdx] || "").slice(0, 3) + " " + dateNum;
-    }
+    // Settings → Top bar → Time capsule: Hijri/Gregorian, numbers/month name, weekday.
+    readonly property string formattedShortDate: I18n.compactDate(sysClock.date, ConfigManager.timeCapsuleDateCalendar,
+                                                                  ConfigManager.timeCapsuleDateStyle, ConfigManager.timeCapsuleDateWeekday)
 
     readonly property string formattedFullDate: {
         const d = sysClock.date;
@@ -322,6 +311,7 @@ Item {
                     font.family: Theme.typography.fontFamily
                     font.pixelSize: Theme.fontSize(12)
                     font.weight: Font.Medium   // Cairo Regular is too thin at 12 px on a dark pill
+                    font.features: { "tnum": 1 }
                     color: Theme.notchTextSecondary
                     renderType: Theme.renderType
                     Layout.alignment: Qt.AlignVCenter

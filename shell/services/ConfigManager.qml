@@ -103,6 +103,10 @@ Item {
     property string timeCapsuleWeekStart: "saturday" // "saturday" | "sunday" | "monday"
     property bool timeCapsuleShowSeconds: true
     property bool timeCapsuleShowShortDate: true
+    // The date next to the folded clock: calendar, numbers or month name, weekday or not.
+    property string timeCapsuleDateCalendar: "hijri"    // "hijri" | "gregorian"
+    property string timeCapsuleDateStyle: "numeric"     // "numeric" | "named"
+    property bool timeCapsuleDateWeekday: false
     property bool timeCapsuleShowCpu: true
     property bool timeCapsuleShowRam: true
     property bool timeCapsuleShowGpu: true
@@ -548,6 +552,9 @@ Item {
                 if (cfg.topBar.timeCapsuleWeekStart) root.timeCapsuleWeekStart = cfg.topBar.timeCapsuleWeekStart;
                 if (cfg.topBar.timeCapsuleShowSeconds !== undefined) root.timeCapsuleShowSeconds = cfg.topBar.timeCapsuleShowSeconds;
                 if (cfg.topBar.timeCapsuleShowShortDate !== undefined) root.timeCapsuleShowShortDate = cfg.topBar.timeCapsuleShowShortDate;
+                if (cfg.topBar.timeCapsuleDateCalendar === "hijri" || cfg.topBar.timeCapsuleDateCalendar === "gregorian") root.timeCapsuleDateCalendar = cfg.topBar.timeCapsuleDateCalendar;
+                if (cfg.topBar.timeCapsuleDateStyle === "numeric" || cfg.topBar.timeCapsuleDateStyle === "named") root.timeCapsuleDateStyle = cfg.topBar.timeCapsuleDateStyle;
+                if (cfg.topBar.timeCapsuleDateWeekday !== undefined) root.timeCapsuleDateWeekday = !!cfg.topBar.timeCapsuleDateWeekday;
                 if (cfg.topBar.timeCapsuleShowCpu !== undefined) root.timeCapsuleShowCpu = cfg.topBar.timeCapsuleShowCpu;
                 if (cfg.topBar.timeCapsuleShowRam !== undefined) root.timeCapsuleShowRam = cfg.topBar.timeCapsuleShowRam;
                 if (cfg.topBar.timeCapsuleShowGpu !== undefined) root.timeCapsuleShowGpu = cfg.topBar.timeCapsuleShowGpu;
@@ -1133,6 +1140,23 @@ Item {
         saveConfig();
     }
 
+    function setTimeCapsuleDateCalendar(val) {
+        if (val !== "hijri" && val !== "gregorian") return;
+        root.timeCapsuleDateCalendar = val;
+        saveConfig();
+    }
+
+    function setTimeCapsuleDateStyle(val) {
+        if (val !== "numeric" && val !== "named") return;
+        root.timeCapsuleDateStyle = val;
+        saveConfig();
+    }
+
+    function setTimeCapsuleDateWeekday(val) {
+        root.timeCapsuleDateWeekday = !!val;
+        saveConfig();
+    }
+
     // Qt/KDE apps take their digits from LC_NUMERIC; GTK apps print Western digits.
     readonly property string numericLocale: root.numberFormat === "eastern" ? "ar_SA.UTF-8" : "en_US.UTF-8"
 
@@ -1455,6 +1479,9 @@ Item {
                 timeCapsuleWeekStart: root.timeCapsuleWeekStart,
                 timeCapsuleShowSeconds: root.timeCapsuleShowSeconds,
                 timeCapsuleShowShortDate: root.timeCapsuleShowShortDate,
+                timeCapsuleDateCalendar: root.timeCapsuleDateCalendar,
+                timeCapsuleDateStyle: root.timeCapsuleDateStyle,
+                timeCapsuleDateWeekday: root.timeCapsuleDateWeekday,
                 timeCapsuleShowCpu: root.timeCapsuleShowCpu,
                 timeCapsuleShowRam: root.timeCapsuleShowRam,
                 timeCapsuleShowGpu: root.timeCapsuleShowGpu,

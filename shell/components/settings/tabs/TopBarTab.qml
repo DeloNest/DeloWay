@@ -111,14 +111,15 @@ Item {
         }
 
         SettingsSection {
+            id: timeSection
             title: I18n.isRTL ? "كبسولة الوقت" : "Time Capsule"
 
             // Show Time & Date Capsule
             SettingsRow {
                 title: I18n.isRTL ? "إظهار كبسولة الوقت" : "Show Time & Date Capsule in Notch"
                 subtitle: I18n.isRTL
-                    ? "كبسولة الساعة في الشريط العلوي، وعند فتحها: المنبه والتقويم والملاحظات ومعلومات الجهاز"
-                    : "Display time capsule in the top bar with calendar and hardware info on expand"
+                    ? "كبسولة الساعة في الشريط العلوي، وعند فتحها: معلومات الجهاز ومدير المهام وتطبيقات بدء التشغيل"
+                    : "The clock in the top bar; open it for the system, the task manager and startup apps"
                 icon: "preferences-system-time-symbolic"
                 showDivider: true
                 clickable: true
@@ -148,15 +149,70 @@ Item {
             // Show Short Date in Compact Capsule
             SettingsRow {
                 title: I18n.isRTL ? "إظهار التاريخ بجانب الساعة" : "Show Date in Compact Capsule"
-                subtitle: I18n.isRTL ? "يظهر اليوم والتاريخ بجانب الساعة في الشريط العلوي" : "Display short day and month next to time in notch"
+                subtitle: I18n.isRTL ? "يظهر التاريخ بجانب الساعة في الشريط العلوي" : "Show the date next to the time in the top bar"
                 icon: "x-office-calendar-symbolic"
-                showDivider: false
+                showDivider: ConfigManager.timeCapsuleShowShortDate
                 clickable: true
                 onClicked: ConfigManager.setTimeCapsuleShowShortDate(!ConfigManager.timeCapsuleShowShortDate)
 
                 SettingsToggle {
                     checked: ConfigManager.timeCapsuleShowShortDate
                     onToggled: ch => ConfigManager.setTimeCapsuleShowShortDate(ch)
+                }
+            }
+
+            // The date's look — each choice shows today's date as it would appear.
+            readonly property date today: new Date()
+            function sample(cal, style, weekday) {
+                return I18n.compactDate(today, cal, style, weekday);
+            }
+
+            SettingsRow {
+                visible: ConfigManager.timeCapsuleShowShortDate
+                title: I18n.isRTL ? "التقويم" : "Calendar"
+                subtitle: I18n.isRTL ? "التاريخ الهجري (أم القرى) أو الميلادي" : "Hijri (Umm al-Qura) or Gregorian date"
+                icon: "x-office-calendar-symbolic"
+                showDivider: true
+
+                SettingsChoice {
+                    options: [
+                        { "value": "hijri",     "label": I18n.isRTL ? "هجري" : "Hijri" },
+                        { "value": "gregorian", "label": I18n.isRTL ? "ميلادي" : "Gregorian" }
+                    ]
+                    current: ConfigManager.timeCapsuleDateCalendar
+                    onChosen: (v) => ConfigManager.setTimeCapsuleDateCalendar(v)
+                }
+            }
+
+            SettingsRow {
+                visible: ConfigManager.timeCapsuleShowShortDate
+                title: I18n.isRTL ? "شكل التاريخ" : "Date style"
+                subtitle: I18n.isRTL ? "أرقام فقط، أو اليوم واسم الشهر" : "Numbers only, or the day and the month's name"
+                icon: "preferences-desktop-font-symbolic"
+                showDivider: true
+
+                SettingsChoice {
+                    options: [
+                        { "value": "numeric", "label": timeSection.sample(ConfigManager.timeCapsuleDateCalendar, "numeric", false) },
+                        { "value": "named",   "label": timeSection.sample(ConfigManager.timeCapsuleDateCalendar, "named", false) }
+                    ]
+                    current: ConfigManager.timeCapsuleDateStyle
+                    onChosen: (v) => ConfigManager.setTimeCapsuleDateStyle(v)
+                }
+            }
+
+            SettingsRow {
+                visible: ConfigManager.timeCapsuleShowShortDate
+                title: I18n.isRTL ? "إظهار اسم اليوم" : "Show the weekday"
+                subtitle: timeSection.sample(ConfigManager.timeCapsuleDateCalendar, ConfigManager.timeCapsuleDateStyle, true)
+                icon: "appointment-soon-symbolic"
+                showDivider: false
+                clickable: true
+                onClicked: ConfigManager.setTimeCapsuleDateWeekday(!ConfigManager.timeCapsuleDateWeekday)
+
+                SettingsToggle {
+                    checked: ConfigManager.timeCapsuleDateWeekday
+                    onToggled: ch => ConfigManager.setTimeCapsuleDateWeekday(ch)
                 }
             }
         }
