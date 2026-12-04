@@ -116,6 +116,8 @@ Item {
     // Active window border, in monochrome steps (Settings → Windows): "contrast" (white on
     // dark / slate on light), "soft", "subtle" or "off" (like the inactive windows).
     property string activeBorderStyle: "contrast"
+    // Title-bar buttons in apps: "maximize_close" | "close" | "none" (shortcuts only).
+    property string windowButtons: "maximize_close"
     property int windowGapsIn: 2              // "Balanced" (Settings → Windows)
     property int windowGapsOut: 4
     property int windowRounding: 10
@@ -567,6 +569,8 @@ Item {
             if (cfg.windows) {
                 if (root.borderStyles.indexOf(cfg.windows.activeBorderStyle) >= 0)
                     root.activeBorderStyle = cfg.windows.activeBorderStyle;
+                if (["maximize_close", "close", "none"].indexOf(cfg.windows.windowButtons) >= 0)
+                    root.windowButtons = cfg.windows.windowButtons;
                 if (cfg.windows.gapsIn !== undefined) root.windowGapsIn = cfg.windows.gapsIn;
                 if (cfg.windows.gapsOut !== undefined) root.windowGapsOut = cfg.windows.gapsOut;
                 // Earlier presets (Balanced 6/10, Wide 12/18, the old default 5/10) → today's.
@@ -899,6 +903,15 @@ Item {
         const steps = dark ? { contrast: "#ffffff", soft: "#a3a3a3", subtle: "#5c5c5c", off: "#444444", inactive: "#444444" }
                            : { contrast: "#0f172a", soft: "#64748b", subtle: "#cbd5e1", off: "#c8c8c8", inactive: "#c8c8c8" };
         return steps[style] || steps.contrast;
+    }
+
+    // Applied at once in every GTK app (GSettings through the settings portal); the theme
+    // engine keeps it on every later run.
+    function setWindowButtons(v) {
+        if (["maximize_close", "close", "none"].indexOf(v) < 0) return;
+        root.windowButtons = v;
+        saveConfig();
+        root.run(["python3", root.projectDir + "/scripts/deloway-theme-apply.py", "--window-buttons", v]);
     }
 
     function setActiveBorderStyle(style) {
@@ -1502,6 +1515,7 @@ Item {
             shortcuts: root.shortcutOverrides,
             windows: {
                 activeBorderStyle: root.activeBorderStyle,
+                windowButtons: root.windowButtons,
                 gapsIn: root.windowGapsIn,
                 gapsOut: root.windowGapsOut,
                 rounding: root.windowRounding,

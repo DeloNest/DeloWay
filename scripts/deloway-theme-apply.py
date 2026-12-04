@@ -1131,7 +1131,37 @@ window.thunar dialog button.destructive-action {{
 """
 
 
-def build_settings_ini(gtk_theme: str, icon_theme: str, cursor_theme: str, font_name: str, is_dark: bool) -> str:
+# Settings → Windows → title-bar buttons. GNOME's layout string: left side ":" right side.
+# Minimize is never offered: Hyprland has no minimize for a window to ask for.
+WINDOW_BUTTON_LAYOUTS = {
+    "maximize_close": "appmenu:maximize,close",
+    "close": "appmenu:close",
+    "none": "appmenu:",
+}
+
+
+def window_button_layout(u_cfg: dict) -> str:
+    w = u_cfg.get("windows", {}) if isinstance(u_cfg.get("windows"), dict) else {}
+    return WINDOW_BUTTON_LAYOUTS.get(str(w.get("windowButtons", "maximize_close")), WINDOW_BUTTON_LAYOUTS["maximize_close"])
+
+
+def sync_window_buttons(layout: str, config_home: Path, dry_run: bool = False):
+    """Apply the title-bar buttons everywhere GTK reads them: GSettings (live, through the
+    settings portal, for GTK 3/4 and libadwaita) and both settings.ini files."""
+    set_gsettings_raw("org.gnome.desktop.wm.preferences", "button-layout", layout, dry_run=dry_run)
+    for ver in ("gtk-3.0", "gtk-4.0"):
+        ini = config_home / ver / "settings.ini"
+        try:
+            text = ini.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        lines = [l for l in text.splitlines() if not l.startswith("gtk-decoration-layout=")]
+        lines.append(f"gtk-decoration-layout={layout}")
+        atomic_write_if_changed(ini, "\n".join(lines) + "\n", dry_run=dry_run)
+
+
+def build_settings_ini(gtk_theme: str, icon_theme: str, cursor_theme: str, font_name: str, is_dark: bool,
+                       decoration_layout: str = "appmenu:maximize,close") -> str:
     """Generate clean, unified settings.ini for GTK 3 and GTK 4."""
     prefer_dark_val = "1" if is_dark else "0"
     return f"""[Settings]
@@ -1145,6 +1175,7 @@ gtk-xft-antialias=1
 gtk-xft-hinting=1
 gtk-xft-hintstyle=hintslight
 gtk-xft-rgba=rgb
+gtk-decoration-layout={decoration_layout}
 """
 
 
@@ -2654,9 +2685,16 @@ def main():
     parser.add_argument("--radius", type=float, default=-1.0, help="Shell corner radius setting in px (Settings → Appearance)")
     parser.add_argument("--revert", action="store_true",
                         help="Restore every file and setting the engine changed, as it was before its first run")
+    parser.add_argument("--window-buttons", type=str, default="", choices=["", *WINDOW_BUTTON_LAYOUTS],
+                        help="Only set the title-bar buttons (maximize_close | close | none), then exit")
     parser.add_argument("--file-manager", type=str, default="",
                         help="Only make this file manager (desktop id) the system's one, then exit")
     args = parser.parse_args()
+
+    if args.window_buttons:
+        sync_window_buttons(WINDOW_BUTTON_LAYOUTS[args.window_buttons],
+                            Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), dry_run=args.dry_run)
+        return
 
     if args.file_manager:
         _, cfg = read_user_config()
@@ -2730,7 +2768,8 @@ def main():
     print(f"[deloway-theme] Language: {ui_language} | Font: '{font_name}' (scale: {font_scale}) | Icons: '{icon_theme}'")
 
     # 4. Build INI contents (CSS is generated per toolkit below)
-    settings_ini_content = build_settings_ini(gtk_theme, icon_theme, cursor_theme, font_name, is_dark)
+    settings_ini_content = build_settings_ini(gtk_theme, icon_theme, cursor_theme, font_name, is_dark,
+                                              window_button_layout(u_cfg))
 
     # 5. Target config directories (support XDG_CONFIG_HOME)
     config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -2768,6 +2807,7 @@ def main():
     set_gsettings_raw(ifc, "monospace-font-name", get_font_name_with_scale(font_scale, f"{TERMINAL_FONT} 11"), dry_run=args.dry_run)
     set_gsettings_raw(ifc, "font-antialiasing", "grayscale", dry_run=args.dry_run)
     set_gsettings_raw(ifc, "font-hinting", "slight", dry_run=args.dry_run)
+    set_gsettings_raw("org.gnome.desktop.wm.preferences", "button-layout", window_button_layout(u_cfg), dry_run=args.dry_run)
     set_gsettings_raw(ifc, "accent-color", "slate", dry_run=args.dry_run)   # neutral fallback; CSS overrides it
     if fonts_changed and not args.dry_run:
         subprocess.run(["fc-cache", "-f"], capture_output=True, timeout=60)

@@ -62,7 +62,7 @@ Item {
                     : (I18n.isRTL ? "نصف قطر زوايا كل النوافذ: " : "Corner radius of every window: ")
                       + I18n.digits(ConfigManager.windowRounding) + (I18n.isRTL ? " بكسل" : " px")
                 icon: "view-fullscreen-symbolic"
-                showDivider: false
+                showDivider: true
 
                 // 0–24 px, applied live while dragging (setWindowRounding skips repeats).
                 SettingsSlider {
@@ -73,6 +73,26 @@ Item {
                     valueSuffix: "px"            // the subtitle spells it out; the label has 38px
                     value: ConfigManager.windowRounding
                     onMoved: v => ConfigManager.setWindowRounding(v)
+                }
+            }
+
+            // Title-bar buttons (no minimize: Hyprland has none for a window to ask for)
+            SettingsRow {
+                title: I18n.isRTL ? "أزرار أعلى النوافذ" : "Title-bar buttons"
+                subtitle: ConfigManager.windowButtons === "none"
+                    ? (I18n.isRTL ? "بدون أزرار: Super+Q للإغلاق، Super+D للتكبير" : "No buttons: Super+Q closes, Super+D maximizes")
+                    : (I18n.isRTL ? "الأزرار في شريط عنوان التطبيقات؛ الاختصارات تعمل دائمًا" : "Buttons in app title bars; the shortcuts always work too")
+                icon: "window-maximize-symbolic"
+                showDivider: true
+
+                SettingsChoice {
+                    options: [
+                        { "value": "maximize_close", "label": I18n.isRTL ? "تكبير وإغلاق" : "Maximize & close" },
+                        { "value": "close",          "label": I18n.isRTL ? "إغلاق فقط" : "Close only" },
+                        { "value": "none",           "label": I18n.isRTL ? "بدون (الاختصارات)" : "None (shortcuts)" }
+                    ]
+                    current: ConfigManager.windowButtons
+                    onChosen: (v) => ConfigManager.setWindowButtons(v)
                 }
             }
 
