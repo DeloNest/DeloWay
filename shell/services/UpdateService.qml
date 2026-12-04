@@ -119,6 +119,12 @@ Item {
             const data = JSON.parse(raw);
             if (data.success) {
                 root.status = "success";
+                // A new kernel / driver / compositor only takes effect after a restart.
+                if (data.reboot_needed)
+                    NotificationManager.postNotification(
+                        I18n.isRTL ? "تحديث النظام" : "System update",
+                        I18n.isRTL ? "اكتمل التحديث. أعد تشغيل الجهاز لإكماله." : "Update complete. Restart the computer to finish.",
+                        "", "system-reboot-symbolic");
             } else {
                 root.status = "error";
                 root.errorMessage = data.error || "Update application failed";

@@ -168,6 +168,79 @@ def apply_update(project_dir: Path) -> dict:
     }
 
 
+# ── Packaged install (DeloOS / any distro package): the whole system updates through pacman ──
+def is_packaged(project_dir: Path) -> bool:
+    if (project_dir / ".git").exists():
+        return False
+    try:
+        r = subprocess.run(["pacman", "-Qqo", str(project_dir / "shell" / "shell.qml")],
+                           capture_output=True, text=True, timeout=10)
+        return r.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def pacman_info() -> dict:
+    try:
+        ver = subprocess.run(["pacman", "-Q", "deloway-shell"], capture_output=True, text=True, timeout=10).stdout.split()
+    except (OSError, subprocess.TimeoutExpired):
+        ver = []
+    v = ver[1] if len(ver) > 1 else "unknown"
+    return {"commit": v, "full_commit": v, "date": "", "message": "", "branch": "pacman",
+            "total_commits": 0, "version": "DeloWay " + v.split("-")[0],
+            "repository_url": "https://github.com/DeloNest/DeloWay"}
+
+
+REBOOT_PACKAGES = ("linux", "nvidia", "systemd", "mesa", "glibc", "hyprland")
+
+
+def pacman_check() -> dict:
+    """`checkupdates` syncs a private copy of the databases: no root, nothing changes."""
+    info = pacman_info()
+    try:
+        r = subprocess.run(["checkupdates"], capture_output=True, text=True, timeout=120)
+    except FileNotFoundError:
+        return {"status": "error", "error": "checkupdates is missing (pacman-contrib)", "channel": "pacman",
+                "current": info, "commits_behind": 0, "changelog": []}
+    except subprocess.TimeoutExpired:
+        return {"status": "error", "error": "The update server did not answer", "channel": "pacman",
+                "current": info, "commits_behind": 0, "changelog": []}
+    if r.returncode == 2 or (r.returncode == 0 and not r.stdout.strip()):
+        return {"status": "up_to_date", "commits_behind": 0, "channel": "pacman", "current": info,
+                "changelog": [], "error": ""}
+    if r.returncode != 0:
+        return {"status": "error", "error": (r.stderr or "checkupdates failed").strip()[:300], "channel": "pacman",
+                "current": info, "commits_behind": 0, "changelog": []}
+    changelog = []
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 4:                         # name old -> new
+            changelog.append({"hash": parts[0], "author": "", "subject": f"{parts[0]}  {parts[1]} → {parts[3]}", "date": ""})
+    return {"status": "update_available", "commits_behind": len(changelog), "channel": "pacman",
+            "current": info, "changelog": changelog, "error": "",
+            "reboot_needed": any(c["hash"].startswith(REBOOT_PACKAGES) for c in changelog)}
+
+
+def pacman_apply(project_dir: Path) -> dict:
+    """Asks for the password once (polkit) and runs `pacman -Syu`; snap-pac takes a snapshot
+    before and after, so the update can be undone from the boot menu."""
+    helper = project_dir / "scripts" / "deloway-system-update"
+    before = pacman_info()["commit"]
+    r = subprocess.run(["pkexec", str(helper)], capture_output=True, text=True)
+    if r.returncode != 0:
+        msg = "The update was cancelled" if r.returncode in (126, 127) else (r.stderr or r.stdout).strip()[-400:]
+        return {"success": False, "error": msg}
+    after = pacman_info()["commit"]
+    if after != before:                              # the shell itself changed: restart it
+        restart_cmd = 'sleep 1; killall quickshell; sleep 1.5; hyprctl dispatch exec "quickshell -p ' + str(project_dir / "shell") + '"'
+        subprocess.Popen(["bash", "-c", restart_cmd], start_new_session=True)
+    out = r.stdout
+    reboot = any(f"upgrading {p}" in out for p in REBOOT_PACKAGES)
+    return {"success": True, "reboot_needed": reboot,
+            "message": "System updated." + (" Restart the computer to finish." if reboot else ""),
+            "new_info": pacman_info()}
+
+
 def main():
     parser = argparse.ArgumentParser(description="DeloWay System Updater")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -185,12 +258,13 @@ def main():
     args = parser.parse_args()
     project_dir = get_project_dir()
 
+    packaged = is_packaged(project_dir)
     if args.command == "info":
-        res = get_current_info(project_dir)
+        res = pacman_info() if packaged else get_current_info(project_dir)
     elif args.command == "check":
-        res = check_updates(project_dir, channel=args.channel)
+        res = pacman_check() if packaged else check_updates(project_dir, channel=args.channel)
     elif args.command == "apply":
-        res = apply_update(project_dir)
+        res = pacman_apply(project_dir) if packaged else apply_update(project_dir)
     else:
         res = {"error": "Unknown command"}
 

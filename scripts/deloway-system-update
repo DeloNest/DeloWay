@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run by the DeloWay updater through pkexec (root): update the whole system.
+# snap-pac (DeloOS) snapshots before and after, so the update can be undone at boot.
+set -euo pipefail
+[ "$(id -u)" -eq 0 ] || { echo "run through pkexec" >&2; exit 1; }
+exec pacman -Syu --noconfirm --color never
