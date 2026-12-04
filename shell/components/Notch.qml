@@ -102,10 +102,13 @@ Item {
         const h = ch + (eh - ch) * root.expandProgress;
         return isNaN(h) ? 44 : Math.round(h);
     }
-    readonly property real currentY: Math.round(Theme.topBarMarginTop * (1.0 - root.expandProgress))
+    // Floating panel: it keeps the bar's top margin when open instead of rising to the edge.
+    readonly property bool floating: true
+    readonly property real currentY: floating ? Theme.topBarMarginTop
+                                              : Math.round(Theme.topBarMarginTop * (1.0 - root.expandProgress))
 
     readonly property real outerWidth: {
-        const ow = currentWidth + root.earRadius * 2 * root.expandProgress;
+        const ow = currentWidth + (root.floating ? 0 : root.earRadius * 2 * root.expandProgress);
         return isNaN(ow) ? 200 : Math.round(ow);
     }
 
@@ -131,6 +134,7 @@ Item {
         currentWidth: root.currentWidth
         currentHeight: root.currentHeight
         earRadius: root.earRadius
+        attached: !root.floating
         bottomRadius: Theme.notchRadiusWindow
         clipContent: true
 

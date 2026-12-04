@@ -23,12 +23,15 @@ Item {
     property real earRadius: 18
     property real bottomRadius: Theme.notchRadiusWindow
     property bool clipContent: true
+    // false = the open panel floats below the screen edge: no ears, all four corners
+    // rounded, the outline all round (instead of hanging from the top edge).
+    property bool attached: true
 
     readonly property alias body: notchBody
     default property alias content: bodyContent.data
 
     readonly property real p: Math.max(0, Math.min(1, progress))
-    readonly property real ear: root.earRadius * root.p           // live ear width
+    readonly property real ear: root.attached ? root.earRadius * root.p : 0   // live ear width
     readonly property real compactRadius: root.compactHeight / 2
 
     implicitWidth: Math.round(currentWidth + 2 * ear)
@@ -79,7 +82,7 @@ Item {
     // never along the screen edge. It fades in as the pill outline fades out.
     Shape {
         id: attachedOutline
-        visible: opacity > 0.01
+        visible: root.attached && opacity > 0.01
         opacity: Math.max(0, (root.p - 0.3) / 0.7)
         z: 3
         preferredRendererType: Shape.CurveRenderer
@@ -132,13 +135,14 @@ Item {
         color: Theme.capsuleFill
         Behavior on color { ColorAnimation { duration: Theme.motionThemeFade; easing.type: Theme.easingTheme } }
         // Pill outline, fading out while the attached outline fades in.
-        border.width: root.p < 0.7 ? 1 : 0
-        border.color: Qt.alpha(Theme.capsuleBorder, Theme.capsuleBorder.a * Math.max(0, 1 - root.p / 0.7))
+        border.width: (!root.attached || root.p < 0.7) ? 1 : 0
+        border.color: root.attached ? Qt.alpha(Theme.capsuleBorder, Theme.capsuleBorder.a * Math.max(0, 1 - root.p / 0.7))
+                                    : Theme.capsuleBorder
         clip: root.clipContent
         z: 2
 
-        topLeftRadius: Math.round(root.compactRadius * (1 - root.p))
-        topRightRadius: Math.round(root.compactRadius * (1 - root.p))
+        topLeftRadius: root.attached ? Math.round(root.compactRadius * (1 - root.p)) : bottomLeftRadius
+        topRightRadius: root.attached ? Math.round(root.compactRadius * (1 - root.p)) : bottomRightRadius
         bottomLeftRadius: Math.round(root.compactRadius + (root.bottomRadius - root.compactRadius) * root.p)
         bottomRightRadius: Math.round(root.compactRadius + (root.bottomRadius - root.compactRadius) * root.p)
 
