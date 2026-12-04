@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import "../../theme"
 import ".."
 
@@ -9,14 +10,19 @@ Rectangle {
     property real size: 32
     property bool highlighted: false
     property bool spinning: false
+    property string tooltip: ""       // shown on hover, so an icon-only button still says what it does
+    property bool flat: tooltip.length > 0   // footer style: no fill until hovered
     signal clicked()
 
     implicitWidth: size
+    Accessible.role: Accessible.Button
+    Accessible.name: root.tooltip
     implicitHeight: size
     radius: size / 2
     color: root.highlighted ? Theme.qsTileActive
-           : (ma.pressed ? Theme.notchSurfaceActive : (ma.containsMouse ? Theme.qsTileBackgroundHover : Theme.qsTileBackground))
-    border.color: root.highlighted ? "transparent" : Theme.qsTileBorder
+           : (ma.pressed ? Theme.notchSurfaceActive : (ma.containsMouse ? Theme.qsTileBackgroundHover
+                                                                         : (root.flat ? "transparent" : Theme.qsTileBackground)))
+    border.color: root.highlighted || (root.flat && !ma.containsMouse) ? "transparent" : Theme.qsTileBorder
     border.width: 1
     scale: ma.pressed ? 0.94 : 1
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
@@ -25,7 +31,7 @@ Rectangle {
     SymbolicIcon {
         id: glyph
         anchors.centerIn: parent
-        iconSize: Math.round(root.size * 0.45)
+        iconSize: root.flat ? 18 : Math.round(root.size * 0.45)
         source: root.iconName
         iconColor: root.highlighted ? Theme.qsTileIconActive : (ma.containsMouse ? Theme.notchText : Theme.notchTextSecondary)
         RotationAnimation on rotation {
@@ -43,4 +49,8 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
+
+    ToolTip.visible: root.tooltip.length > 0 && ma.containsMouse
+    ToolTip.delay: 450
+    ToolTip.text: root.tooltip
 }

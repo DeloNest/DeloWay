@@ -47,20 +47,27 @@ Item {
         // Icon button (mute toggle)
         Rectangle {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 36
-            implicitHeight: 36
-            radius: 18
-            color: root.muted ? Theme.qsTileActive
-                   : (iconMa.containsMouse ? Theme.qsTileBackgroundHover : Theme.qsTileBackground)
-            border.color: root.muted ? "transparent" : Theme.qsTileBorder
-            border.width: 1
+            implicitWidth: 32
+            implicitHeight: 32
+            radius: 16
+            // Flat: the icon is part of the slider, a mute switch only on hover.
+            color: iconMa.containsMouse ? Theme.qsTileBackgroundHover : "transparent"
+            border.width: 0
             Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: Theme.iconMd
-                source: root.iconName
-                iconColor: root.muted ? Theme.qsTileIconActive : Theme.notchText
+                iconSize: 18
+                // Same outline family as the tiles, whatever name the page passes.
+                source: {
+                    const n = root.iconName.toLowerCase();
+                    if (n.startsWith("audio-volume")) return n.includes("muted") ? "qs-speaker-muted"
+                                                            : (n.includes("low") || n.includes("medium") ? "qs-speaker-low" : "qs-speaker-high");
+                    if (n.includes("microphone")) return "qs-mic";
+                    if (n.includes("brightness")) return "qs-sun";
+                    return root.iconName;
+                }
+                iconColor: root.muted ? Theme.notchTextSecondary : Theme.notchText
             }
             MouseArea {
                 id: iconMa

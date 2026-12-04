@@ -1,80 +1,53 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Services.Pipewire
 import "../../../theme"
 import "../../../services"
 import "../.."
 import ".."
 
-// MainPage — control-center home.
-//   Header  : [screenshot] [settings] [lock] [power ›], centred
-//   Tiles   : 2-column split tiles (toggle + details); Wi-Fi, Bluetooth and hotspot only
-//             when the machine has the hardware (they appear when a dongle is plugged in)
-//   Sliders : volume (› outputs) · microphone · brightness
+// MainPage — the Quick Settings home, laid out like Windows 11:
+//   1. Toggles  a 3-column grid of buttons, each named underneath. A button with more
+//               options is split: the icon toggles, the › part opens its page.
+//   2. Sliders  volume (with the output device named under it: tap to change it) and
+//               brightness.
+//   3. Footer   battery on one side; screenshot · settings · lock · power on the other.
+// Wi-Fi, Bluetooth, hotspot and airplane mode appear only when the machine has them.
 ColumnLayout {
     id: root
 
     required property var qs        // QuickSettingsCapsule (owns audio/brightness/night-light backends)
-    spacing: 12
+    spacing: 18
 
     LayoutMirroring.enabled: I18n.isRTL
     LayoutMirroring.childrenInherit: true
 
-    readonly property bool rtl: I18n.isRTL
-    function t(ar, en) { return root.rtl ? ar : en; }
+    function t(ar, en) { return I18n.isRTL ? ar : en; }
     function go(view) { ShellState.quickSettingsCapsuleView = view; }
 
-    // ── Header: the four system actions, centred ─────────────────────────
-    RowLayout {
-        Layout.alignment: Qt.AlignHCenter
-        spacing: 12
+    readonly property bool wired: !root.qs.wifiAvailable || (NetworkService.ethernetConnected && !root.qs.wifiSsid)
 
-        QSIconButton {
-            iconName: "applets-screenshooter-symbolic"
-            onClicked: { ShellState.closeQuickSettingsCapsule(); ShellState.openScreenshot(); }
-        }
-        QSIconButton {
-            iconName: "emblem-system-symbolic"
-            onClicked: { ShellState.closeQuickSettingsCapsule(); ShellState.openSettingsApp(); }
-        }
-        QSIconButton {
-            iconName: "system-lock-screen-symbolic"
-            onClicked: ShellState.lock()
-        }
-        QSIconButton {
-            iconName: "system-shutdown-symbolic"
-            onClicked: root.go("power")
-        }
-    }
-
-    // ── Toggles ──────────────────────────────────────────────────────────
+    // ── 1. Toggles ───────────────────────────────────────────────────────
     GridLayout {
         Layout.fillWidth: true
-        columns: 2
-        rowSpacing: 8
-        columnSpacing: 8
+        columns: 3
+        rowSpacing: 14
+        columnSpacing: 10
 
         QSTile {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            visible: NetworkService.wifiAvailable
+            visible: NetworkService.wifiAvailable || NetworkService.ethernetConnected
             title: "Wi-Fi"
-            iconName: root.qs.wifiEnabled ? "network-wireless-symbolic" : "network-wireless-disabled-symbolic"
-            active: root.qs.wifiEnabled
+            iconName: root.wired ? "qs-wired" : (root.qs.wifiEnabled ? "qs-wifi" : "qs-wifi-off")
+            active: root.wired ? NetworkService.ethernetConnected : root.qs.wifiEnabled
             available: root.qs.wifiAvailable || NetworkService.ethernetConnected
             busy: NetworkService.connectingSsid.length > 0
-            hasDetails: true
-            // A link without internet behind it (NetworkManager: limited / portal) says so.
-            readonly property bool noInternet: SystemMonitor.isOnline && SystemMonitor.internet === "limited"
-            readonly property string wiredText: noInternet ? root.t("سلكي · بلا إنترنت", "Wired · No internet")
-                                                           : root.t("سلكي · متصل", "Wired · Connected")
-            subtitle: !root.qs.wifiAvailable
-                      ? (NetworkService.ethernetConnected ? wiredText : root.t("غير متوفر", "Unavailable"))
-                      : (!root.qs.wifiEnabled ? root.t("متوقف", "Off")
-                         : (root.qs.wifiSsid ? (noInternet && SystemMonitor.isWifi
-                                                ? root.qs.wifiSsid + root.t(" · بلا إنترنت", " · No internet")
-                                                : root.qs.wifiSsid)
-                            : (NetworkService.ethernetConnected ? wiredText : root.t("غير متصل", "Not connected"))))
-            onToggled: root.qs.toggleWifi()
+            hasDetails: NetworkService.wifiAvailable
+            label: root.wired ? root.t("سلكي", "Wired")
+                              : (root.qs.wifiEnabled && root.qs.wifiSsid ? root.qs.wifiSsid : "Wi-Fi")
+            subtitle: SystemMonitor.isOnline && SystemMonitor.internet === "limited" ? root.t("بلا إنترنت", "No internet") : ""
+            onToggled: if (root.qs.wifiAvailable) root.qs.toggleWifi()
             onDetailsRequested: root.go("wifi")
         }
 
@@ -83,13 +56,11 @@ ColumnLayout {
             Layout.preferredWidth: 1
             visible: BluetoothService.available
             title: root.t("بلوتوث", "Bluetooth")
-            iconName: root.qs.bluetoothEnabled ? "bluetooth-active-symbolic" : "bluetooth-disabled-symbolic"
+            iconName: root.qs.bluetoothEnabled ? "qs-bluetooth" : "qs-bluetooth-off"
             active: root.qs.bluetoothEnabled
-            available: BluetoothService.available
             busy: BluetoothService.connectingAddress.length > 0
             hasDetails: true
-            subtitle: !root.qs.bluetoothEnabled ? root.t("متوقف", "Off")
-                      : (root.qs.bluetoothConnectedDevice || root.t("لا يوجد جهاز", "No device"))
+            label: root.qs.bluetoothEnabled && root.qs.bluetoothConnectedDevice ? root.qs.bluetoothConnectedDevice : root.t("بلوتوث", "Bluetooth")
             onToggled: root.qs.toggleBluetooth()
             onDetailsRequested: root.go("bluetooth")
         }
@@ -97,18 +68,16 @@ ColumnLayout {
         QSTile {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            title: root.t("نقطة اتصال", "Hotspot")
             visible: NetworkService.hotspotSupported
-            iconName: "network-wireless-hotspot-symbolic"
+            title: root.t("نقطة اتصال", "Hotspot")
+            iconName: "qs-hotspot"
             active: root.qs.hotspotEnabled
             available: root.qs.hotspotAvailable
             busy: NetworkService.hotspotActionRunning
             hasDetails: true
-            subtitle: root.qs.hotspotEnabled
-                      ? (root.qs.hotspotClients.length > 0
-                         ? root.t(root.qs.hotspotClients.length + " متصل", root.qs.hotspotClients.length + " connected")
-                         : root.qs.hotspotSsid)
-                      : root.t("متوقفة", "Off")
+            label: root.qs.hotspotEnabled && root.qs.hotspotClients.length > 0
+                   ? root.t(I18n.digits(root.qs.hotspotClients.length) + " متصل", root.qs.hotspotClients.length + " connected")
+                   : root.t("نقطة اتصال", "Hotspot")
             onToggled: root.qs.toggleHotspot()
             onDetailsRequested: root.go("hotspot")
         }
@@ -116,100 +85,172 @@ ColumnLayout {
         QSTile {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            title: root.t("عدم الإزعاج", "Do Not Disturb")
-            iconName: ConfigManager.notificationsDnd ? "notifications-disabled-symbolic" : "preferences-system-notifications-symbolic"
+            title: root.t("الإضاءة الليلية", "Night light")
+            iconName: "qs-moon"
+            active: root.qs.nightLightEnabled
+            onToggled: root.qs.toggleNightLight()
+        }
+
+        QSTile {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            title: root.t("عدم الإزعاج", "Do not disturb")
+            iconName: ConfigManager.notificationsDnd ? "qs-bell-off" : "qs-bell"
             active: ConfigManager.notificationsDnd
-            subtitle: ConfigManager.notificationsDnd ? root.t("مفعّل", "On") : root.t("متوقف", "Off")
             onToggled: ConfigManager.setNotificationsDnd(!ConfigManager.notificationsDnd)
         }
 
         QSTile {
-            visible: ControlCenterService.showAirplaneToggle
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            title: root.t("وضع الطيران", "Airplane Mode")
-            iconName: "airplane-mode-symbolic"
-            active: ControlCenterService.airplaneMode
-            available: ControlCenterService.airplaneAvailable
-            subtitle: ControlCenterService.airplaneMode ? root.t("مفعّل", "On") : root.t("متوقف", "Off")
-            onToggled: ControlCenterService.setAirplaneMode(!ControlCenterService.airplaneMode)
-        }
-
-        QSTile {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 1
-            title: root.t("إبقاء الشاشة", "Keep Awake")
-            iconName: "caffeine-cup-full-symbolic"
+            title: root.t("إبقاء الشاشة", "Keep awake")
+            iconName: "qs-cup"
             active: ControlCenterService.keepAwake
-            subtitle: ControlCenterService.keepAwake ? root.t("لن يدخل السكون", "Sleep blocked") : root.t("متوقف", "Off")
             onToggled: ControlCenterService.keepAwake = !ControlCenterService.keepAwake
         }
 
         QSTile {
-            visible: ControlCenterService.powerProfilesAvailable
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            Layout.columnSpan: {
-                let count = 0;
-                if (NetworkService.wifiAvailable) count++;
-                if (BluetoothService.available) count++;
-                if (NetworkService.hotspotSupported) count++;
-                count++; // Do Not Disturb
-                if (ControlCenterService.showAirplaneToggle) count++;
-                count++; // Keep Awake
-                return (count % 2 === 0) ? 2 : 1;
-            }
-            title: root.t("وضع الطاقة", "Power Mode")
-            iconName: "power-profile-" + (ControlCenterService.powerProfile || "balanced") + "-symbolic"
+            visible: ControlCenterService.powerProfilesAvailable
+            title: root.t("وضع الطاقة", "Power mode")
+            iconName: "qs-gauge"
             active: ControlCenterService.powerProfile === "performance"
             hasDetails: true
-            subtitle: ({ "power-saver": root.t("توفير", "Saver"),
-                         "balanced": root.t("متوازن", "Balanced"),
-                         "performance": root.t("أداء", "Performance") })[ControlCenterService.powerProfile] || ""
+            label: ({ "power-saver": root.t("توفير الطاقة", "Power saver"),
+                      "balanced": root.t("متوازن", "Balanced"),
+                      "performance": root.t("أداء عالٍ", "Performance") })[ControlCenterService.powerProfile] || root.t("وضع الطاقة", "Power mode")
             onToggled: ControlCenterService.cyclePowerProfile()
             onDetailsRequested: root.go("power")
         }
+
+        QSTile {
+            Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            visible: ControlCenterService.showAirplaneToggle
+            title: root.t("وضع الطيران", "Airplane mode")
+            iconName: "qs-airplane"
+            active: ControlCenterService.airplaneMode
+            available: ControlCenterService.airplaneAvailable
+            onToggled: ControlCenterService.setAirplaneMode(!ControlCenterService.airplaneMode)
+        }
     }
 
-    // ── Sliders ──────────────────────────────────────────────────────────
-    Rectangle {
+    // ── 2. Sliders ───────────────────────────────────────────────────────
+    ColumnLayout {
         Layout.fillWidth: true
-        implicitHeight: sliders.implicitHeight + 20
-        radius: Theme.qsCardRadius
-        color: Theme.qsTileBackground
-        border.color: Theme.qsTileBorder
-        border.width: 1
+        spacing: 4
 
-        ColumnLayout {
-            id: sliders
-            anchors.fill: parent
-            anchors.margins: 10
-            spacing: 8
+        QSSlider {
+            Layout.fillWidth: true
+            label: root.t("مستوى الصوت", "Volume")
+            iconName: root.qs.isMuted || root.qs.currentVolume <= 0.001 ? "qs-speaker-muted"
+                      : (root.qs.currentVolume < 0.5 ? "qs-speaker-low" : "qs-speaker-high")
+            value: root.qs.currentVolume
+            muted: root.qs.isMuted
+            enabledControl: root.qs.audioSink !== null
+            onMoved: (v) => root.qs.setVolume(v)
+            onIconClicked: root.qs.toggleMute()
+        }
 
-            QSSlider {
-                Layout.fillWidth: true
-                iconName: root.qs.volumeIconName + "-symbolic"
-                value: root.qs.currentVolume
-                muted: root.qs.isMuted
-                enabledControl: root.qs.audioSink !== null
-                hasDetails: true
-                onMoved: (v) => root.qs.setVolume(v)
-                onIconClicked: root.qs.toggleMute()
-                onDetailsRequested: root.go("audio")
+        // The output in use, named: tapping it lists the outputs (clearer than a lone ›).
+        Rectangle {
+            Layout.leftMargin: 40
+            implicitHeight: 26
+            implicitWidth: outRow.implicitWidth + 16
+            radius: 13
+            color: outMa.containsMouse ? Theme.qsTileBackgroundHover : "transparent"
+            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            RowLayout {
+                id: outRow
+                anchors.centerIn: parent
+                spacing: 6
+                Text {
+                    text: Pipewire.defaultAudioSink ? AudioNames.name(Pipewire.defaultAudioSink) : root.t("لا يوجد جهاز صوت", "No output")
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 240
+                    font.family: Theme.typography.fontFamily
+                    font.pixelSize: Theme.fontSize(11)
+                    color: outMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                    renderType: Theme.renderType
+                }
+                SymbolicIcon {
+                    iconSize: 12
+                    source: "qs-chevron"
+                    autoMirror: true
+                    iconColor: outMa.containsMouse ? Theme.notchText : Theme.notchTextSecondary
+                }
             }
-
-            QSSlider {
-                Layout.fillWidth: true
-                visible: root.qs.brightnessBackend !== "none"
-                iconName: "display-brightness-symbolic"
-                value: root.qs.screenBrightness
-                hasAction: true
-                actionIconName: "weather-clear-night-symbolic"   // a moon: the slider's own icon is the sun
-                actionActive: root.qs.nightLightEnabled
-                actionTooltip: root.t("الإضاءة الليلية", "Night Light")
-                onMoved: (v) => root.qs.setBrightness(v)
-                onActionClicked: root.qs.toggleNightLight()
+            MouseArea {
+                id: outMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.go("audio")
             }
+        }
+
+        QSSlider {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            visible: root.qs.brightnessBackend !== "none"
+            label: root.t("السطوع", "Brightness")
+            iconName: "qs-sun"
+            value: root.qs.screenBrightness
+            onMoved: (v) => root.qs.setBrightness(v)
+        }
+    }
+
+    // ── 3. Footer ────────────────────────────────────────────────────────
+    Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.qsTileBorder }
+
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: -6
+        spacing: 6
+
+        // Battery (laptops) — otherwise the user, so the corner is never empty
+        RowLayout {
+            spacing: 6
+            SymbolicIcon {
+                visible: SystemMonitor.hasBattery
+                iconSize: 16
+                source: SystemMonitor.batteryStatusText === "Charging" ? "battery-good-charging-symbolic" : "battery-good-symbolic"
+                iconColor: Theme.notchTextSecondary
+            }
+            Text {
+                text: SystemMonitor.hasBattery ? I18n.digits(SystemMonitor.batteryPercent) + "%"
+                                               : (ControlCenterService.userName || "")
+                font.family: Theme.typography.fontFamily
+                font.pixelSize: Theme.fontSize(11)
+                font.weight: Font.Medium
+                color: Theme.notchTextSecondary
+                renderType: Theme.renderType
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        QSIconButton {
+            iconName: "qs-screenshot"
+            tooltip: root.t("لقطة شاشة", "Screenshot")
+            onClicked: { ShellState.closeQuickSettingsCapsule(); ShellState.openScreenshot(); }
+        }
+        QSIconButton {
+            iconName: "qs-gear"
+            tooltip: root.t("الإعدادات", "Settings")
+            onClicked: { ShellState.closeQuickSettingsCapsule(); ShellState.openSettingsApp(); }
+        }
+        QSIconButton {
+            iconName: "qs-lock"
+            tooltip: root.t("قفل الشاشة", "Lock")
+            onClicked: ShellState.lock()
+        }
+        QSIconButton {
+            iconName: "qs-power"
+            tooltip: root.t("الطاقة وإيقاف التشغيل", "Power")
+            onClicked: root.go("power")
         }
     }
 }

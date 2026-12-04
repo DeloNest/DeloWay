@@ -7,7 +7,7 @@ import ".."
 // QSRow — list row for networks / devices / outputs / power actions.
 //   [icon] Title              [trailing] [✓]
 //          subtitle
-// `selected` = current connection / default device (solid high-contrast chip);
+// `selected` = current connection / default device (soft fill + check mark);
 // `busy` = connecting (breathing icon). Expansion content (e.g. password field) can be
 // placed in `extra`, which animates open under the row.
 Rectangle {
@@ -26,13 +26,35 @@ Rectangle {
 
     signal clicked()
 
-    readonly property real rowBaseHeight: Math.max(44, qsTextCol.implicitHeight + 12)
+    // One icon family for every list: theme names map to the Quick Settings set.
+    function glyph(n) {
+        const s = (n || "").toLowerCase();
+        if (s.startsWith("qs-")) return n;
+        if (s.includes("wired") || s.includes("ethernet")) return "qs-wired";
+        if (s.includes("wireless") || s.includes("wifi")) return "qs-wifi";
+        if (s.includes("bluetooth")) return "qs-bluetooth";
+        if (s.includes("headset") || s.includes("headphone")) return "qs-headphones";
+        if (s.includes("display") || s.includes("monitor") || s.includes("hdmi") || s.includes("tv")) return "qs-monitor";
+        if (s.includes("microphone") || s.includes("audio-input")) return "qs-mic";
+        if (s.includes("volume") || s.includes("speaker") || s.includes("audio")) return "qs-speaker-high";
+        if (s.includes("lock")) return "qs-lock";
+        if (s.includes("suspend") || s.includes("sleep")) return "qs-moon";
+        if (s.includes("log-out") || s.includes("logout")) return "qs-logout";
+        if (s.includes("reboot") || s.includes("restart")) return "qs-restart";
+        if (s.includes("shutdown")) return "qs-power";
+        if (s.includes("power-saver")) return "qs-leaf";
+        if (s.includes("performance")) return "qs-bolt";
+        if (s.includes("balanced")) return "qs-gauge";
+        return n;
+    }
+
+    readonly property real rowBaseHeight: Math.max(52, qsTextCol.implicitHeight + 16)
     implicitHeight: root.rowBaseHeight + (root.expanded ? extraHolder.childrenRect.height + 8 : 0)
     Behavior on implicitHeight { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
     radius: Theme.notchRadiusCard
     clip: true
-    color: root.selected ? Theme.notchSurfaceActive
-           : (ma.containsMouse || root.expanded ? Theme.qsTileBackgroundHover : "transparent")
+    color: ma.containsMouse || root.expanded ? Theme.qsTileBackgroundHover
+           : (root.selected ? Theme.qsTileBackground : "transparent")
     Behavior on color { ColorAnimation { duration: Theme.motionFast } }
 
     LayoutMirroring.enabled: I18n.isRTL
@@ -54,22 +76,19 @@ Rectangle {
         anchors.right: parent.right
         anchors.top: parent.top
         height: root.rowBaseHeight
-        anchors.leftMargin: 10
-        anchors.rightMargin: 12
-        spacing: 10
+        anchors.leftMargin: 14
+        anchors.rightMargin: 14
+        spacing: 14
 
-        Rectangle {
+        Item {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 28
-            implicitHeight: 28
-            radius: 14
-            color: root.selected ? Theme.qsTileActive : Theme.qsTileIconCircleInactive
-            Behavior on color { ColorAnimation { duration: Theme.motionFast } }
+            implicitWidth: 20
+            implicitHeight: 20
             SymbolicIcon {
                 anchors.centerIn: parent
-                iconSize: Theme.iconSm
-                source: root.iconName
-                iconColor: root.selected ? Theme.qsTileIconActive : Theme.notchText
+                iconSize: 18
+                source: root.glyph(root.iconName)
+                iconColor: root.selected ? Theme.notchText : Theme.notchTextSecondary
                 SequentialAnimation on opacity {
                     running: root.busy
                     loops: Animation.Infinite
@@ -94,7 +113,7 @@ Rectangle {
                 maximumLineCount: 1
                 font.family: Theme.typography.fontFamily
                 font.pixelSize: Theme.fontSize(12)
-                font.weight: root.selected ? Font.DemiBold : Font.Normal
+                font.weight: root.selected ? Font.DemiBold : Font.Medium
                 color: Theme.notchText
                 renderType: Theme.renderType
             }
@@ -107,8 +126,8 @@ Rectangle {
                 elide: Text.ElideRight
                 maximumLineCount: 1
                 font.family: Theme.typography.fontFamily
-                font.pixelSize: Theme.fontSize(10)
-                color: Theme.notchTextTertiary
+                font.pixelSize: Theme.fontSize(11)
+                color: Theme.notchTextSecondary
                 renderType: Theme.renderType
             }
         }
@@ -124,12 +143,12 @@ Rectangle {
         SymbolicIcon {
             visible: root.trailingIcon.length > 0
             iconSize: Theme.iconSm
-            source: root.trailingIcon
+            source: root.glyph(root.trailingIcon)
             iconColor: Theme.notchTextTertiary
         }
         SymbolicIcon {
             visible: root.selected
-            iconSize: Theme.iconSm
+            iconSize: 16
             source: "object-select-symbolic"
             iconColor: Theme.notchText
         }

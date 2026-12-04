@@ -45,7 +45,7 @@ Item {
     readonly property bool currentViewGone: (currentView === "wifi" && !NetworkService.wifiAvailable) || (currentView === "hotspot" && !NetworkService.hotspotSupported) || (currentView === "bluetooth" && !BluetoothService.available)
     readonly property real compactHeight: Theme.topBarCapsuleHeight
     readonly property real compactWidth: Math.max(root.compactHeight, Math.round(compactRow.implicitWidth + 36))
-    readonly property real expandedWidth: Math.round(456 * Math.max(1.0, (Theme.fontScale - 1.0) * 0.5 + 1.0))
+    readonly property real expandedWidth: Math.round(440 * Math.max(1.0, (Theme.fontScale - 1.0) * 0.5 + 1.0))
     readonly property int contentTopMargin: 16
     readonly property int contentBottomMargin: 14
     // ── Page model ───────────────────────────────────────────────────────
