@@ -20,6 +20,13 @@ QtObject {
     property bool timeCapsuleExpanded: false
     // 0 = Time & Utilities, 1 = System & Hardware. Survives open/close.
     property int timeCapsuleTab: 0
+    // Time capsule tabs, by name (code never hard-codes the numbers).
+    readonly property int tcToday: 0
+    readonly property int tcAlarm: 1
+    readonly property int tcCalendar: 2
+    readonly property int tcNotes: 3
+    readonly property int tcSystem: 4
+    readonly property int tcTabCount: 5
     property bool quickSettingsCapsuleExpanded: false
     property string quickSettingsCapsuleView: "main"
     // ── Clipboard Manager ───────────────────────────────────────────────
@@ -220,7 +227,7 @@ QtObject {
     }
 
     function setTimeCapsuleTab(tab) {
-        timeCapsuleTab = Math.max(0, Math.min(3, parseInt(tab) || 0));
+        timeCapsuleTab = Math.max(0, Math.min(tcTabCount - 1, parseInt(tab) || 0));
     }
 
     function openTimeCapsule() {

@@ -9,7 +9,7 @@ QtObject {
 
     // Active ONLY while the System tab of the expanded TimeCapsule is on screen.
     readonly property bool active: ShellState.timeCapsuleExpanded
-                                   && ShellState.timeCapsuleTab === 3
+                                   && ShellState.timeCapsuleTab === ShellState.tcSystem
 
     // Real-time Metrics
     property real cpuUsage: 0.0

@@ -61,44 +61,21 @@ Item {
     // only fades), so the frame always opens to precisely the size of its sections.
     readonly property real expandedHeight: Math.ceil(expandedCol.implicitHeight + root.dashPad * 2)
 
-    // ── Tabs ──────────────────────────────────────────────────────────────
-    // Tab index lives in ShellState (survives collapse, drivable over IPC).
-    // Both pages stay instantiated; only one is "current". The page viewport height is a
-    // single animated number (pageHeight) so switching tabs morphs the frame height in
-    // lock-step with the cross-slide — no Loader churn, no relayout jumps.
-    readonly property int tab: ShellState.timeCapsuleTab
-    readonly property real activePageHeight: {
-        switch (root.tab) {
-            case 0: return alarmPage.implicitHeight;
-            case 1: return calPage.implicitHeight;
-            case 2: return notesPage.implicitHeight;
-            case 3: return sysPage.implicitHeight;
-            default: return alarmPage.implicitHeight;
-        }
-    }
+    // ── Body ──────────────────────────────────────────────────────────────
+    // One page: the date and the music. Its height is animated (pageHeight) so the music
+    // card appearing / the alarm bar showing morphs the frame instead of jumping.
+    readonly property real activePageHeight: todayPage.implicitHeight
     property real pageHeight: activePageHeight
     Behavior on pageHeight {
         enabled: root.isExpanded
         NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter }
     }
-    readonly property real slideSign: I18n.isRTL ? -1 : 1
-    readonly property int slideDistance: 28
 
     // Day-granular "today" (the seconds clock must not re-evaluate 42 calendar cells/s).
     readonly property string todayKey: TimeKeeperService.dateKey(sysClock.date || new Date())
     property date todayDate: new Date()
     onTodayKeyChanged: root.todayDate = new Date()
 
-    Shortcut {
-        sequence: "Ctrl+Tab"
-        enabled: root.isExpanded
-        onActivated: ShellState.setTimeCapsuleTab((root.tab + 1) % 4)
-    }
-    Shortcut {
-        sequence: "Ctrl+Shift+Tab"
-        enabled: root.isExpanded
-        onActivated: ShellState.setTimeCapsuleTab((root.tab + 3) % 4)
-    }
 
     // Single unified motion driver (200ms open, 160ms close)
     property real expandProgress: root.isExpanded ? 1.0 : 0.0
@@ -172,7 +149,7 @@ Item {
         if (!d) return "";
         const h = calculateHijriDate(d);
         if (I18n.isRTL) {
-            return toArabicDigits(h.day) + " " + (hijriMonthsAr[h.month - 1] || "") + " " + toArabicDigits(h.year) + " هـ";
+            return I18n.digits(h.day) + " " + (hijriMonthsAr[h.month - 1] || "") + " " + I18n.digits(h.year) + " هـ";
         }
         return (hijriMonthsEn[h.month - 1] || "") + " " + h.day + ", " + h.year + " AH";
     }
@@ -389,8 +366,7 @@ Item {
         // EXPANDED VIEW — tabbed mini-dashboard
         //   Header   : clock · date · Hijri · [Time | System] switcher · collapse
         //   Hairline : day progress
-        //   Viewport : UtilitiesPage (calendar, reminders, alarm, timer)
-        //              SystemPage    (gauges, cores, trend, net/disk, processes)
+        //   Body     : the date (week around today) and the music — nothing else.
         // ═══════════════════════════════════════════════════════════════════
         ColumnLayout {
             id: expandedCol
@@ -444,17 +420,6 @@ Item {
                         }
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.formattedFullDate
-                              + (ConfigManager.timeCapsuleShowHijri ? "  ·  " + root.formattedHijriDate : "")
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignLeft
-                        font.family: Theme.typography.fontFamily
-                        font.pixelSize: Theme.fontSize(12)
-                        color: Theme.notchTextSecondary
-                        renderType: Theme.renderType
-                    }
                 }
 
                 // Collapse
@@ -487,23 +452,6 @@ Item {
                 }
             }
 
-            // ── TAB SWITCHER (Centered Segmented Capsule) ────────────────
-            RowLayout {
-                Layout.fillWidth: true
-
-                TabSwitcher {
-                    Layout.alignment: Qt.AlignHCenter
-                    currentIndex: root.tab
-                    tabs: [
-                        { label: I18n.tr("tc_tab_alarm", "Alarm"),       icon: "alarm-symbolic" },
-                        { label: I18n.tr("tc_tab_calendar", "Calendar"), icon: "x-office-calendar-symbolic" },
-                        { label: I18n.tr("tc_tab_notes", "Notes"),       icon: "format-list-unordered-symbolic" },
-                        { label: I18n.tr("tc_tab_system", "System"),     icon: "utilities-system-monitor-symbolic" }
-                    ]
-                    onActivated: (i) => ShellState.setTimeCapsuleTab(i)
-                }
-            }
-
             // ── DAY PROGRESS ─────────────────────────────────────────────
             Item {
                 Layout.fillWidth: true
@@ -527,55 +475,13 @@ Item {
                 Layout.preferredHeight: root.pageHeight
                 clip: true
 
-                AlarmPage {
-                    id: alarmPage
-                    readonly property bool current: root.tab === 0
-                    width: pageViewport.width
-                    dashGap: root.dashGap
-                    enabled: current
-                    x: current ? 0 : (root.tab > 0 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
-                    opacity: current ? 1 : 0
-                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                }
-
-                CalendarPage {
-                    id: calPage
-                    readonly property bool current: root.tab === 1
+                TodayPage {
+                    id: todayPage
                     width: pageViewport.width
                     dashGap: root.dashGap
                     today: root.todayDate
-                    enabled: current
-                    x: current ? 0 : (root.tab > 1 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
-                    opacity: current ? 1 : 0
-                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                }
-
-                NotesPage {
-                    id: notesPage
-                    readonly property bool current: root.tab === 2
-                    width: pageViewport.width
-                    dashGap: root.dashGap
-                    today: root.todayDate
-                    enabled: current
-                    x: current ? 0 : (root.tab > 2 ? -root.slideSign * root.slideDistance : root.slideSign * root.slideDistance)
-                    opacity: current ? 1 : 0
-                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                }
-
-                SystemPage {
-                    id: sysPage
-                    readonly property bool current: root.tab === 3
-                    width: pageViewport.width
-                    dashGap: root.dashGap
-                    live: root.isExpanded && current
-                    enabled: current
-                    x: current ? 0 : root.slideSign * root.slideDistance
-                    opacity: current ? 1 : 0
-                    Behavior on x { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
-                    Behavior on opacity { NumberAnimation { duration: Theme.motionBase; easing.type: Theme.easingEnter } }
+                    live: root.isExpanded
+                    hijriOf: (d) => root.calculateHijriDate(d)
                 }
             }
         }

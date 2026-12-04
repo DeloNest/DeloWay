@@ -145,7 +145,7 @@ Item {
         alarmSound.running = true;
         ringTimeout.restart();
         // Surface the Stop / Snooze controls wherever the user is.
-        ShellState.timeCapsuleTab = 0;
+        ShellState.timeCapsuleTab = ShellState.tcAlarm;
         ShellState.openTimeCapsule();
     }
     function stopRinging() {

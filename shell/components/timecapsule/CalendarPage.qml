@@ -151,7 +151,7 @@ ColumnLayout {
                 text: root.dayEvents.length > 0
                       ? TimeKeeperService.digits(root.dayEvents.length) + " " + (I18n.isRTL ? "ملاحظات" : "notes")
                       : (I18n.isRTL ? "الملاحظات" : "Notes")
-                onClicked: ShellState.setTimeCapsuleTab(2)
+                onClicked: ShellState.setTimeCapsuleTab(ShellState.tcNotes)
             }
         }
     }

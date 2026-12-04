@@ -54,7 +54,7 @@ DashCard {
                 stroke: 4
                 // The card lives in the collapsed Time capsule's Utilities tab (1): animate only
                 // while that tab is actually on screen, never at display rate in the background.
-                readonly property bool onScreen: ShellState.timeCapsuleExpanded && ShellState.timeCapsuleTab === 1
+                readonly property bool onScreen: ShellState.timeCapsuleExpanded && ShellState.timeCapsuleTab === ShellState.tcAlarm
                 animate: onScreen
                 value: root.tk.timerTotalSec > 0 ? root.tk.timerRemainingSec / root.tk.timerTotalSec : 0
                 centerText: root.tk.formatClock(root.tk.timerRemainingSec)

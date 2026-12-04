@@ -276,7 +276,7 @@ ColumnLayout {
                     Layout.preferredWidth: gaugeSz
                     Layout.preferredHeight: gaugeSz
                     stroke: 4
-                    readonly property bool onScreen: ShellState.timeCapsuleExpanded && ShellState.timeCapsuleTab === 0
+                    readonly property bool onScreen: ShellState.timeCapsuleExpanded && ShellState.timeCapsuleTab === ShellState.tcAlarm
                     animate: onScreen
                     value: root.tk.timerTotalSec > 0 ? root.tk.timerRemainingSec / root.tk.timerTotalSec : 0
                     centerText: root.tk.formatClock(root.tk.timerRemainingSec)
