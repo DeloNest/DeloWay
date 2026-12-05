@@ -94,14 +94,7 @@ Item {
                 appId:     appId,
                 title:     hl.title || "",
                 activated: hl.activated || false,
-                address:   hl.address || "",
-                close: function() {
-                    if (hl.wayland && hl.wayland.close) {
-                        hl.wayland.close();
-                    } else if (hl.address) {
-                        Hypr.dispatch("closewindow address:" + hl.address);
-                    }
-                }
+                address:   hl.address || ""
             };
 
             if (!map[wid]) map[wid] = [];
@@ -208,9 +201,6 @@ Item {
                 reduceMotion:  root.reduceMotion
 
                 onSwitchRequested:   (id) => Hypr.dispatch("workspace " + id)
-                onCloseAllRequested: (id) => {
-                    for (const t of myTops) { if (t && t.close) t.close(); }
-                }
             }
         }
     }

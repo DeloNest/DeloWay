@@ -33,16 +33,19 @@ Item {
     property var pixmaps: ({})
     Process {
         running: true
-        command: ["sh", "-c", "ls -1 /usr/share/pixmaps 2>/dev/null"]
+        // Also hicolor app icons under ~/.local/share/icons (apps installed per user, e.g.
+        // Helium's helium-browser.png), largest size first, as full paths.
+        command: ["sh", "-c", "ls -1 /usr/share/pixmaps 2>/dev/null; for s in scalable 512x512 256x256 128x128 64x64 48x48; do ls -1d \"$HOME\"/.local/share/icons/hicolor/$s/apps/* 2>/dev/null; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const rank = { "svg": 3, "png": 2, "xpm": 1 };
                 const map = {};
                 for (const file of text.split("\n")) {
-                    const m = /^(.+)\.(svg|png|xpm)$/i.exec(file);
+                    const m = /^(?:.*\/)?([^\/]+)\.(svg|png|xpm)$/i.exec(file);
                     if (!m) continue;
                     const key = m[1].toLowerCase();
                     const prev = map[key];
+                    if (prev && file.startsWith("/")) continue;    // first (largest) user icon wins
                     if (!prev || rank[m[2].toLowerCase()] > rank[prev.split(".").pop().toLowerCase()]) map[key] = file;
                 }
                 root.pixmaps = map;
@@ -54,7 +57,8 @@ Item {
     function pixmapUrl(name) {
         if (!name) return "";
         const file = root.pixmaps[String(name).toLowerCase().replace(/\.(svg|png|xpm)$/i, "")];
-        return file ? "file:///usr/share/pixmaps/" + file : "";
+        if (!file) return "";
+        return file.startsWith("/") ? "file://" + file : "file:///usr/share/pixmaps/" + file;
     }
 
     // Icons that point somewhere (log out, external link, speaker…) have "-rtl" variants in

@@ -155,7 +155,11 @@ Item {
         anchors.fill: parent
         source: (!root.hasSysThemeIcon && localImg.status !== Image.Ready && !pixmapImg.visible) ? (root.source || "") : ""
         roundToIconSize: false
-        visible: localImg.status !== Image.Ready && (!sysIcon.visible) && !pixmapImg.visible && status === Image.Ready
+        // No stand-in image: an unknown name drew Kirigami's generic gear, which looked like
+        // a stuck app in the workspace capsule. The monogram below says which app it is.
+        fallback: ""
+        placeholder: ""
+        visible: localImg.status !== Image.Ready && (!sysIcon.visible) && !pixmapImg.visible && status === Image.Ready && valid
     }
 
     // 5. Fifth Tier: Clean Fluent Monogram Fallback

@@ -30,7 +30,6 @@ Item {
     property bool   reduceMotion:  false
 
     signal switchRequested(int id)
-    signal closeAllRequested(int id)
 
     // ── Derived state ─────────────────────────────────────────────────────
     readonly property bool isEmpty: !isActive && !hasTops
@@ -232,12 +231,11 @@ Item {
         anchors.rightMargin: -Math.floor(Theme.wsIndicatorSpacing / 2)
         hoverEnabled: !root.isEmpty
         cursorShape: root.isEmpty ? Qt.ArrowCursor : Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        // Left click only: right/middle click used to close every window of the workspace,
+        // easy to hit by mistake and never asked for.
+        acceptedButtons: Qt.LeftButton
 
-        onClicked: (mouse) => {
-            if (mouse.button === Qt.LeftButton) root.switchRequested(root.wsId);
-            else if (root.hasTops) root.closeAllRequested(root.wsId);
-        }
+        onClicked: root.switchRequested(root.wsId)
     }
 
     // ── Appear animation (new extra workspaces) ──────────────────────────
