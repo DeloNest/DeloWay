@@ -36,6 +36,12 @@ export SDL_VIDEODRIVER="wayland"
 export CLUTTER_BACKEND="wayland"
 export ELECTRON_OZONE_PLATFORM_HINT="auto"
 
+# VMware's guest GL leaves the shell black: scripts/start-shell.sh then renders it (and
+# what it starts, like the installer) in software. Never on real hardware.
+if [ "$(systemd-detect-virt 2>/dev/null)" = "vmware" ]; then
+    export DELOWAY_SOFTWARE_GL=1
+fi
+
 # Deloway Paths
 export DELOWAY_DIR="${DELOWAY_DIR:-$PROJECT_ROOT}"   # read by the shell, delo-app and helpers
 export DELOWAY_HOME="${DELOWAY_HOME:-$DELOWAY_DIR}"  # legacy alias
@@ -51,12 +57,15 @@ if [ "$UI_LANG" = "en" ]; then
 else
     export LANGUAGE="ar:en"
 fi
+# en_US.UTF-8 only when generated (a fresh/live system may have none): else C.UTF-8,
+# which is always there, so nothing falls back to the plain "C" locale.
+if locale -a 2>/dev/null | grep -qi '^en_US.utf8$'; then EN_LOCALE="en_US.UTF-8"; else EN_LOCALE="C.UTF-8"; fi
 # GTK4 / libadwaita apps take their direction (RTL) from LC_CTYPE's language, not from
 # LANGUAGE. Only a generated locale: a missing one would leave programs without UTF-8.
 if [ "$UI_LANG" != "en" ] && locale -a 2>/dev/null | grep -qi '^ar_SA.utf8$'; then
     export LC_CTYPE="ar_SA.UTF-8"
 else
-    export LC_CTYPE="en_US.UTF-8"
+    export LC_CTYPE="$EN_LOCALE"
 fi
 # Digits in Qt/KDE apps (Settings → Apps → Number Format): Eastern ٠١٢٣ come from an
 # Arabic LC_NUMERIC, Western 0123 from en_US.
@@ -64,7 +73,7 @@ if [ "$(jq -r '.system.numberFormat // "western"' "$DELOWAY_CONFIG" 2>/dev/null)
         && locale -a 2>/dev/null | grep -qi '^ar_SA.utf8$'; then
     export LC_NUMERIC="ar_SA.UTF-8"
 else
-    export LC_NUMERIC="en_US.UTF-8"
+    export LC_NUMERIC="$EN_LOCALE"
 fi
 
 # Ensure user directories exist
